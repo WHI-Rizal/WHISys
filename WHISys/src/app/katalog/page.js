@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, MapPin, Calendar, Plane, Loader2, AlertTriangle, ExternalLink, Moon, Landmark } from 'lucide-react';
 import {
-  formatTanggalPanjang, monthYearKey, monthYearLabel, formatRupiah, hargaMulai,
-} from '@/lib/publicCatalogFormat';
+  formatTanggalPanjang, monthYearKey, monthYearLabel, formatRupiah, hargaMulai, isSoldOut } from '@/lib/publicCatalogFormat';
 
 // ============================================================================
 // KATALOG PRODUK PUBLIK — halaman ini SENGAJA ditaro langsung di dalam
@@ -284,12 +283,13 @@ export default function KatalogPublikPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredPackages.map((pkg) => {
               const harga = hargaMulai(pkg);
+              const sold = isSoldOut(pkg);
               return (
                 <div
                   key={pkg.id}
                   className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow"
                 >
-                  <div className="bg-slate-100 flex items-center justify-center">
+                  <div className="bg-slate-100 flex items-center justify-center relative">
                     {pkg.flyerUrl ? (
                       // Sengaja TANPA tinggi tetap + object-cover, biar gambar flyer
                       // (biasanya udah didesain penuh dengan judul/harga di dalamnya)
@@ -301,10 +301,17 @@ export default function KatalogPublikPage() {
                         loading="lazy"
                         decoding="async"
                         alt={pkg.name || 'Paket'}
-                        className="w-full h-auto block"
+                        className={`w-full h-auto block ${sold ? 'grayscale opacity-60' : ''}`}
                       />
                     ) : (
                       <span className="text-slate-400 text-xs h-44 flex items-center">Tidak ada gambar</span>
+                    )}
+                    {sold && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <span className="-rotate-12 border-4 border-red-600 text-red-600 bg-white/85 text-3xl font-extrabold tracking-widest px-5 py-1 rounded-md">
+                          SOLD
+                        </span>
+                      </div>
                     )}
                   </div>
                   <div className="p-4 flex flex-col gap-2 flex-1">
@@ -330,9 +337,11 @@ export default function KatalogPublikPage() {
                       </span>
                     )}
                     <div className="mt-1 border-t border-slate-100 pt-2 flex items-center justify-between text-xs">
-                      {typeof pkg.quotaRemaining === 'number' && (
+                      {sold ? (
+                        <span className="text-red-600 font-extrabold tracking-wide">SOLD</span>
+                      ) : (typeof pkg.quotaRemaining === 'number' && pkg.quotaRemaining > 0) ? (
                         <span className="text-amber-600 font-medium">Sisa Seat: {pkg.quotaRemaining}</span>
-                      )}
+                      ) : null}
                     </div>
                     <div className="text-sm">
                       Harga mulai:{' '}
@@ -342,7 +351,7 @@ export default function KatalogPublikPage() {
                     </div>
                     <Link
                       href={`/katalog/${pkg.id}`}
-                      className="mt-auto inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg px-4 py-2.5 transition-colors"
+                      className={`mt-auto inline-flex items-center justify-center text-white text-xs font-bold rounded-lg px-4 py-2.5 transition-colors ${sold ? 'bg-slate-500 hover:bg-slate-600' : 'bg-emerald-700 hover:bg-emerald-800'}`}
                     >
                       DETAIL PAKET
                     </Link>
