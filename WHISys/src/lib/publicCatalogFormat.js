@@ -50,3 +50,12 @@ export function waLinkUntukPaket(pkg) {
   const teks = `Assalamu'alaikum, saya tertarik dengan paket "${pkg.name || pkg.code}", boleh minta info detailnya?`;
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(teks)}`;
 }
+
+// Seat habis = paket punya kuota (quotaTotal > 0) dan sisanya sudah 0.
+// Paket tanpa kuota (misal akomodasi/LA yang kuotanya 0) TIDAK dianggap
+// habis, supaya nggak salah ditandai SOLD.
+export function isSoldOut(pkg) {
+  return Number(pkg?.quotaTotal) > 0
+    && typeof pkg?.quotaRemaining === 'number'
+    && pkg.quotaRemaining <= 0;
+}
