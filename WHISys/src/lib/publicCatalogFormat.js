@@ -51,10 +51,33 @@ export function waLinkUntukPaket(pkg) {
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(teks)}`;
 }
 
-// Seat habis = paket punya kuota (quotaTotal > 0) dan sisanya sudah 0.
-// Paket tanpa kuota (misal akomodasi/LA yang kuotanya 0) TIDAK dianggap
-// habis, supaya nggak salah ditandai SOLD.
+// Tanggal hari ini di WIB (UTC+7), format YYYY-MM-DD.
+function todayWIB() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// Tanggal berangkat sebagai YYYY-MM-DD (kosong kalau nggak terbaca).
+function departureDay(iso) {
+  if (!iso) return '';
+  const s = String(iso);
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? '' : new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// Paket sudah lewat tanggal berangkat (tanggal berangkat sebelum hari ini WIB).
+// Paket yang berangkat HARI INI belum dianggap lewat.
+export function isDeparted(pkg) {
+  const dep = departureDay(pkg?.departureDate);
+  return !!dep && dep < todayWIB();
+}
+
+// SOLD kalau: (1) seat habis, yaitu paket punya kuota (quotaTotal > 0) dan
+// sisanya sudah 0, ATAU (2) tanggal berangkat sudah lewat. Paket tanpa kuota
+// (misal akomodasi/LA yang kuotanya 0) nggak dianggap habis karena seat,
+// tapi tetap SOLD kalau tanggal berangkatnya sudah lewat.
 export function isSoldOut(pkg) {
+  if (isDeparted(pkg)) return true;
   return Number(pkg?.quotaTotal) > 0
     && typeof pkg?.quotaRemaining === 'number'
     && pkg.quotaRemaining <= 0;
