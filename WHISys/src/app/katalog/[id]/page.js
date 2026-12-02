@@ -7,7 +7,7 @@ import {
   Loader2, AlertTriangle, Users,
 } from 'lucide-react';
 import {
-  formatTanggalPanjang, formatRupiah, hargaMulai,
+  formatTanggalPanjang, formatRupiah, hargaMulai, isSoldOut,
 } from '@/lib/publicCatalogFormat';
 import { printItineraryDocument } from '@/lib/itineraryPrintDoc';
 
@@ -128,6 +128,7 @@ export default function DetailPaketPage({ params }) {
   }
 
   const harga = hargaMulai(pkg);
+  const sold = isSoldOut(pkg);
   const isLAOnly = pkg.type === 'Land Arrangement (LA) Only';
   const isUmrohHaji = pkg.type === 'Umroh Regular' || pkg.type === 'Umroh VIP / Plus' || pkg.type === 'Haji Khusus / Furoda';
 
@@ -164,8 +165,15 @@ export default function DetailPaketPage({ params }) {
             "Detail Paket Wisata" biar nggak makan tempat kayak sebelumnya. */}
         <div className="flex flex-col sm:flex-row gap-5 mb-6">
           {pkg.flyerImageDataUrl && (
-            <div className="sm:w-[42%] shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-start justify-center">
-              <img src={pkg.flyerImageDataUrl} alt={pkg.name} className="w-full h-auto block" />
+            <div className="sm:w-[42%] shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-start justify-center relative">
+              <img src={pkg.flyerImageDataUrl} alt={pkg.name} className={`w-full h-auto block ${sold ? 'grayscale opacity-60' : ''}`} />
+              {sold && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="-rotate-12 border-4 border-red-600 text-red-600 bg-white/85 text-4xl font-extrabold tracking-widest px-6 py-1 rounded-md">
+                    SOLD
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -190,12 +198,17 @@ export default function DetailPaketPage({ params }) {
                   {pkg.destinationCity}
                 </span>
               )}
-              {typeof pkg.quotaRemaining === 'number' && (
+              {sold ? (
+                <span className="inline-flex items-center gap-1.5 text-red-600 font-extrabold tracking-wide">
+                  <Users className="w-4 h-4" />
+                  SOLD
+                </span>
+              ) : (typeof pkg.quotaRemaining === 'number' && pkg.quotaRemaining > 0) ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-emerald-700" />
                   Sisa Seat: {pkg.quotaRemaining}
                 </span>
-              )}
+              ) : null}
               {pkg.airline && (
                 <span className="inline-flex items-center gap-1.5">
                   <Plane className="w-4 h-4 text-emerald-700" />
