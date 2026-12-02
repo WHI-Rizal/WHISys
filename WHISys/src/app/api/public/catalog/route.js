@@ -3,6 +3,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { getAdminDb } from '@/lib/firebaseAdmin';
 import { stripFlyer } from '@/lib/catalogFlyer';
+import { compareByDeparture, isDeparted } from '@/lib/publicCatalogFormat';
 
 // =====================================================================
 // Endpoint PUBLIK (TANPA login) — dipanggil dari luar sistem WHISys,
@@ -124,7 +125,7 @@ export async function GET(request) {
         return NextResponse.json({ error: 'Paket tidak ditemukan.' }, { status: 404, headers: CORS_HEADERS });
       }
       const [live] = await overlayLiveSeats([{ id: one.id, ...one.data() }]);
-      if (!live) {
+      if (!live || isDeparted(live)) {
         return NextResponse.json({ error: 'Paket tidak ditemukan.' }, { status: 404, headers: CORS_HEADERS });
       }
       return NextResponse.json({ package: toPublic(live) }, { headers: CORS_HEADERS });
@@ -133,9 +134,11 @@ export async function GET(request) {
     const snap = await getDocs(collection(db, 'public_catalog'));
     const mirrored = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => new Date(a.departureDate || 0) - new Date(b.departureDate || 0));
+      .sort(compareByDeparture);
     const live = await overlayLiveSeats(mirrored);
-    const packages = live.map(toPublic);
+    // Paket yang tanggal berangkatnya sudah lewat otomatis nggak tampil di katalog
+    // (nggak mengubah status Aktif paket di WHISys, cuma disembunyikan dari publik).
+    const packages = live.filter((p) => !isDeparted(p)).map(toPublic).sort(compareByDeparture);
 
     return NextResponse.json({ packages, count: packages.length }, { headers: CORS_HEADERS });
   } catch (err) {
