@@ -94,8 +94,12 @@ const dmyToIso = (s) => {
 };
 const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000);
 const fixTime = (t) => {
-  const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/);
-  return m ? `${pad(m[1])}:${m[2]}` : '';
+  const str = String(t || '').trim();
+  const m = str.match(/(\d{1,2})[:.](\d{2})/);
+  if (m) return `${pad(m[1])}:${m[2]}`;
+  // Format tanpa pemisah, misal "2315" atau "830" (HHMM)
+  const n = str.match(/^(\d{1,2})(\d{2})$/);
+  return n ? `${pad(n[1])}:${n[2]}` : '';
 };
 const tidy = (s) => s.replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
 const stripDecor = (s) => s
@@ -613,7 +617,7 @@ export function parseHariKeText(rawLinesInput) {
   }
 
   // Flight: tiap baris boleh berisi beberapa segmen dipisah "/". Segmen tanpa tanggal ikut tanggal segmen sebelumnya di baris itu.
-  const flightRe = /\b([A-Z0-9]{2})\s?(\d{1,4})\s+(?:(\d{1,2})\s?([A-Za-z]{3,9})\s+)?([A-Z]{3})\s*-?\s*([A-Z]{3})\s+(\d{1,2}[:.]\d{2})\s*-\s*(\d{1,2}[:.]\d{2})/g;
+  const flightRe = /\b([A-Z0-9]{2})\s?(\d{1,4})\s+(?:(\d{1,2})\s?([A-Za-z]{3,9})\s+)?([A-Z]{3})\s*-?\s*([A-Z]{3})\s+(\d{1,2}[:.]\d{2}|\d{3,4})\s*-?\s*(\d{1,2}[:.]\d{2}|\d{3,4})(?!\d)/g;
   const rawFlights = [];
   let hasAlt = false;
   head.slice(fi >= 0 ? fi + 1 : 0).forEach((line) => {
