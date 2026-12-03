@@ -169,6 +169,7 @@ export const tcNameFor = (b, siblings) => {
 export const buildPaymentReminders = (packages, bookingsByPkg, today, windowDays) => {
   const overdue = []; const dueSoon = [];
   packages.forEach(pkg => {
+    if (pkg.type === 'Visa Only') return; // visa dibayar di muka, bukan tagihan trip
     const dep = dateOnly(pkg.departureDate);
     if (!dep || dep < today) return;
     const list = bookingsByPkg.get(pkg.id) || [];
