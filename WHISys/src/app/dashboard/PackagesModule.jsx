@@ -542,7 +542,8 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   const syncPublicCatalog = async (pkgId, data) => {
     try {
       if (!pkgId) return;
-      if (data.isActive === false) {
+      if (data.isActive === false || data.type === 'Visa Only') {
+        // Visa Only nggak pernah tampil di Katalog Produk publik
         await deleteDoc(doc(db, 'public_catalog', pkgId));
       } else {
         let full = data;
@@ -1093,7 +1094,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         type: formData.type,
         departureDate: formData.departureDate,
         durationDays: formData.durationDays,
-        airline: formData.airline,
+        airline: formData.type === 'Visa Only' ? '' : formData.airline,
         hotelMakkah: formData.hotelMakkah,
         hotelMadinah: formData.hotelMadinah,
         destinationCity: formData.destinationCity,
@@ -1110,7 +1111,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         budgetCostTotal: sumBudgetItems(cleanedFixedCostItems) + sumBudgetItems(cleanedVariableCostItems),
         priceIncludes: cleanedPriceIncludes,
         priceExcludes: cleanedPriceExcludes,
-        flightSegments: cleanedFlightSegments,
+        flightSegments: formData.type === 'Visa Only' ? [] : cleanedFlightSegments,
         specialNote: formData.specialNote || '',
         isActive: formData.isActive !== false,
         updatedAt: new Date().toISOString()
@@ -1412,8 +1413,10 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
     setSortBy('');
   };
 
-  const isTourOrLA = formData.type === 'Wisata Halal Internasional' || formData.type === 'Land Arrangement (LA) Only';
+  const isTourOrLA = formData.type === 'Wisata Halal Internasional' || formData.type === 'Land Arrangement (LA) Only' || formData.type === 'Visa Only';
   const isLAOnly = formData.type === 'Land Arrangement (LA) Only';
+  // Visa Only: jual jasa pengurusan visa saja, tanpa flight/hotel. Pakai field Cakupan Layanan (laScope).
+  const isVisaOnly = formData.type === 'Visa Only';
 
   return (
     <div className="space-y-6">
@@ -1544,6 +1547,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               <option value="Haji Khusus / Furoda">Haji Khusus / Furoda</option>
               <option value="Wisata Halal Internasional">Wisata Halal Internasional</option>
               <option value="Land Arrangement (LA) Only">Land Arrangement (LA) Only</option>
+                    <option value="Visa Only">Visa Only</option>
             </select>
           </div>
 
@@ -1619,7 +1623,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 <tr><td colSpan="7" className={`p-8 text-center ${styles.textSub}`}>Tidak ada paket yang sesuai dengan filter pencarian.</td></tr>
               ) : (
                 sortedPackages.map((pkg) => {
-                  const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only';
+                  const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only' || pkg.type === 'Visa Only';
                   const { totalQuota, remainingQuota } = getPackageSeatInfo(pkg);
 
                   return (
@@ -1734,7 +1738,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <div className={`p-8 text-center text-xs ${styles.textSub}`}>Tidak ada paket yang sesuai dengan filter pencarian.</div>
           ) : (
             sortedPackages.map((pkg) => {
-              const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only';
+              const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only' || pkg.type === 'Visa Only';
               const { totalQuota, remainingQuota } = getPackageSeatInfo(pkg);
 
               return (
@@ -2104,13 +2108,21 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   <select
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5 font-semibold text-emerald-500`}
                     value={formData.type}
-                    onChange={e => setFormData({ ...formData, type: e.target.value })}
+                    onChange={e => {
+                      const t = e.target.value;
+                      setFormData(prev => ({
+                        ...prev, type: t,
+                        ...(t === 'Visa Only' && Number(prev.quotaTotal) === 45 ? { quotaTotal: 999 } : {}),
+                        ...(t !== 'Visa Only' && !prev.airline ? { airline: airlineCategories[0] || '' } : {}),
+                      }));
+                    }}
                   >
                     <option value="Umroh Regular">Umroh Regular</option>
                     <option value="Umroh VIP / Plus">Umroh VIP / Plus</option>
                     <option value="Haji Khusus / Furoda">Haji Khusus / Furoda</option>
                     <option value="Wisata Halal Internasional">Wisata Halal Internasional</option>
                     <option value="Land Arrangement (LA) Only">Land Arrangement (LA) Only</option>
+                    <option value="Visa Only">Visa Only</option>
                   </select>
                 </div>
               </div>
@@ -2119,7 +2131,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 <label className="block mb-1 font-medium">Nama Program Paket</label>
                 <input
                   type="text" required 
-                  placeholder={isTourOrLA ? "Contoh: Korea School Holiday 30 Juni - 06 Juli 2027" : "Contoh: Umroh Regular 9D Januari 2027"}
+                  placeholder={isVisaOnly ? "Contoh: Visa Korea Periode Maret 2027" : isTourOrLA ? "Contoh: Korea School Holiday 30 Juni - 06 Juli 2027" : "Contoh: Umroh Regular 9D Januari 2027"}
                   className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -2152,7 +2164,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block mb-1 font-medium">Tgl Keberangkatan</label>
+                  <label className="block mb-1 font-medium">{isVisaOnly ? "Tgl Berangkat Pemohon / Target Proses" : "Tgl Keberangkatan"}</label>
                   <DateFieldID
                     required
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
@@ -2181,6 +2193,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 </div>
               </div>
 
+              {!isVisaOnly && (<>
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="font-medium">Maskapai Penerbangan / Transportasi</label>
@@ -2291,6 +2304,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   />
                 </div>
               </div>
+              </>)}
 
               {/* DYNAMIC FIELD */}
               {isTourOrLA ? (
@@ -2321,13 +2335,13 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   </div>
                   <div>
                     <label className="block mb-1 font-medium text-emerald-500">
-                      {isLAOnly ? "Cakupan Layanan LA" : "Akomodasi Hotel Tour"}
+                      {isVisaOnly ? "Jenis Visa / Cakupan Layanan" : isLAOnly ? "Cakupan Layanan LA" : "Akomodasi Hotel Tour"}
                     </label>
                     <input
-                      type="text" placeholder={isLAOnly ? "Bus, Visa, Handling, Guide" : "Hotel Bintang 4 / Setaraf"}
+                      type="text" placeholder={isVisaOnly ? "Visa Korea single entry, proses 7 hari kerja" : isLAOnly ? "Bus, Visa, Handling, Guide" : "Hotel Bintang 4 / Setaraf"}
                       className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={isLAOnly ? formData.laScope : formData.hotelTour}
-                      onChange={e => isLAOnly 
+                      value={(isLAOnly || isVisaOnly) ? formData.laScope : formData.hotelTour}
+                      onChange={e => (isLAOnly || isVisaOnly) 
                         ? setFormData({ ...formData, laScope: e.target.value })
                         : setFormData({ ...formData, hotelTour: e.target.value })}
                     />
