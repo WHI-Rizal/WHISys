@@ -40,6 +40,8 @@ export async function GET(req) {
           if (!includePast && dep < today) return false;
           return dep <= until;
         });
+        // Visa Only bukan trip keberangkatan, jangan ikut daftar (dan analisa push selling)
+        list = list.filter(p => p.type !== 'Visa Only');
         if (activeOnly) list = list.filter(p => p.isActive !== false);
         if (q) list = list.filter(p => [p.name, p.code, p.destinationCity, p.type].some(v => String(v || '').toLowerCase().includes(q)));
       }
