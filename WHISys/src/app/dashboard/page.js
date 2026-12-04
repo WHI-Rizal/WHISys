@@ -211,6 +211,30 @@ export default function DashboardPage() {
     }
   }, []);
 
+  // Ukuran font dashboard otomatis (lihat `html.whisys-fluid` di globals.css) —
+  // dipasang cuma selama di dashboard, dilepas lagi pas keluar.
+  useEffect(() => {
+    document.documentElement.classList.add('whisys-fluid');
+    return () => document.documentElement.classList.remove('whisys-fluid');
+  }, []);
+
+  // Sidebar otomatis jadi rail ikon waktu jendela menyempit di bawah 1100px
+  // (layar kecil atau browser di-zoom besar) biar area konten nggak sesak.
+  // Cuma bereaksi pas LEWAT batas (tidak menimpa pilihan manual user di
+  // lebar yang sama, dan tidak menyimpan apa pun ke LocalStorage).
+  useEffect(() => {
+    const LIMIT = 1100;
+    let wasNarrow = window.innerWidth < LIMIT;
+    if (wasNarrow) setSidebarCollapsed(true);
+    const onResize = () => {
+      const narrow = window.innerWidth < LIMIT;
+      if (narrow && !wasNarrow) setSidebarCollapsed(true);
+      wasNarrow = narrow;
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   const toggleSidebar = () => {
     setSidebarCollapsed(prev => {
       const next = !prev;
@@ -752,7 +776,7 @@ export default function DashboardPage() {
             </div>
             <div className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
               <p className={`text-sm font-medium ${currentTheme.headingText} truncate`}>{userProfile?.fullName || userProfile?.email}</p>
-              <span className={`inline-flex items-center gap-1 text-[10px] ${currentTheme.accentText} font-semibold uppercase bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20`}>
+              <span className={`inline-flex items-center gap-1 text-[0.6875rem] ${currentTheme.accentText} font-semibold uppercase bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20`}>
                 <ShieldCheck className="w-3 h-3" /> {userProfile?.role || 'Admin'}
               </span>
             </div>
@@ -919,7 +943,7 @@ export default function DashboardPage() {
                           <tr key={pkg.id} className={`${theme === 'dark' ? 'hover:bg-white/5' : 'hover:bg-slate-50'} transition-colors`}>
                             <td className={`p-3 font-semibold ${currentTheme.headingText}`}>
                               {pkg.name}
-                              <span className={`block text-[10px] font-normal ${currentTheme.subText}`}>{pkg.code}</span>
+                              <span className={`block text-[0.6875rem] font-normal ${currentTheme.subText}`}>{pkg.code}</span>
                             </td>
                             <td className="p-3">{formatDateDDMMYYYY(pkg.departureDate)}</td>
                             <td className="p-3">{pkg.airline}</td>
@@ -1013,7 +1037,7 @@ export default function DashboardPage() {
         {activeMenu === 'ai-analyzer' && <AiAnalyzerModule theme={theme} />}
 
         {/* MODUL FEEDBACK & ULASAN */}
-        {activeMenu === 'feedback' && <FeedbackModule theme={theme} />}
+        {activeMenu === 'feedback' && <FeedbackModule theme={theme} userRole={userProfile?.role} />}
 
         {/* MODUL PERLENGKAPAN JAMAAH */}
         {activeMenu === 'equipment' && <EquipmentModule theme={theme} />}
@@ -1125,7 +1149,7 @@ export default function DashboardPage() {
                     {changePasswordVisibility.new ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className={`mt-1 text-[10px] ${currentTheme.subText} opacity-70`}>Minimal 6 karakter.</p>
+                <p className={`mt-1 text-[0.6875rem] ${currentTheme.subText} opacity-70`}>Minimal 6 karakter.</p>
               </div>
 
               <div>
