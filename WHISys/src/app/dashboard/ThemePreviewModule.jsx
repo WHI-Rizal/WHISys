@@ -58,7 +58,7 @@ export default function ThemePreviewModule() {
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
               Palet 1: Modern Emerald Executive (Rekomendasi Utama)
             </span>
-            <span className="text-[10px] bg-slate-900 text-slate-400 border border-slate-800 px-2 py-0.5 rounded">
+            <span className="text-[0.6875rem] bg-slate-900 text-slate-400 border border-slate-800 px-2 py-0.5 rounded">
               Nuansa Islami & Finansial Stabil
             </span>
           </div>
@@ -105,7 +105,7 @@ export default function ThemePreviewModule() {
               </button>
             </div>
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-800/60 text-slate-400 uppercase text-[10px]">
+              <thead className="bg-slate-800/60 text-slate-400 uppercase text-[0.6875rem]">
                 <tr>
                   <th className="p-2.5">Jamaah</th>
                   <th className="p-2.5">Paket</th>
@@ -117,7 +117,7 @@ export default function ThemePreviewModule() {
                   <td className="p-2.5 font-semibold text-white">Ahmad Zulkarnain</td>
                   <td className="p-2.5 text-slate-400">Umrah VIP Des 2026</td>
                   <td className="p-2.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full font-semibold text-[10px]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full font-semibold text-[0.6875rem]">
                       <CheckCircle className="w-3 h-3" /> Lunas
                     </span>
                   </td>
@@ -134,7 +134,7 @@ export default function ThemePreviewModule() {
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
               Palet 2: Royal Gold & Obsidian (Mewah / VIP Focus)
             </span>
-            <span className="text-[10px] bg-zinc-900 text-zinc-400 border border-zinc-800 px-2 py-0.5 rounded">
+            <span className="text-[0.6875rem] bg-zinc-900 text-zinc-400 border border-zinc-800 px-2 py-0.5 rounded">
               Eksklusif Haji Furoda & VIP Tour
             </span>
           </div>
@@ -181,7 +181,7 @@ export default function ThemePreviewModule() {
               </button>
             </div>
             <table className="w-full text-left text-xs text-zinc-300">
-              <thead className="bg-zinc-800/50 text-zinc-400 uppercase text-[10px]">
+              <thead className="bg-zinc-800/50 text-zinc-400 uppercase text-[0.6875rem]">
                 <tr>
                   <th className="p-2.5">Jamaah</th>
                   <th className="p-2.5">Paket</th>
@@ -193,7 +193,7 @@ export default function ThemePreviewModule() {
                   <td className="p-2.5 font-semibold text-white">Ahmad Zulkarnain</td>
                   <td className="p-2.5 text-zinc-400">Haji Furoda Khusus 2027</td>
                   <td className="p-2.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-full font-semibold text-[10px]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-full font-semibold text-[0.6875rem]">
                       <Clock className="w-3 h-3" /> DP / Cicilan
                     </span>
                   </td>
@@ -210,7 +210,7 @@ export default function ThemePreviewModule() {
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
               Palet 3: Deep Tech Indigo (Modern & Clean ERP)
             </span>
-            <span className="text-[10px] bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded">
+            <span className="text-[0.6875rem] bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded">
               Nuansa Software SaaS Global
             </span>
           </div>
@@ -257,7 +257,7 @@ export default function ThemePreviewModule() {
               </button>
             </div>
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[10px]">
+              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[0.6875rem]">
                 <tr>
                   <th className="p-2.5">Jamaah</th>
                   <th className="p-2.5">Paket</th>
@@ -269,7 +269,7 @@ export default function ThemePreviewModule() {
                   <td className="p-2.5 font-semibold text-white">Ahmad Zulkarnain</td>
                   <td className="p-2.5 text-slate-400">Wisata Halal Turki 10D</td>
                   <td className="p-2.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-teal-500/10 text-teal-400 border border-teal-500/20 rounded-full font-semibold text-[10px]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-teal-500/10 text-teal-400 border border-teal-500/20 rounded-full font-semibold text-[0.6875rem]">
                       <CheckCircle className="w-3 h-3" /> Lunas
                     </span>
                   </td>
