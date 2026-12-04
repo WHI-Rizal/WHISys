@@ -455,7 +455,7 @@ Tugas Anda hanya memberikan kalimat balasan singkat dan langsung ke inti (maksim
                     'bg-blue-500/10 border-blue-500/30 text-blue-400'
                   }`}
                 >
-                  <h5 className="font-bold flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                  <h5 className="font-bold flex items-center gap-1.5 uppercase tracking-wider text-[0.6875rem]">
                     <AlertTriangle className="w-3.5 h-3.5" /> {item.title}
                   </h5>
                   <p className="leading-relaxed opacity-90">{item.desc}</p>
@@ -495,7 +495,7 @@ Tugas Anda hanya memberikan kalimat balasan singkat dan langsung ke inti (maksim
                 </div>
               ))}
               {analyzing && (
-                <div className={`p-2.5 rounded-xl ${styles.innerBg} text-emerald-400 italic text-[11px] animate-pulse`}>
+                <div className={`p-2.5 rounded-xl ${styles.innerBg} text-emerald-400 italic text-[0.6875rem] animate-pulse`}>
                   Gemini AI sedang membaca database & menyusun jawaban...
                 </div>
               )}
@@ -524,7 +524,7 @@ Tugas Anda hanya memberikan kalimat balasan singkat dan langsung ke inti (maksim
             {aiChatHistory.length > 1 && (
               <button
                 onClick={handleEndConversation}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 text-[11px] text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors border border-rose-500/20"
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 text-[0.6875rem] text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg transition-colors border border-rose-500/20"
               >
                 <Trash2 className="w-3 h-3" /> Akhiri Percakapan
               </button>
