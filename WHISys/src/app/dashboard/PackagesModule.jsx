@@ -10,6 +10,7 @@ import { postJournalEntry, ACC } from '../../lib/journal';
 import { addPPN } from '../../lib/ppn';
 import { printItineraryDocument } from '../../lib/itineraryPrintDoc';
 import { importItineraryFromDocx } from '../../lib/itineraryImport';
+import { reserveNextPackageCode } from '../../lib/packageCode';
 
 // Helper Format Tanggal dd/mm/yyyy
 const formatDateDDMMYYYY = (dateString) => {
@@ -169,6 +170,8 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   const [packagesList, setPackagesList] = useState([]);
   const [bookingsList, setBookingsList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showDupModal, setShowDupModal] = useState(false);
+  const [fixingDup, setFixingDup] = useState(false);
   
   // State Filter & Search
   const [searchTerm, setSearchTerm] = useState('');
@@ -349,7 +352,75 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
     return `PKG-${padded}`;
   };
 
+  // ============ Kode paket kembar: deteksi & rapikan ============
+  // Paket yang kodenya sama dikelompokkan. Yang PALING LAMA dibuat (createdAt
+  // paling awal, tanpa createdAt dianggap paling lama) tetap pakai kode itu,
+  // sisanya dapat kode baru. Booking nyambung ke paket lewat ID, bukan kode,
+  // tapi salinan `packageCode` di booking ikut diperbarui.
+  const duplicateCodeGroups = (() => {
+    const map = new Map();
+    packagesList.forEach((p) => {
+      const c = String(p.code || '').trim();
+      if (!c) return;
+      if (!map.has(c)) map.set(c, []);
+      map.get(c).push(p);
+    });
+    return Array.from(map.entries())
+      .filter(([, list]) => list.length > 1)
+      .map(([code, list]) => ({
+        code,
+        items: [...list].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || a.id.localeCompare(b.id)),
+      }));
+  })();
+  const duplicatePackageCount = duplicateCodeGroups.reduce((n, g) => n + g.items.length - 1, 0);
+
+  const handleFixDuplicateCodes = async () => {
+    if (!canManagePackages || fixingDup || duplicateCodeGroups.length === 0) return;
+    if (!confirm(`Rapikan ${duplicatePackageCount} paket berkode kembar? Paket yang lebih baru dapat kode baru, booking-nya ikut diperbarui.`)) return;
+    setFixingDup(true);
+    const done = [];
+    const failed = [];
+    for (const group of duplicateCodeGroups) {
+      for (const pkg of group.items.slice(1)) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          const newCode = await reserveNextPackageCode();
+          // eslint-disable-next-line no-await-in-loop
+          await updateDoc(doc(db, 'packages', pkg.id), { code: newCode, updatedAt: new Date().toISOString() });
+          // eslint-disable-next-line no-await-in-loop
+          const bSnap = await getDocs(query(collection(db, 'bookings'), where('packageId', '==', pkg.id)));
+          let bookingFail = 0;
+          for (const b of bSnap.docs) {
+            try {
+              // eslint-disable-next-line no-await-in-loop
+              await updateDoc(b.ref, { packageCode: newCode });
+            } catch (e) { bookingFail++; }
+          }
+          // eslint-disable-next-line no-await-in-loop
+          await syncPublicCatalog(pkg.id, { ...pkg, code: newCode });
+          done.push(`${pkg.name}: ${group.code} jadi ${newCode} (${bSnap.size - bookingFail}/${bSnap.size} booking diperbarui)`);
+          logActivity({
+            userId: currentUser?.uid,
+            userName: currentUser?.fullName || currentUser?.email,
+            userRole: currentUser?.role,
+            action: 'update',
+            module: 'Paket Perjalanan',
+            targetLabel: pkg.name,
+            details: `Merapikan kode paket kembar: ${group.code} diganti ${newCode}.`
+          });
+        } catch (err) {
+          failed.push(`${pkg.name} (${group.code}): ${err.message}`);
+        }
+      }
+    }
+    setFixingDup(false);
+    setShowDupModal(false);
+    await fetchData();
+    alert(`Selesai.\n\nBerhasil (${done.length}):\n${done.join('\n') || '-'}${failed.length ? `\n\nGagal (${failed.length}):\n${failed.join('\n')}` : ''}`);
+  };
+
   const handleOpenAdd = () => {
+    if (loading) return; // daftar paket belum selesai dimuat, nomor kode bisa salah
     if (!canManagePackages) {
       alert("Cuma Super Admin & Operational yang boleh menambah paket.");
       return;
@@ -449,6 +520,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   // kode paket baru). Staf tinggal ganti judul/harga/tanggal lalu Simpan. TIDAK ikut disalin: booking,
   // kuota terpakai, pengakuan pendapatan, Tour Leader, dan pembayaran vendor.
   const handleDuplicate = (pkg) => {
+    if (loading) return;
     if (!canManagePackages) {
       alert("Cuma Super Admin & Operational yang boleh menduplikat paket.");
       return;
@@ -1071,6 +1143,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
     }
     if (savingPackage) return; // guard anti double-submit — lihat catatan di state savingPackage
     setSavingPackage(true);
+    let codeChangedTo = '';
     try {
       const cleanedFixedCostItems = (formData.budgetFixedCostItems || [])
         .filter(it => (it.label && it.label.trim()) || Number(it.amount) > 0)
@@ -1273,6 +1346,11 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         // Paket baru: Sisa Kuota harus diisi penuh sama dengan Kuota Total
         // saat dibuat — kalau nggak, field ini kosong (undefined) dan semua
         // booking ke paket ini bakal ditolak sistem karena dianggap 0 seat.
+        // Kode paket FINAL diambil dari penghitung terpusat saat simpan (aman dari
+        // kode kembar). Nomor di form cuma pratinjau.
+        const finalCode = await reserveNextPackageCode();
+        if (finalCode !== payload.code) codeChangedTo = finalCode;
+        payload.code = finalCode;
         payload.quotaRemaining = payload.quotaTotal;
         payload.createdAt = new Date().toISOString();
         if (duplicateItinerary) payload.itinerary = duplicateItinerary;
@@ -1299,6 +1377,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
 
       setShowModal(false);
       fetchData();
+      if (codeChangedTo) alert(`Paket tersimpan dengan kode ${codeChangedTo}. Nomor di form tadi sudah dipakai atau berubah, jadi otomatis disesuaikan.`);
     } catch (err) {
       alert("Gagal menyimpan paket: " + err.message);
     } finally {
@@ -1459,13 +1538,70 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
           {canManagePackages && (
             <button
               onClick={handleOpenAdd}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/10"
+              disabled={loading}
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" /> Buat Paket Baru
             </button>
           )}
         </div>
       </div>
+
+      {/* PERINGATAN KODE PAKET KEMBAR */}
+      {canManagePackages && duplicateCodeGroups.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs">
+          <span>
+            Ada <b>{duplicateCodeGroups.length}</b> kode paket yang kembar ({duplicatePackageCount} paket perlu kode baru).
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowDupModal(true)}
+            className="px-3 py-1.5 rounded-lg border border-amber-500/50 hover:bg-amber-500/20 font-medium"
+          >
+            Lihat &amp; Rapikan
+          </button>
+        </div>
+      )}
+      {showDupModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className={`${styles.cardBg} border rounded-xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-5 space-y-4 text-xs`}>
+            <div className="flex items-center justify-between">
+              <h3 className={`text-sm font-bold ${styles.textTitle}`}>Rapikan Kode Paket Kembar</h3>
+              <button type="button" onClick={() => setShowDupModal(false)} className="p-1 opacity-60 hover:opacity-100"><X className="w-4 h-4" /></button>
+            </div>
+            <p className={styles.textSub}>
+              Paket yang paling lama dibuat tetap memakai kodenya. Paket yang lebih baru dapat kode baru dari penghitung terpusat. Booking nyambung lewat ID paket, jadi data booking dan pembayaran tidak tertukar. Salinan kode di booking dan katalog publik ikut diperbarui.
+            </p>
+            {duplicateCodeGroups.map((g) => (
+              <div key={g.code} className={`${styles.innerBg} border rounded-lg p-3 space-y-2`}>
+                <div className="font-mono font-bold text-emerald-500">{g.code}</div>
+                {g.items.map((pkg, i) => {
+                  const bk = bookingsList.filter(b => b.packageId === pkg.id).length;
+                  return (
+                    <div key={pkg.id} className="flex flex-wrap items-center justify-between gap-2">
+                      <div className={styles.textTitle}>
+                        {pkg.name}
+                        <span className={`block text-[0.6875rem] ${styles.textSub}`}>
+                          Berangkat {formatDateDDMMYYYY(pkg.departureDate)} • dibuat {pkg.createdAt ? formatDateDDMMYYYY(pkg.createdAt) : 'tanggal tidak tercatat'} • {bk} booking
+                        </span>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full border text-[0.6875rem] ${i === 0 ? 'text-emerald-500 border-emerald-500/30 bg-emerald-500/10' : 'text-amber-500 border-amber-500/30 bg-amber-500/10'}`}>
+                        {i === 0 ? 'Tetap pakai kode ini' : 'Dapat kode baru'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setShowDupModal(false)} disabled={fixingDup} className="px-3 py-2 rounded-lg border opacity-80 hover:opacity-100 disabled:opacity-50">Batal</button>
+              <button type="button" onClick={handleFixDuplicateCodes} disabled={fixingDup} className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-medium disabled:opacity-50">
+                {fixingDup ? 'Merapikan...' : `Rapikan ${duplicatePackageCount} Paket`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* FILTER BAR */}
       <div className={`${styles.cardBg} p-4 rounded-xl border space-y-3`}>
@@ -1705,6 +1841,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                               <>
                               <button
                                 onClick={() => handleDuplicate(pkg)}
+                                disabled={loading}
                                 className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-sky-500 rounded-lg transition-colors`}
                                 title="Duplikat Paket"
                               >
@@ -1824,6 +1961,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                         <>
                         <button
                           onClick={() => handleDuplicate(pkg)}
+                                disabled={loading}
                           className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-sky-500 rounded-lg transition-colors`}
                           title="Duplikat Paket"
                         >
@@ -1940,6 +2078,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                                     <>
                                     <button
                                       onClick={() => handleDuplicate(pkg)}
+                                disabled={loading}
                                       className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-sky-500 rounded-lg transition-colors`}
                                       title="Duplikat Paket"
                                     >
@@ -2000,6 +2139,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                               <>
                               <button
                                 onClick={() => handleDuplicate(pkg)}
+                                disabled={loading}
                                 className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-sky-500 rounded-lg transition-colors`}
                                 title="Duplikat Paket"
                               >
@@ -2108,6 +2248,9 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5 font-mono font-bold text-emerald-500 opacity-80 cursor-not-allowed`}
                     value={formData.code}
                   />
+                  {!editingPackageId && (
+                    <p className={`text-[0.6875rem] mt-1 ${styles.textSub}`}>Nomor final dikunci saat paket disimpan.</p>
+                  )}
                 </div>
                 <div>
                   <label className="block mb-1 font-medium">Jenis / Kategori Program</label>
