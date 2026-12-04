@@ -413,7 +413,7 @@ export default function SettlementEdcTab({ isDark, styles, financialAccounts = [
                 <div>
                   <label className="block mb-1 font-medium">Nominal yang Beneran Masuk Rekening (Rp)</label>
                   <input type="number" min="1" required className={`w-full ${styles.inputBg} border rounded-lg p-2.5`} value={form.received} onChange={(e) => setForm({ ...form, received: e.target.value })} />
-                  <p className={`mt-1 text-[10px] ${styles.textSub}`}>Isi sesuai mutasi bank. Default = total dikurangi estimasi MDR.</p>
+                  <p className={`mt-1 text-[0.6875rem] ${styles.textSub}`}>Isi sesuai mutasi bank. Default = total dikurangi estimasi MDR.</p>
                 </div>
                 <div>
                   <label className="block mb-1 font-medium">Catatan (opsional)</label>
@@ -480,7 +480,7 @@ export default function SettlementEdcTab({ isDark, styles, financialAccounts = [
             </div>
           )}
           {cancelledSettlements.length > 0 && (
-            <p className={`p-3 text-[10px] ${styles.textSub} border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+            <p className={`p-3 text-[0.6875rem] ${styles.textSub} border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
               {cancelledSettlements.length} settlement pernah dibatalkan (nggak ditampilkan).
             </p>
           )}
