@@ -397,17 +397,17 @@ export default function EquipmentModule({ theme = 'dark' }) {
                       <p className={`text-sm font-bold ${styles.textTitle}`}>{item.name}</p>
                       <div className="mt-2 space-y-1.5">
                         <div>
-                          <p className={`text-[10px] uppercase ${styles.textSub}`}>Satuan</p>
+                          <p className={`text-[0.6875rem] uppercase ${styles.textSub}`}>Satuan</p>
                           <p className={`text-xs ${styles.textTitle}`}>{item.unit}</p>
                         </div>
                         <div>
-                          <p className={`text-[10px] uppercase ${styles.textSub}`}>Stok Tersedia</p>
+                          <p className={`text-[0.6875rem] uppercase ${styles.textSub}`}>Stok Tersedia</p>
                           <p className={`text-xs font-bold ${Number(item.stock || 0) === 0 ? 'text-rose-500' : styles.textTitle}`}>
                             {Number(item.stock || 0).toLocaleString('id-ID')}
                           </p>
                         </div>
                         <div>
-                          <p className={`text-[10px] uppercase ${styles.textSub}`}>Catatan</p>
+                          <p className={`text-[0.6875rem] uppercase ${styles.textSub}`}>Catatan</p>
                           <p className={`text-xs ${styles.textSub}`}>{item.notes || '-'}</p>
                         </div>
                       </div>
@@ -488,13 +488,13 @@ export default function EquipmentModule({ theme = 'dark' }) {
                     {rekapKebutuhan.map(({ item, totalJamaah, totalDiberikan, sisaKebutuhan, stokCukup }) => (
                       <div key={item.id} className={`${styles.innerBg} border rounded-xl p-3`}>
                         <p className={`text-xs font-semibold ${styles.textTitle} mb-1`}>{item.name}</p>
-                        <p className={`text-[11px] ${styles.textSub}`}>Sudah dikasih: <strong className={styles.textTitle}>{totalDiberikan}/{totalJamaah}</strong></p>
+                        <p className={`text-[0.6875rem] ${styles.textSub}`}>Sudah dikasih: <strong className={styles.textTitle}>{totalDiberikan}/{totalJamaah}</strong></p>
                         {sisaKebutuhan > 0 ? (
-                          <p className={`text-[11px] mt-1 flex items-center gap-1 ${stokCukup ? 'text-amber-500' : 'text-rose-500'}`}>
+                          <p className={`text-[0.6875rem] mt-1 flex items-center gap-1 ${stokCukup ? 'text-amber-500' : 'text-rose-500'}`}>
                             <AlertCircle className="w-3 h-3" /> Butuh {sisaKebutuhan} lagi • Stok: {item.stock || 0} {!stokCukup && '(kurang!)'}
                           </p>
                         ) : (
-                          <p className="text-[11px] mt-1 flex items-center gap-1 text-emerald-500">
+                          <p className="text-[0.6875rem] mt-1 flex items-center gap-1 text-emerald-500">
                             <CheckCircle className="w-3 h-3" /> Sudah lengkap semua
                           </p>
                         )}
@@ -635,7 +635,7 @@ export default function EquipmentModule({ theme = 'dark' }) {
                 )}
               </div>
               {editingItemId && (
-                <p className={`${styles.innerBg} p-2.5 rounded-lg border text-[10.5px]`}>
+                <p className={`${styles.innerBg} p-2.5 rounded-lg border text-[0.6562rem]`}>
                   Stok cuma bisa diubah lewat tombol "Sesuaikan Stok" di tabel, biar ada jejak penambahan/pengurangannya.
                 </p>
               )}
