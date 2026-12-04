@@ -1355,13 +1355,13 @@ Terimakasih🙏`;
 
   // Badge kecil Tahap Pembayaran di baris Riwayat Pembayaran.
   const renderStageBadge = (stage) => (
-    <span className="px-1.5 py-0.5 rounded text-[10px] mr-1 bg-emerald-500/15 text-emerald-500 font-semibold">{stage}</span>
+    <span className="px-1.5 py-0.5 rounded text-[0.6875rem] mr-1 bg-emerald-500/15 text-emerald-500 font-semibold">{stage}</span>
   );
 
   // Badge status settlement EDC (cuma muncul buat setoran EDC yang punya status).
   const renderSettlementBadge = (status) => {
-    if (status === 'pending') return <span className="px-1.5 py-0.5 rounded text-[10px] mr-1 bg-amber-500/15 text-amber-500 font-semibold">Menunggu Settlement</span>;
-    if (status === 'settled') return <span className="px-1.5 py-0.5 rounded text-[10px] mr-1 bg-sky-500/15 text-sky-500 font-semibold">Sudah Settle</span>;
+    if (status === 'pending') return <span className="px-1.5 py-0.5 rounded text-[0.6875rem] mr-1 bg-amber-500/15 text-amber-500 font-semibold">Menunggu Settlement</span>;
+    if (status === 'settled') return <span className="px-1.5 py-0.5 rounded text-[0.6875rem] mr-1 bg-sky-500/15 text-sky-500 font-semibold">Sudah Settle</span>;
     return null;
   };
 
@@ -6318,12 +6318,12 @@ Terimakasih🙏`;
     return (
       <div className="mt-1 space-y-0.5">
         {dueDP2 && (
-          <div className={`text-[10px] ${isOverdue(dueDP2) ? 'text-rose-500 font-semibold' : 'text-slate-400'}`}>
+          <div className={`text-[0.6875rem] ${isOverdue(dueDP2) ? 'text-rose-500 font-semibold' : 'text-slate-400'}`}>
             Jatuh Tempo DP 2: {formatDateDDMMYYYY(dueDP2)}{isOverdue(dueDP2) ? ' — lewat!' : ''}
           </div>
         )}
         {duePelunasan && (
-          <div className={`text-[10px] ${isOverdue(duePelunasan) ? 'text-rose-500 font-semibold' : 'text-slate-400'}`}>
+          <div className={`text-[0.6875rem] ${isOverdue(duePelunasan) ? 'text-rose-500 font-semibold' : 'text-slate-400'}`}>
             Jatuh Tempo Pelunasan: {formatDateDDMMYYYY(duePelunasan)}{isOverdue(duePelunasan) ? ' — lewat!' : ''}
           </div>
         )}
@@ -6384,7 +6384,7 @@ Terimakasih🙏`;
             <button
               key={f.key}
               onClick={() => setViewFilter(f.key)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-semibold transition-colors ${
                 viewFilter === f.key
                   ? 'bg-emerald-600 text-white'
                   : `${isDark ? 'bg-slate-800 text-slate-400 hover:bg-slate-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`
@@ -6399,7 +6399,7 @@ Terimakasih🙏`;
           <select
             value={dueDateFilter}
             onChange={e => setDueDateFilter(e.target.value)}
-            className={`${styles.inputBg} px-2.5 py-1.5 rounded-lg text-[11px] font-semibold focus:outline-none`}
+            className={`${styles.inputBg} px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-semibold focus:outline-none`}
           >
             <option value="all">Semua Jatuh Tempo</option>
             <option value="overdue_any">Lewat Jatuh Tempo (DP 2 / Pelunasan)</option>
@@ -6435,7 +6435,7 @@ Terimakasih🙏`;
                 per-pax hasil split. */}
             <button
               onClick={() => handleOpenGroupHistory(activeGroupBookings)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium transition-colors`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium transition-colors`}
               title="Riwayat Pembayaran Pemesanan Ini"
             >
               <History className="w-3.5 h-3.5" /> Riwayat Pembayaran
@@ -6452,7 +6452,7 @@ Terimakasih🙏`;
             {canEditOwnGroup(activeGroupSummary) && (
               <button
                 onClick={() => handleOpenGroupEditModal(activeGroupSummary)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
                 title={canManageBookings ? "Edit Data Bersama Seluruh Peserta di Grup Ini" : "Tambah Peserta Baru ke Grup Ini"}
               >
                 {canManageBookings ? (<><Edit className="w-3.5 h-3.5" /> Edit</>) : (<><UserPlus className="w-3.5 h-3.5" /> Tambah Peserta</>)}
@@ -6463,7 +6463,7 @@ Terimakasih🙏`;
             {activeGroupItems.length > 0 && canReschedule && (
               <button
                 onClick={() => handleOpenGroupRescheduleModal(activeGroupSummary)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-medium transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
                 title="Reschedule Seluruh Peserta Aktif di Grup Ini"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reschedule Grup
@@ -6474,7 +6474,7 @@ Terimakasih🙏`;
             {activeGroupItems.length > 0 && canManagePayments && (
               <button
                 onClick={() => handleOpenGroupCancelModal(activeGroupSummary)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[11px] font-medium transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
                 title="Batalkan & Refund Seluruh Peserta Aktif di Grup Ini"
               >
                 <Ban className="w-3.5 h-3.5" /> Batalkan
@@ -6485,7 +6485,7 @@ Terimakasih🙏`;
             {canManagePayments && (
               <button
                 onClick={() => handleGroupDeleteBooking(activeGroupSummary)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg text-[11px] font-medium transition-colors`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg text-[0.6875rem] font-medium transition-colors`}
                 title="Hapus Seluruh Booking di Grup Ini"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Hapus
@@ -6497,7 +6497,7 @@ Terimakasih🙏`;
                 tombol print terpisah per baris peserta kayak sebelumnya. */}
             <button
               onClick={() => handlePrintGroupInvoices(activeGroupBookings)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium transition-colors`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium transition-colors`}
               title="Cetak Invoice Semua Peserta di Grup Ini"
             >
               <Printer className="w-3.5 h-3.5" /> Cetak Invoice
@@ -6533,22 +6533,22 @@ Terimakasih🙏`;
                     <tr key={item.id} className={`${isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'} transition-colors`}>
                       <td className={`p-4 font-semibold ${styles.textTitle}`}>
                         {item.jamaahName || '-'}
-                        <span className="block text-[10px] text-emerald-500 font-mono">{item.bookingCode}</span>
+                        <span className="block text-[0.6875rem] text-emerald-500 font-mono">{item.bookingCode}</span>
                         {item.groupBookingCode && (
-                          <span className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-semibold ${isDark ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-purple-50 text-purple-600 border border-purple-200'}`}>
+                          <span className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[0.6875rem] font-semibold ${isDark ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-purple-50 text-purple-600 border border-purple-200'}`}>
                             👥 Grup {item.groupPaxIndex}/{item.groupTotalPax}
                           </span>
                         )}
                       </td>
                       <td className="p-4">
                         <span className={styles.textTitle}>{item.packageName || '-'}</span>
-                        <span className={`block text-[10px] ${styles.textSub}`}>
+                        <span className={`block text-[0.6875rem] ${styles.textSub}`}>
                           {formatDateDDMMYYYY(item.departureDate)}
                         </span>
                       </td>
                       <td className="p-4">
-                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] mr-1`}>{item.roomType}</span>
-                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px]`}>{item.busGroup}</span>
+                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-1`}>{item.roomType}</span>
+                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem]`}>{item.busGroup}</span>
                       </td>
                       
                       {/* KOLOM KELENGKAPAN DOKUMEN */}
@@ -6559,7 +6559,7 @@ Terimakasih🙏`;
                           title="Klik untuk kelola checklist dokumen"
                         >
                           <div className="flex items-center gap-2 mb-1">
-                            <span className={`text-[10px] font-bold group-hover:underline ${isDocComplete ? 'text-emerald-500' : 'text-amber-500'}`}>
+                            <span className={`text-[0.6875rem] font-bold group-hover:underline ${isDocComplete ? 'text-emerald-500' : 'text-amber-500'}`}>
                               {collectedCount}/{REQUIRED_DOCUMENTS.length} Berkas ({docPercent}%) ↗
                             </span>
                           </div>
@@ -6576,17 +6576,17 @@ Terimakasih🙏`;
                         <div className={`font-bold ${styles.textTitle}`}>
                           Rp {item.totalAmount ? Number(item.totalAmount).toLocaleString('id-ID') : '0'}
                         </div>
-                        <div className="text-[10px] font-bold text-emerald-500">
+                        <div className="text-[0.6875rem] font-bold text-emerald-500">
                           Setor: Rp {item.totalPaid ? Number(item.totalPaid).toLocaleString('id-ID') : '0'}
                         </div>
                       </td>
                       <td className="p-4">
                         {renderStatusBadge(item)}
                         {item.status === 'cancelled' && (
-                          <div className="text-[10px] text-rose-400 mt-1">Refund: Rp {Number(item.refundAmount || 0).toLocaleString('id-ID')}</div>
+                          <div className="text-[0.6875rem] text-rose-400 mt-1">Refund: Rp {Number(item.refundAmount || 0).toLocaleString('id-ID')}</div>
                         )}
                         {item.status === 'rescheduled' && (
-                          <div className="text-[10px] text-blue-400 mt-1">Ke: {item.rescheduledToBookingCode || '-'}</div>
+                          <div className="text-[0.6875rem] text-blue-400 mt-1">Ke: {item.rescheduledToBookingCode || '-'}</div>
                         )}
                         {renderDueDates(item)}
                       </td>
@@ -6728,9 +6728,9 @@ Terimakasih🙏`;
                 <div key={item.id} className={`${styles.innerBg} border ${styles.borderColor} rounded-xl p-3.5 text-xs`}>
                   <div className={`font-semibold ${styles.textTitle}`}>
                     {item.jamaahName || '-'}
-                    <span className="block text-[10px] text-emerald-500 font-mono">{item.bookingCode}</span>
+                    <span className="block text-[0.6875rem] text-emerald-500 font-mono">{item.bookingCode}</span>
                     {item.groupBookingCode && (
-                      <span className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-semibold ${isDark ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-purple-50 text-purple-600 border border-purple-200'}`}>
+                      <span className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[0.6875rem] font-semibold ${isDark ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-purple-50 text-purple-600 border border-purple-200'}`}>
                         👥 Grup {item.groupPaxIndex}/{item.groupTotalPax}
                       </span>
                     )}
@@ -6887,7 +6887,7 @@ Terimakasih🙏`;
                       {renderDueDates({ ...group.primary, createdAt: group.earliestCreatedAt, dp2Paid: groupActiveItems(group).some(i => i.dp2Paid), pelunasanPaid: groupActiveItems(group).every(i => i.pelunasanPaid) })}
                     </td>
                     <td className="p-4 text-right whitespace-nowrap">
-                      <div className={`text-[10px] ${styles.textSub}`}>
+                      <div className={`text-[0.6875rem] ${styles.textSub}`}>
                         Tagihan: Rp {Number(group.totalAmount || 0).toLocaleString('id-ID')}
                       </div>
                       {(() => {
@@ -6928,7 +6928,7 @@ Terimakasih🙏`;
                     <td className="p-4 text-center">
                       <button
                         onClick={(e) => { e.stopPropagation(); setActiveGroupCode(group.code); }}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium"
+                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
                       >
                         Opsi ›
                       </button>
@@ -6957,7 +6957,7 @@ Terimakasih🙏`;
                 >
                   <div className={`font-semibold ${styles.textTitle}`}>
                     {group.primary.packageName || '-'}
-                    <span className="block text-[10px] text-emerald-500 font-mono">{group.code}</span>
+                    <span className="block text-[0.6875rem] text-emerald-500 font-mono">{group.code}</span>
                   </div>
 
                   <div className={`mt-2 space-y-1 ${styles.textSub}`}>
@@ -7007,7 +7007,7 @@ Terimakasih🙏`;
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); setActiveGroupCode(group.code); }}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium"
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
                     >
                       Opsi ›
                     </button>
@@ -7037,7 +7037,7 @@ Terimakasih🙏`;
             </p>
 
             {docUploadError && (
-              <div className="mb-3 p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-[11px]">
+              <div className="mb-3 p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-[0.6875rem]">
                 {docUploadError}
               </div>
             )}
@@ -7072,7 +7072,7 @@ Terimakasih🙏`;
                           target="_blank"
                           rel="noopener noreferrer"
                           title={`${uploadedFile.uploadedBy === 'staff_dashboard' ? 'Di-upload staf dari Dashboard' : 'Diupload jamaah lewat Portal'} (Google Drive) • ${uploadedFile.fileName || ''}`}
-                          className="flex items-center gap-1 bg-slate-950/30 hover:bg-slate-950/60 text-emerald-400 px-1.5 py-1 rounded text-[10px] font-medium"
+                          className="flex items-center gap-1 bg-slate-950/30 hover:bg-slate-950/60 text-emerald-400 px-1.5 py-1 rounded text-[0.6875rem] font-medium"
                         >
                           <Eye className="w-3 h-3" /> Lihat
                         </a>
@@ -7082,7 +7082,7 @@ Terimakasih🙏`;
                           (foto/PDF dikirim jamaah lewat WA, atau hasil scan
                           dokumen fisik) lalu upload langsung dari sini. */}
                       <label
-                        className={`flex items-center gap-1 px-1.5 py-1 rounded text-[10px] font-medium cursor-pointer ${
+                        className={`flex items-center gap-1 px-1.5 py-1 rounded text-[0.6875rem] font-medium cursor-pointer ${
                           isUploadingThis
                             ? 'bg-slate-950/30 text-slate-500 cursor-wait'
                             : 'bg-slate-950/30 hover:bg-slate-950/60 text-sky-400'
@@ -7119,7 +7119,7 @@ Terimakasih🙏`;
             </div>
 
             <div className={`pt-4 flex justify-between items-center border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-              <span className="text-[11px] text-slate-400 flex items-center gap-1">
+              <span className="text-[0.6875rem] text-slate-400 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5 text-amber-500" /> Upload otomatis centang & simpan. Centang manual masih perlu tombol Simpan.
               </span>
               <div className="flex gap-2">
@@ -7170,7 +7170,7 @@ Terimakasih🙏`;
                   }))}
                 />
                 {editingBookingId && (
-                  <p className="text-[10px] mt-1 text-amber-500">
+                  <p className="text-[0.6875rem] mt-1 text-amber-500">
                     Paket nggak bisa diganti lewat Edit Booking (biar kuota paket lama/baru selalu ke-update bener). Kalau jamaah ini mau pindah ke paket keberangkatan lain, pakai tombol "Reschedule" (Finance/Super Admin).
                   </p>
                 )}
@@ -7194,14 +7194,14 @@ Terimakasih🙏`;
                     sublabel: `${j.customerCode || 'CST'} - Paspor: ${j.passportNumber || 'Belum Ada'}`,
                   }))}
                 />
-                <p className="text-[10px] mt-1 opacity-70">
+                <p className="text-[0.6875rem] mt-1 opacity-70">
                   Pemesan bukan otomatis peserta. Kalau Pemesan juga ikut berangkat, pilih/ketik lagi namanya di bagian Peserta di bawah.
                 </p>
               </div>
 
               {formData.ordererId === '__new__' && (
                 <div className={`${styles.innerBg} p-3 rounded-xl border space-y-2.5`}>
-                  <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">Data Pemesan Baru</p>
+                  <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">Data Pemesan Baru</p>
                   <input
                     type="text" required
                     placeholder="Nama Lengkap (wajib)"
@@ -7240,14 +7240,14 @@ Terimakasih🙏`;
                     onChange={e => setNewOrdererForm({ ...newOrdererForm, passportNumber: e.target.value })}
                   />
                   <div>
-                    <label className="text-[10px] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
+                    <label className="text-[0.6875rem] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
                     <DateFieldID
                       className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                       value={newOrdererForm.birthDate}
                       onChange={(val) => setNewOrdererForm({ ...newOrdererForm, birthDate: val })}
                     />
                   </div>
-                  <p className="text-[10px] opacity-70">Data lengkap lainnya (KTP, alamat, dll) bisa dilengkapi belakangan di menu Data Master Jamaah.</p>
+                  <p className="text-[0.6875rem] opacity-70">Data lengkap lainnya (KTP, alamat, dll) bisa dilengkapi belakangan di menu Data Master Jamaah.</p>
                 </div>
               )}
 
@@ -7261,7 +7261,7 @@ Terimakasih🙏`;
                     onChange={e => handlePaxCountChange(e.target.value)}
                     onBlur={handlePaxCountBlur}
                   />
-                  <p className="text-[10px] mt-1 opacity-70">Kalau daftar bareng lebih dari 1 orang (keluarga/rombongan), isi jumlahnya di sini.</p>
+                  <p className="text-[0.6875rem] mt-1 opacity-70">Kalau daftar bareng lebih dari 1 orang (keluarga/rombongan), isi jumlahnya di sini.</p>
                 </div>
               )}
 
@@ -7276,7 +7276,7 @@ Terimakasih🙏`;
                 </label>
                 {formData.pesertaList.map((entry, idx) => (
                   <div key={idx} className={`${styles.innerBg} p-3 rounded-xl border space-y-2.5`}>
-                    <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">
+                    <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">
                       Peserta {idx + 1}{idx === 0 && formData.pesertaList.length > 1 ? ' (Penanggung Jawab Rombongan)' : ''}
                     </p>
                     <SearchableSelect
@@ -7329,14 +7329,14 @@ Terimakasih🙏`;
                           onChange={e => handlePesertaNewJamaahChange(idx, 'passportNumber', e.target.value)}
                         />
                         <div>
-                          <label className="text-[10px] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
+                          <label className="text-[0.6875rem] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
                           <DateFieldID
                             className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                             value={entry.newJamaah.birthDate}
                             onChange={(val) => handlePesertaNewJamaahChange(idx, 'birthDate', val)}
                           />
                         </div>
-                        <p className="text-[10px] opacity-70">Data lengkap lainnya (KTP, alamat, dll) bisa dilengkapi belakangan di menu Data Master Jamaah.</p>
+                        <p className="text-[0.6875rem] opacity-70">Data lengkap lainnya (KTP, alamat, dll) bisa dilengkapi belakangan di menu Data Master Jamaah.</p>
                       </div>
                     )}
                   </div>
@@ -7347,8 +7347,8 @@ Terimakasih🙏`;
                   Default tetap Quad / Bus 1 (lihat formData) supaya harga & data lama aman. */}
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">Sumber Closing (Opsional)</p>
-                <p className="text-[10px] opacity-70 -mt-2">Catetan closing pemesanan ini dari TC/CS siapa atau Mitra/Agen mana — buat rekap. (Perhitungan komisi TC nggak ada di sistem ini.)</p>
+                <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">Sumber Closing (Opsional)</p>
+                <p className="text-[0.6875rem] opacity-70 -mt-2">Catetan closing pemesanan ini dari TC/CS siapa atau Mitra/Agen mana — buat rekap. (Perhitungan komisi TC nggak ada di sistem ini.)</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block mb-1 font-medium">Closing Dari</label>
@@ -7379,7 +7379,7 @@ Terimakasih🙏`;
                         ))}
                       </select>
                       {tcList.length === 0 && (
-                        <p className="text-[10px] mt-1 text-amber-500">Belum ada data TC/Sales. Tambahkan dulu lewat tab "TC / Sales" di menu Jamaah.</p>
+                        <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada data TC/Sales. Tambahkan dulu lewat tab "TC / Sales" di menu Jamaah.</p>
                       )}
                     </div>
                   )}
@@ -7400,19 +7400,19 @@ Terimakasih🙏`;
                         ))}
                       </select>
                       {partnersList.length === 0 && (
-                        <p className="text-[10px] mt-1 text-amber-500">Belum ada data Mitra/Agen. Tambahkan dulu lewat menu Mitra & Agen.</p>
+                        <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada data Mitra/Agen. Tambahkan dulu lewat menu Mitra & Agen.</p>
                       )}
                     </div>
                   )}
                 </div>
                 {formData.closingSourceType === 'partner' && (
-                  <p className="text-[10px] opacity-70">Ini cuma catetan referensi. Komisi aktual buat Mitra/Agen tetap diformalkan lewat "Hubungkan Pemesanan ke Mitra" di menu Mitra & Agen.</p>
+                  <p className="text-[0.6875rem] opacity-70">Ini cuma catetan referensi. Komisi aktual buat Mitra/Agen tetap diformalkan lewat "Hubungkan Pemesanan ke Mitra" di menu Mitra & Agen.</p>
                 )}
               </div>
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">Sumber Lead (Opsional)</p>
-                <p className="text-[10px] opacity-70 -mt-2">Dari mana calon jamaah ini awalnya kenal WHI (Ads, Alumni, Pameran, dsb) — beda sama Sumber Closing di atas. Dipakai buat analisa "Sumber Lead per Bulan" di menu Keuangan &gt; Laporan.</p>
+                <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">Sumber Lead (Opsional)</p>
+                <p className="text-[0.6875rem] opacity-70 -mt-2">Dari mana calon jamaah ini awalnya kenal WHI (Ads, Alumni, Pameran, dsb) — beda sama Sumber Closing di atas. Dipakai buat analisa "Sumber Lead per Bulan" di menu Keuangan &gt; Laporan.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block mb-1 font-medium">Sumber Lead</label>
@@ -7444,8 +7444,8 @@ Terimakasih🙏`;
 
               {editingBookingId && canManagePayments && (
                 <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                  <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">Koreksi Tanggal Transaksi (Finance/Super Admin)</p>
-                  <p className="text-[10px] opacity-70 -mt-2">
+                  <p className="text-[0.6875rem] font-bold text-amber-500 uppercase tracking-wider">Koreksi Tanggal Transaksi (Finance/Super Admin)</p>
+                  <p className="text-[0.6875rem] opacity-70 -mt-2">
                     Tanggal ini otomatis ke-set dari tanggal DP awal pas booking ini pertama kali diregistrasi, dan dipakai sebagai dasar "Waktu Transaksi" di laporan (Closing TC, P&amp;L, Sumber Lead per Bulan). Ubah cuma kalau TC/Sales salah input tanggal DP awal pas registrasi.
                   </p>
                   <div>
@@ -7457,7 +7457,7 @@ Terimakasih🙏`;
                       onChange={(val) => setFormData({ ...formData, transactionDate: val })}
                     />
                     {editBookingMinPaymentDate && (
-                      <p className="text-[10px] mt-1 opacity-70">
+                      <p className="text-[0.6875rem] mt-1 opacity-70">
                         Nggak bisa digeser ke setelah tanggal setoran yang udah tercatat ({editBookingMinPaymentDate.split('-').reverse().join('/')}).
                       </p>
                     )}
@@ -7476,7 +7476,7 @@ Terimakasih🙏`;
                 const grandDppPreview = packageTotalPreview + extraNet;
                 const { ppn: ppnPreview, total: grandTotalPreview } = addPPN(grandDppPreview);
                 return (
-                  <div className="bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-xl text-[11px] space-y-1">
+                  <div className="bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-xl text-[0.6875rem] space-y-1">
                     <div className="flex justify-between items-center">
                       <span className="text-emerald-500 font-medium">
                         Rp {unitPrice.toLocaleString('id-ID')} / pax {formData.paxCount > 1 ? `x ${formData.paxCount} pax` : ''}
@@ -7502,16 +7502,16 @@ Terimakasih🙏`;
               })()}
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5" /> Biaya Tambahan
                 </p>
                 {formData.paxCount > 1 && (
-                  <p className="text-[10px] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan pemesanan ini, otomatis dibagi rata ke {formData.paxCount} pax.</p>
+                  <p className="text-[0.6875rem] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan pemesanan ini, otomatis dibagi rata ke {formData.paxCount} pax.</p>
                 )}
                 {(formData.extraCharges || []).length > 0 && (
                   <>
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-[11px]">
+                    <table className="w-full text-[0.6875rem]">
                       <thead>
                         <tr className="opacity-70 text-left">
                           <th className="pb-1 pr-2 w-6">No</th>
@@ -7541,7 +7541,7 @@ Terimakasih🙏`;
                   </div>
                   <div className="md:hidden space-y-2">
                     {formData.extraCharges.map((c, idx) => (
-                      <div key={c.id} className={`${styles.innerBg} border ${styles.borderColor} rounded-lg p-2.5 text-[11px]`}>
+                      <div key={c.id} className={`${styles.innerBg} border ${styles.borderColor} rounded-lg p-2.5 text-[0.6875rem]`}>
                         <div className="font-semibold">{idx + 1}. {c.name}</div>
                         <div className="mt-1 space-y-0.5 opacity-90">
                           <div>Jumlah: Rp {Number(c.amount || 0).toLocaleString('id-ID')}</div>
@@ -7586,26 +7586,26 @@ Terimakasih🙏`;
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleSaveChargeRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 text-white text-[11px] font-medium hover:bg-amber-600">
+                  <button type="button" onClick={handleSaveChargeRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 text-white text-[0.6875rem] font-medium hover:bg-amber-600">
                     <Plus className="w-3.5 h-3.5" /> {editingChargeId ? 'Simpan Perubahan' : 'Tambah Biaya'}
                   </button>
                   {editingChargeId && (
-                    <button type="button" onClick={handleCancelChargeEdit} className="px-3 py-2 rounded-lg text-[11px] font-medium opacity-70 hover:opacity-100">Batal</button>
+                    <button type="button" onClick={handleCancelChargeEdit} className="px-3 py-2 rounded-lg text-[0.6875rem] font-medium opacity-70 hover:opacity-100">Batal</button>
                   )}
                 </div>
               </div>
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-orange-500 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold text-orange-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5" /> Potongan Harga
                 </p>
                 {formData.paxCount > 1 && (
-                  <p className="text-[10px] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan pemesanan ini, otomatis dibagi rata ke {formData.paxCount} pax.</p>
+                  <p className="text-[0.6875rem] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan pemesanan ini, otomatis dibagi rata ke {formData.paxCount} pax.</p>
                 )}
                 {(formData.extraDiscounts || []).length > 0 && (
                   <>
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-[11px]">
+                    <table className="w-full text-[0.6875rem]">
                       <thead>
                         <tr className="opacity-70 text-left">
                           <th className="pb-1 pr-2 w-6">No</th>
@@ -7635,7 +7635,7 @@ Terimakasih🙏`;
                   </div>
                   <div className="md:hidden space-y-2">
                     {formData.extraDiscounts.map((d, idx) => (
-                      <div key={d.id} className={`${styles.innerBg} border ${styles.borderColor} rounded-lg p-2.5 text-[11px]`}>
+                      <div key={d.id} className={`${styles.innerBg} border ${styles.borderColor} rounded-lg p-2.5 text-[0.6875rem]`}>
                         <div className="font-semibold">{idx + 1}. {d.name}</div>
                         <div className="mt-1 space-y-0.5 opacity-90">
                           <div className="text-orange-500">Jumlah: - Rp {Number(d.amount || 0).toLocaleString('id-ID')}</div>
@@ -7680,23 +7680,23 @@ Terimakasih🙏`;
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleSaveDiscountRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-orange-500 text-white text-[11px] font-medium hover:bg-orange-600">
+                  <button type="button" onClick={handleSaveDiscountRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-orange-500 text-white text-[0.6875rem] font-medium hover:bg-orange-600">
                     <Plus className="w-3.5 h-3.5" /> {editingDiscountId ? 'Simpan Perubahan' : 'Tambah Diskon'}
                   </button>
                   {editingDiscountId && (
-                    <button type="button" onClick={handleCancelDiscountEdit} className="px-3 py-2 rounded-lg text-[11px] font-medium opacity-70 hover:opacity-100">Batal</button>
+                    <button type="button" onClick={handleCancelDiscountEdit} className="px-3 py-2 rounded-lg text-[0.6875rem] font-medium opacity-70 hover:opacity-100">Batal</button>
                   )}
                 </div>
               </div>
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5" /> Pembayaran / Setoran {editingBookingId ? 'Tambahan' : 'Awal'}
                 </p>
                 {canRecordPayment ? (
                   <>
                     {formData.paxCount > 1 && (
-                      <p className="text-[10px] opacity-70 -mt-2">Nominal di bawah akan dibagi rata otomatis ke {formData.paxCount} pax.</p>
+                      <p className="text-[0.6875rem] opacity-70 -mt-2">Nominal di bawah akan dibagi rata otomatis ke {formData.paxCount} pax.</p>
                     )}
                     <div className="grid grid-cols-2 gap-3">
                       <div>
@@ -7758,14 +7758,14 @@ Terimakasih🙏`;
                           ))}
                         </select>
                         {financialAccounts.length === 0 && (
-                          <p className="text-[10px] mt-1 text-amber-500">Belum ada akun Kas/Bank. Tambahkan dulu lewat tab "Kas & Bank" di menu Keuangan.</p>
+                          <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada akun Kas/Bank. Tambahkan dulu lewat tab "Kas & Bank" di menu Keuangan.</p>
                         )}
                         {(() => {
                           const edcMatch = findEdcMethod(formData.paymentMethod);
                           if (!edcMatch) return null;
                           const mdr = computeEdcMdrAmount(formData.initialPayment, edcMatch.mdrPercent);
                           return (
-                            <p className="text-[11px] mt-1 text-amber-500">
+                            <p className="text-[0.6875rem] mt-1 text-amber-500">
                               Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                             </p>
                           );
@@ -7776,7 +7776,7 @@ Terimakasih🙏`;
                       const ordererData = jamaahList.find(j => j.id === formData.ordererId);
                       const balance = Number(ordererData?.depositBalance || 0);
                       return (
-                        <p className={`text-[11px] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
+                        <p className={`text-[0.6875rem] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
                           Saldo Deposit {ordererData ? ordererData.fullName : 'Pemesan'} saat ini: Rp {balance.toLocaleString('id-ID')}
                         </p>
                       );
@@ -7789,7 +7789,7 @@ Terimakasih🙏`;
                         value={formData.paymentDate}
                         onChange={(val) => setFormData({ ...formData, paymentDate: val })}
                       />
-                      <p className="text-[10px] mt-1 opacity-70">
+                      <p className="text-[0.6875rem] mt-1 opacity-70">
                         {editingBookingId
                           ? `Ganti tanggalnya kalau setoran ini sebenarnya diterima di hari lain (misal telat diinput ke sistem). Nggak bisa sebelum tanggal pemesanan dibuat.`
                           : `Ganti tanggalnya kalau setoran ini sebenarnya diterima di hari lain (misal telat diinput ke sistem).`}
@@ -7806,7 +7806,7 @@ Terimakasih🙏`;
                     </div>
                   </>
                 ) : (
-                  <p className="text-[11px] italic opacity-70">
+                  <p className="text-[0.6875rem] italic opacity-70">
                     Role kamu nggak bisa mencatat setoran pembayaran di sini. Booking akan diproses tanpa setoran awal — nanti Sales/Finance yang catat pembayarannya.
                   </p>
                 )}
@@ -7951,17 +7951,17 @@ Terimakasih🙏`;
                                 if (!edcMatch) return null;
                                 const mdr = computeEdcMdrAmount(paymentEditForm.amount, edcMatch.mdrPercent);
                                 return (
-                                  <p className="text-[10px] mt-1 text-amber-500">
+                                  <p className="text-[0.6875rem] mt-1 text-amber-500">
                                     Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                                   </p>
                                 );
                               })()}
                             </td>
                             <td className="p-2 text-center">
-                              <button onClick={() => handleSavePaymentEdit(pay.id)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded mr-1 disabled:opacity-60">
+                              <button onClick={() => handleSavePaymentEdit(pay.id)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[0.6875rem] rounded mr-1 disabled:opacity-60">
                                 {savingPaymentEdit ? 'Menyimpan...' : 'Simpan'}
                               </button>
-                              <button onClick={() => setEditingPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[10px] rounded`}>
+                              <button onClick={() => setEditingPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[0.6875rem] rounded`}>
                                 Batal
                               </button>
                             </td>
@@ -7972,7 +7972,7 @@ Terimakasih🙏`;
                               {formatDateDDMMYYYY(pay.createdAt)}
                             </td>
                             <td className="p-3">
-                              <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[10px] mr-1`}>{pay.paymentMethod}{pay.accountName ? ` - ${pay.accountName}` : ''}</span>
+                              <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[0.6875rem] mr-1`}>{pay.paymentMethod}{pay.accountName ? ` - ${pay.accountName}` : ''}</span>
                               {renderStageBadge(getEffectiveStageOf(pay.id, paymentHistory))}
                               {renderSettlementBadge(pay.settlementStatus)}
                               <span className={styles.textSub}>{pay.notes}</span>
@@ -8084,16 +8084,16 @@ Terimakasih🙏`;
                           if (!edcMatch) return null;
                           const mdr = computeEdcMdrAmount(paymentEditForm.amount, edcMatch.mdrPercent);
                           return (
-                            <p className="text-[10px] text-amber-500">
+                            <p className="text-[0.6875rem] text-amber-500">
                               Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                             </p>
                           );
                         })()}
                         <div className="flex flex-wrap gap-2 pt-1">
-                          <button onClick={() => handleSavePaymentEdit(pay.id)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded disabled:opacity-60">
+                          <button onClick={() => handleSavePaymentEdit(pay.id)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[0.6875rem] rounded disabled:opacity-60">
                             {savingPaymentEdit ? 'Menyimpan...' : 'Simpan'}
                           </button>
-                          <button onClick={() => setEditingPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[10px] rounded`}>
+                          <button onClick={() => setEditingPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[0.6875rem] rounded`}>
                             Batal
                           </button>
                         </div>
@@ -8136,7 +8136,7 @@ Terimakasih🙏`;
                   Tutup
                 </button>
               </div>
-              <span className={`${styles.textSub} text-[10px] opacity-70`}>
+              <span className={`${styles.textSub} text-[0.6875rem] opacity-70`}>
                 *Sudah termasuk PPN (1,1%): Rp {calculatePPN(Number(selectedBookingForHistory.totalAmount) || 0).ppn.toLocaleString('id-ID')}
               </span>
             </div>
@@ -8181,7 +8181,7 @@ Terimakasih🙏`;
 
             {actionMode === 'cancel' ? (
               <form onSubmit={handleCancelSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
-                <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px]`}>
+                <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
                   Total sudah disetor: <strong className={styles.textTitle}>Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')}</strong>
                 </div>
                 <div>
@@ -8193,7 +8193,7 @@ Terimakasih🙏`;
                     value={cancelForm.refundMethod === 'No Refund' ? 0 : cancelForm.refundAmount}
                     onChange={e => setCancelForm({ ...cancelForm, refundAmount: e.target.value })}
                   />
-                  <p className="text-[10px] mt-1 opacity-70">Boleh kurang dari total setoran kalau ada potongan/biaya pembatalan.</p>
+                  <p className="text-[0.6875rem] mt-1 opacity-70">Boleh kurang dari total setoran kalau ada potongan/biaya pembatalan.</p>
                 </div>
                 {cancelForm.refundMethod !== 'No Refund' && (
                   <div>
@@ -8208,7 +8208,7 @@ Terimakasih🙏`;
                         setCancelForm({ ...cancelForm, refundAmount: paid - h });
                       }}
                     />
-                    <p className="text-[10px] mt-1 opacity-70">Isi misal 3.000.000 kalau cuma DP yang hangus, sisanya otomatis jadi nominal refund. Saling nyambung sama kolom Nominal Refund di atas.</p>
+                    <p className="text-[0.6875rem] mt-1 opacity-70">Isi misal 3.000.000 kalau cuma DP yang hangus, sisanya otomatis jadi nominal refund. Saling nyambung sama kolom Nominal Refund di atas.</p>
                   </div>
                 )}
                 <div>
@@ -8232,7 +8232,7 @@ Terimakasih🙏`;
                     <option value="No Refund">No Refund (setoran hangus)</option>
                   </select>
                   {cancelForm.refundMethod === 'No Refund' && (
-                    <p className="text-[10px] mt-1.5 text-amber-500">Uang customer Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')} nggak dikembalikan. Nggak ada mutasi Kas/Bank, dan nominalnya otomatis jadi pendapatan perusahaan (lewat Pendapatan Diterima Dimuka sampai paketnya diakui).</p>
+                    <p className="text-[0.6875rem] mt-1.5 text-amber-500">Uang customer Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')} nggak dikembalikan. Nggak ada mutasi Kas/Bank, dan nominalnya otomatis jadi pendapatan perusahaan (lewat Pendapatan Diterima Dimuka sampai paketnya diakui).</p>
                   )}
                 </div>
                 {cancelForm.refundMethod !== 'Deposit / Saldo Akun' && cancelForm.refundMethod !== 'No Refund' && (
@@ -8249,7 +8249,7 @@ Terimakasih🙏`;
                         <option key={a.id} value={a.id}>{a.name} (Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                       ))}
                     </select>
-                    <p className="text-[10px] mt-1 opacity-70">Saldo akun ini akan berkurang & tercatat di Riwayat Mutasi, biar bisa direkonsiliasi.</p>
+                    <p className="text-[0.6875rem] mt-1 opacity-70">Saldo akun ini akan berkurang & tercatat di Riwayat Mutasi, biar bisa direkonsiliasi.</p>
                   </div>
                 )}
                 <div>
@@ -8273,7 +8273,7 @@ Terimakasih🙏`;
               </form>
             ) : (
               <form onSubmit={handleRescheduleSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
-                <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px]`}>
+                <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
                   Setoran sebesar <strong className={styles.textTitle}>Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')}</strong> akan otomatis dipindah (carry-over) ke booking baru.
                 </div>
                 <div>
@@ -8349,7 +8349,7 @@ Terimakasih🙏`;
               Kode: <span className="font-mono text-emerald-500">{groupPaymentTarget.code}</span> • Paket: <strong className={styles.textTitle}>{groupPaymentTarget.primary?.packageName || '-'}</strong>
             </p>
 
-            <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px] mb-4 space-y-1`}>
+            <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem] mb-4 space-y-1`}>
               <div>Pemesan: <strong className={styles.textTitle}>{groupPaymentTarget.primary?.ordererName || '-'}</strong></div>
               <div>Jumlah Pax: <strong className={styles.textTitle}>{groupPaymentTarget.paxCount} Pax</strong></div>
               <div className="opacity-70 mt-1">Nominal setoran di bawah akan dibagi rata otomatis ke {groupPaymentTarget.paxCount} pax dalam grup ini.</div>
@@ -8421,7 +8421,7 @@ Terimakasih🙏`;
                     if (!edcMatch) return null;
                     const mdr = computeEdcMdrAmount(groupPaymentForm.amount, edcMatch.mdrPercent);
                     return (
-                      <p className="text-[11px] mt-1 text-amber-500">
+                      <p className="text-[0.6875rem] mt-1 text-amber-500">
                         Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                       </p>
                     );
@@ -8432,7 +8432,7 @@ Terimakasih🙏`;
                 const ordererData = jamaahList.find(j => j.id === groupPaymentTarget.primary?.ordererId);
                 const balance = Number(ordererData?.depositBalance || 0);
                 return (
-                  <p className={`text-[11px] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
+                  <p className={`text-[0.6875rem] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
                     Saldo Deposit {groupPaymentTarget.primary?.ordererName || 'Pemesan'} saat ini: Rp {balance.toLocaleString('id-ID')}
                   </p>
                 );
@@ -8445,7 +8445,7 @@ Terimakasih🙏`;
                   value={groupPaymentForm.date}
                   onChange={(val) => setGroupPaymentForm({ ...groupPaymentForm, date: val })}
                 />
-                <p className="text-[10px] mt-1 opacity-70">
+                <p className="text-[0.6875rem] mt-1 opacity-70">
                   Nggak bisa sebelum tanggal pemesanan dibuat ({getBookingMinDate(groupPaymentTarget.primary?.createdAt).split('-').reverse().join('/')}).
                 </p>
               </div>
@@ -8606,17 +8606,17 @@ Terimakasih🙏`;
                                   if (!edcMatch) return null;
                                   const mdr = computeEdcMdrAmount(paymentEditForm.amount, edcMatch.mdrPercent);
                                   return (
-                                    <p className="text-[10px] mt-1 text-amber-500">
+                                    <p className="text-[0.6875rem] mt-1 text-amber-500">
                                       Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                                     </p>
                                   );
                                 })()}
                               </td>
                               <td className="p-2 text-center">
-                                <button onClick={() => handleSaveGroupPaymentEdit(singlePay)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded mr-1 disabled:opacity-60">
+                                <button onClick={() => handleSaveGroupPaymentEdit(singlePay)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[0.6875rem] rounded mr-1 disabled:opacity-60">
                                   {savingPaymentEdit ? 'Menyimpan...' : 'Simpan'}
                                 </button>
-                                <button onClick={() => setEditingGroupPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[10px] rounded`}>
+                                <button onClick={() => setEditingGroupPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[0.6875rem] rounded`}>
                                   Batal
                                 </button>
                               </td>
@@ -8627,7 +8627,7 @@ Terimakasih🙏`;
                                 {formatDateDDMMYYYY(tx.createdAt)}
                               </td>
                               <td className="p-3">
-                                <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[10px] mr-1`}>{tx.paymentMethod}{tx.accountName ? ` - ${tx.accountName}` : ''}</span>
+                                <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[0.6875rem] mr-1`}>{tx.paymentMethod}{tx.accountName ? ` - ${tx.accountName}` : ''}</span>
                                 {renderStageBadge(getEffectiveStageOf(tx.docs[0].id, groupHistoryPayments[tx.docs[0].bookingId] || []))}
                                 {renderSettlementBadge(tx.docs.some(d => d.settlementStatus === 'pending') ? 'pending' : tx.docs[0].settlementStatus)}
                                 <span className={styles.textSub}>{tx.notes}</span>
@@ -8751,16 +8751,16 @@ Terimakasih🙏`;
                             if (!edcMatch) return null;
                             const mdr = computeEdcMdrAmount(paymentEditForm.amount, edcMatch.mdrPercent);
                             return (
-                              <p className="text-[10px] text-amber-500">
+                              <p className="text-[0.6875rem] text-amber-500">
                                 Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                               </p>
                             );
                           })()}
                           <div className="flex flex-wrap gap-2 pt-1">
-                            <button onClick={() => handleSaveGroupPaymentEdit(singlePay)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded disabled:opacity-60">
+                            <button onClick={() => handleSaveGroupPaymentEdit(singlePay)} disabled={savingPaymentEdit} className="px-2 py-1 bg-emerald-600 text-white text-[0.6875rem] rounded disabled:opacity-60">
                               {savingPaymentEdit ? 'Menyimpan...' : 'Simpan'}
                             </button>
-                            <button onClick={() => setEditingGroupPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[10px] rounded`}>
+                            <button onClick={() => setEditingGroupPaymentId(null)} className={`px-2 py-1 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'} text-[0.6875rem] rounded`}>
                               Batal
                             </button>
                           </div>
@@ -8832,11 +8832,11 @@ Terimakasih🙏`;
               Kode: <span className="font-mono text-emerald-500">{groupEditTarget.code}</span> • {groupEditTarget.paxCount} Pax
             </p>
             {canManageBookings ? (
-              <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px] mb-4`}>
+              <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem] mb-4`}>
                 Perubahan di sini berlaku ke SEMUA peserta yang statusnya masih aktif di grup ini. Identitas peserta (nama/jamaah) nggak diubah dari sini — pakai Edit Booking per-peserta kalau cuma 1 orang yang perlu diganti datanya.
               </div>
             ) : (
-              <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px] mb-4`}>
+              <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem] mb-4`}>
                 Sebagai TC/Sales, dari sini kamu cuma bisa <strong>menambah peserta baru</strong> ke grup ini. Ganti paket, harga, biaya tambahan/diskon, atau data setoran tetap harus lewat Finance/Super Admin.
               </div>
             )}
@@ -8847,7 +8847,7 @@ Terimakasih🙏`;
                 independen (nambah 1 pax baru), bukan bagian dari form edit di
                 bawah yang cuma ngubah data shared pax yang sudah ada. */}
             <div className={`${styles.innerBg} p-3 rounded-xl border space-y-2.5 mb-4`}>
-              <p className={`text-[11px] font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5`}>
+              <p className={`text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5`}>
                 <UserPlus className="w-3.5 h-3.5" /> Tambah Peserta Baru (Nyusul)
               </p>
               <SearchableSelect
@@ -8907,7 +8907,7 @@ Terimakasih🙏`;
                     onChange={e => setAddPaxForm({ ...addPaxForm, newJamaah: { ...addPaxForm.newJamaah, passportNumber: e.target.value } })}
                   />
                   <div>
-                    <label className="text-[10px] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
+                    <label className="text-[0.6875rem] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
                     <DateFieldID
                       className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                       value={addPaxForm.newJamaah.birthDate}
@@ -8930,14 +8930,14 @@ Terimakasih🙏`;
                 </select>
               </div>
 
-              <p className="text-[10px] opacity-70">
+              <p className="text-[0.6875rem] opacity-70">
                 Paket, tanggal keberangkatan & Pemesan otomatis ikut grup ini. Setelah ditambahkan, setoran peserta ini bisa dicatat lewat "Catat Setoran Grup" atau riwayat pembayaran per-peserta.
               </p>
 
               <button
                 type="button"
                 onClick={handleAddPaxToGroup}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
               >
                 <UserPlus className="w-3.5 h-3.5" /> Tambah Peserta Ini ke Grup
               </button>
@@ -8965,7 +8965,7 @@ Terimakasih🙏`;
                     sublabel: `Berangkat: ${formatDateDDMMYYYY(p.departureDate)} • Sisa Seat: ${p.quotaRemaining ?? p.quotaTotal}`,
                   }))}
                 />
-                <p className="text-[10px] mt-1 text-amber-500">
+                <p className="text-[0.6875rem] mt-1 text-amber-500">
                   Paket nggak bisa diganti lewat Edit Grup (biar kuota paket lama/baru selalu ke-update bener & tetap dijaga cuma Finance/Super Admin). Kalau grup ini mau pindah ke paket keberangkatan lain, pakai tombol "Reschedule Grup" (Finance/Super Admin).
                 </p>
               </div>
@@ -8989,7 +8989,7 @@ Terimakasih🙏`;
 
               {groupEditForm.ordererId === '__new__' && (
                 <div className={`${styles.innerBg} p-3 rounded-xl border space-y-2.5`}>
-                  <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">Data Pemesan Baru</p>
+                  <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">Data Pemesan Baru</p>
                   <input
                     type="text" required
                     placeholder="Nama Lengkap (wajib)"
@@ -9028,7 +9028,7 @@ Terimakasih🙏`;
                     onChange={e => setGroupEditNewOrdererForm({ ...groupEditNewOrdererForm, passportNumber: e.target.value })}
                   />
                   <div>
-                    <label className="text-[10px] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
+                    <label className="text-[0.6875rem] opacity-70 block mb-1">Tanggal Lahir (wajib — dipakai buat login Portal Jamaah)</label>
                     <DateFieldID
                       className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                       value={groupEditNewOrdererForm.birthDate}
@@ -9066,14 +9066,14 @@ Terimakasih🙏`;
               </div>
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5" /> Biaya Tambahan
                 </p>
-                <p className="text-[10px] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan grup ini, otomatis dibagi rata ke seluruh peserta aktif.</p>
+                <p className="text-[0.6875rem] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan grup ini, otomatis dibagi rata ke seluruh peserta aktif.</p>
                 {(groupEditForm.extraCharges || []).length > 0 && (
                   <>
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-[11px]">
+                    <table className="w-full text-[0.6875rem]">
                       <thead>
                         <tr className="opacity-70 text-left">
                           <th className="pb-1 pr-2 w-6">No</th>
@@ -9103,7 +9103,7 @@ Terimakasih🙏`;
                   </div>
                   <div className="md:hidden space-y-2">
                     {groupEditForm.extraCharges.map((c, idx) => (
-                      <div key={c.id} className={`${styles.innerBg} border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg p-2.5 text-[11px]`}>
+                      <div key={c.id} className={`${styles.innerBg} border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg p-2.5 text-[0.6875rem]`}>
                         <p className="font-bold">{idx + 1}. {c.name}</p>
                         <div className="mt-1 space-y-0.5 opacity-80">
                           <p>Jumlah: Rp {Number(c.amount || 0).toLocaleString('id-ID')}</p>
@@ -9148,24 +9148,24 @@ Terimakasih🙏`;
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleSaveGroupChargeRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 text-white text-[11px] font-medium hover:bg-amber-600">
+                  <button type="button" onClick={handleSaveGroupChargeRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 text-white text-[0.6875rem] font-medium hover:bg-amber-600">
                     <Plus className="w-3.5 h-3.5" /> {editingGroupChargeId ? 'Simpan Perubahan' : 'Tambah Biaya'}
                   </button>
                   {editingGroupChargeId && (
-                    <button type="button" onClick={handleCancelGroupChargeEdit} className="px-3 py-2 rounded-lg text-[11px] font-medium opacity-70 hover:opacity-100">Batal</button>
+                    <button type="button" onClick={handleCancelGroupChargeEdit} className="px-3 py-2 rounded-lg text-[0.6875rem] font-medium opacity-70 hover:opacity-100">Batal</button>
                   )}
                 </div>
               </div>
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-orange-500 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold text-orange-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5" /> Potongan Harga
                 </p>
-                <p className="text-[10px] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan grup ini, otomatis dibagi rata ke seluruh peserta aktif.</p>
+                <p className="text-[0.6875rem] opacity-70 -mt-2">Tiap nominal dianggap total keseluruhan grup ini, otomatis dibagi rata ke seluruh peserta aktif.</p>
                 {(groupEditForm.extraDiscounts || []).length > 0 && (
                   <>
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-[11px]">
+                    <table className="w-full text-[0.6875rem]">
                       <thead>
                         <tr className="opacity-70 text-left">
                           <th className="pb-1 pr-2 w-6">No</th>
@@ -9195,7 +9195,7 @@ Terimakasih🙏`;
                   </div>
                   <div className="md:hidden space-y-2">
                     {groupEditForm.extraDiscounts.map((d, idx) => (
-                      <div key={d.id} className={`${styles.innerBg} border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg p-2.5 text-[11px]`}>
+                      <div key={d.id} className={`${styles.innerBg} border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg p-2.5 text-[0.6875rem]`}>
                         <p className="font-bold">{idx + 1}. {d.name}</p>
                         <div className="mt-1 space-y-0.5 opacity-80">
                           <p className="text-orange-500">Jumlah: - Rp {Number(d.amount || 0).toLocaleString('id-ID')}</p>
@@ -9240,20 +9240,20 @@ Terimakasih🙏`;
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleSaveGroupDiscountRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-orange-500 text-white text-[11px] font-medium hover:bg-orange-600">
+                  <button type="button" onClick={handleSaveGroupDiscountRow} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-orange-500 text-white text-[0.6875rem] font-medium hover:bg-orange-600">
                     <Plus className="w-3.5 h-3.5" /> {editingGroupDiscountId ? 'Simpan Perubahan' : 'Tambah Diskon'}
                   </button>
                   {editingGroupDiscountId && (
-                    <button type="button" onClick={handleCancelGroupDiscountEdit} className="px-3 py-2 rounded-lg text-[11px] font-medium opacity-70 hover:opacity-100">Batal</button>
+                    <button type="button" onClick={handleCancelGroupDiscountEdit} className="px-3 py-2 rounded-lg text-[0.6875rem] font-medium opacity-70 hover:opacity-100">Batal</button>
                   )}
                 </div>
               </div>
 
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5" /> Tambah Setoran (Opsional)
                 </p>
-                <p className="text-[10px] opacity-70 -mt-2">Kalau diisi, nominal di bawah dibagi rata otomatis ke seluruh peserta aktif di grup ini.</p>
+                <p className="text-[0.6875rem] opacity-70 -mt-2">Kalau diisi, nominal di bawah dibagi rata otomatis ke seluruh peserta aktif di grup ini.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block mb-1 font-medium">Nominal Setoran (Rp)</label>
@@ -9318,7 +9318,7 @@ Terimakasih🙏`;
                       if (!edcMatch) return null;
                       const mdr = computeEdcMdrAmount(groupEditForm.addPaymentAmount, edcMatch.mdrPercent);
                       return (
-                        <p className="text-[11px] mt-1 text-amber-500">
+                        <p className="text-[0.6875rem] mt-1 text-amber-500">
                           Metode EDC: statusnya "Menunggu Settlement" (belum masuk rekening sampai Finance catat settlement). Estimasi potongan MDR {edcMatch.mdrPercent}%: Rp {mdr.toLocaleString('id-ID')}
                         </p>
                       );
@@ -9329,7 +9329,7 @@ Terimakasih🙏`;
                   const ordererData = jamaahList.find(j => j.id === groupEditForm.ordererId);
                   const balance = Number(ordererData?.depositBalance || 0);
                   return (
-                    <p className={`text-[11px] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
+                    <p className={`text-[0.6875rem] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
                       Saldo Deposit {ordererData ? ordererData.fullName : 'Pemesan'} saat ini: Rp {balance.toLocaleString('id-ID')}
                     </p>
                   );
@@ -9391,7 +9391,7 @@ Terimakasih🙏`;
             </p>
 
             <form onSubmit={handleGroupRescheduleSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
-              <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px]`}>
+              <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
                 Setoran yang udah dibayar masing-masing peserta akan otomatis dipindah (carry-over) apa adanya ke booking barunya masing-masing — nggak dibagi rata ulang.
               </div>
               <div>
@@ -9466,7 +9466,7 @@ Terimakasih🙏`;
             </p>
 
             <form onSubmit={handleGroupCancelSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
-              <div className={`${styles.innerBg} p-3 rounded-lg border text-[11px]`}>
+              <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
                 Total sudah disetor (seluruh peserta aktif): <strong className={styles.textTitle}>Rp {groupCancelTarget.items.filter(b => (b.status || 'active') === 'active').reduce((acc, b) => acc + Number(b.totalPaid || 0), 0).toLocaleString('id-ID')}</strong>
               </div>
               <div>
@@ -9478,7 +9478,7 @@ Terimakasih🙏`;
                   value={groupCancelForm.refundMethod === 'No Refund' ? 0 : groupCancelForm.refundAmount}
                   onChange={e => setGroupCancelForm({ ...groupCancelForm, refundAmount: e.target.value })}
                 />
-                <p className="text-[10px] mt-1 opacity-70">Nominal total ini akan dibagi rata otomatis ke seluruh peserta aktif di grup ini. Boleh kurang dari total setoran kalau ada potongan/biaya pembatalan.</p>
+                <p className="text-[0.6875rem] mt-1 opacity-70">Nominal total ini akan dibagi rata otomatis ke seluruh peserta aktif di grup ini. Boleh kurang dari total setoran kalau ada potongan/biaya pembatalan.</p>
               </div>
               {groupCancelForm.refundMethod !== 'No Refund' && (() => {
                 const activePaidTotal = groupCancelTarget.items.filter(b => (b.status || 'active') === 'active').reduce((acc, b) => acc + Number(b.totalPaid || 0), 0);
@@ -9496,7 +9496,7 @@ Terimakasih🙏`;
                         setGroupCancelForm({ ...groupCancelForm, refundAmount: activePaidTotal - h });
                       }}
                     />
-                    <p className="text-[10px] mt-1 opacity-70">Total untuk seluruh grup ({activeCount} peserta). Contoh DP hangus 3 juta/pax x {activeCount} pax = {(3000000 * activeCount).toLocaleString('id-ID')}, sisanya otomatis jadi nominal refund.</p>
+                    <p className="text-[0.6875rem] mt-1 opacity-70">Total untuk seluruh grup ({activeCount} peserta). Contoh DP hangus 3 juta/pax x {activeCount} pax = {(3000000 * activeCount).toLocaleString('id-ID')}, sisanya otomatis jadi nominal refund.</p>
                   </div>
                 );
               })()}
@@ -9522,7 +9522,7 @@ Terimakasih🙏`;
                   <option value="No Refund">No Refund (setoran hangus)</option>
                 </select>
                 {groupCancelForm.refundMethod === 'No Refund' && (
-                  <p className="text-[10px] mt-1.5 text-amber-500">Seluruh setoran peserta aktif grup ini nggak dikembalikan. Nggak ada mutasi Kas/Bank, dan nominalnya otomatis jadi pendapatan perusahaan (lewat Pendapatan Diterima Dimuka sampai paketnya diakui).</p>
+                  <p className="text-[0.6875rem] mt-1.5 text-amber-500">Seluruh setoran peserta aktif grup ini nggak dikembalikan. Nggak ada mutasi Kas/Bank, dan nominalnya otomatis jadi pendapatan perusahaan (lewat Pendapatan Diterima Dimuka sampai paketnya diakui).</p>
                 )}
               </div>
               {groupCancelForm.refundMethod !== 'Deposit / Saldo Akun' && groupCancelForm.refundMethod !== 'No Refund' && (
@@ -9539,7 +9539,7 @@ Terimakasih🙏`;
                       <option key={a.id} value={a.id}>{a.name} (Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
-                  <p className="text-[10px] mt-1 opacity-70">Saldo akun ini akan berkurang & tercatat di Riwayat Mutasi, biar bisa direkonsiliasi.</p>
+                  <p className="text-[0.6875rem] mt-1 opacity-70">Saldo akun ini akan berkurang & tercatat di Riwayat Mutasi, biar bisa direkonsiliasi.</p>
                 </div>
               )}
               <div>
@@ -9607,7 +9607,7 @@ Terimakasih🙏`;
             {roomingPackageId && roomingTab === 'rooming' && (
               <>
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                  <div className="text-[11px] flex flex-wrap gap-2">
+                  <div className="text-[0.6875rem] flex flex-wrap gap-2">
                     {Object.entries(ROOM_CAPACITY).map(([rt, cap]) => {
                       const count = roomingBookingsForPackage.filter(b => b.roomType === rt).length;
                       if (count === 0) return null;
@@ -9630,20 +9630,20 @@ Terimakasih🙏`;
                     {canManageRoomTypes && (
                       <button
                         onClick={() => setShowRoomTypeManager(true)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium`}
                       >
                         <Edit className="w-3.5 h-3.5" /> Kelola Tipe Kamar
                       </button>
                     )}
                     <button
                       onClick={() => handleAutoAssignRooms(roomingBookingsForPackage)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
                     >
                       <Wand2 className="w-3.5 h-3.5" /> Auto-Isi Kamar
                     </button>
                     <button
                       onClick={() => handlePrintRoomingList(roomingBookingsForPackage, roomingPackage)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium`}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium`}
                     >
                       <Printer className="w-3.5 h-3.5" /> Cetak
                     </button>
@@ -9666,7 +9666,7 @@ Terimakasih🙏`;
                       ) : (
                         roomingBookingsForPackage.map(b => (
                           <tr key={b.id}>
-                            <td className={`p-3 font-mono text-[11px] ${styles.textSub}`}>{b.groupBookingCode || b.bookingCode || '-'}</td>
+                            <td className={`p-3 font-mono text-[0.6875rem] ${styles.textSub}`}>{b.groupBookingCode || b.bookingCode || '-'}</td>
                             <td className={`p-3 font-medium ${styles.textTitle}`}>{b.jamaahName}</td>
                             <td className="p-3">
                               <select
@@ -9700,7 +9700,7 @@ Terimakasih🙏`;
                     roomingBookingsForPackage.map(b => (
                       <div key={b.id} className={`${styles.innerBg} border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg p-3 text-xs`}>
                         <p className={`font-bold ${styles.textTitle}`}>{b.jamaahName}</p>
-                        <p className={`font-mono text-[11px] ${styles.textSub}`}>Kode: {b.groupBookingCode || b.bookingCode || '-'}</p>
+                        <p className={`font-mono text-[0.6875rem] ${styles.textSub}`}>Kode: {b.groupBookingCode || b.bookingCode || '-'}</p>
                         <div className="mt-2">
                           <label className="block mb-1 font-medium">Tipe Kamar</label>
                           <select
@@ -9732,13 +9732,13 @@ Terimakasih🙏`;
             {roomingPackageId && roomingTab === 'manifest' && (
               <>
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                  <p className={`text-[11px] ${styles.textSub}`}>
+                  <p className={`text-[0.6875rem] ${styles.textSub}`}>
                     {roomingBookingsForPackage.length} jamaah aktif{(roomingPackage?.tourLeaders || []).length > 0 ? ` + ${(roomingPackage.tourLeaders).length} Tour Leader` : ''}. Klik nama jamaah buat edit lengkap di Data Master Jamaah, atau isi cepat langsung di tabel, lalu export ke Excel.
                   </p>
                   {canManageRoomTypes && (
                     <button
                       onClick={() => setShowTlPicker(true)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium`}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium`}
                     >
                       <UserPlus className="w-3.5 h-3.5" /> Tambah Tour Leader
                     </button>
@@ -9746,14 +9746,14 @@ Terimakasih🙏`;
                   {canManageRoomTypes && (
                     <button
                       onClick={() => setShowManifestImport(true)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium`}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium`}
                     >
                       <Upload className="w-3.5 h-3.5" /> Import dari File
                     </button>
                   )}
                   <button
                     onClick={() => handleExportManifest(manifestRows, roomingPackage)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
                   >
                     <Printer className="w-3.5 h-3.5" /> Export Excel
                   </button>
@@ -9785,7 +9785,7 @@ Terimakasih🙏`;
                       ) : (
                         manifestRows.map((b, i) => {
                           const j = jamaahList.find(x => x.id === b.jamaahId) || jamaahList.find(x => x.fullName === b.jamaahName) || {};
-                          const cell = `w-full ${styles.inputBg} rounded p-1 text-[11px]`;
+                          const cell = `w-full ${styles.inputBg} rounded p-1 text-[0.6875rem]`;
                           const txt = (field, w = '') => (
                             <input
                               type="text"
@@ -9805,7 +9805,7 @@ Terimakasih🙏`;
                           return (
                             <tr key={b.id}>
                               <td className="p-2">{i + 1}</td>
-                              <td className={`p-2 font-mono text-[10px] ${styles.textSub}`}>
+                              <td className={`p-2 font-mono text-[0.6875rem] ${styles.textSub}`}>
                                 {b.isTL ? (
                                   <span className="inline-flex items-center gap-1">
                                     <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 font-sans font-semibold">TL</span>
@@ -9843,7 +9843,7 @@ Terimakasih🙏`;
                                     defaultValue={b.roomLabel || ''}
                                     placeholder="-"
                                     onBlur={(e) => { if (e.target.value !== (b.roomLabel || '')) handleSaveTlRoomLabel(b.jamaahId, e.target.value.trim()); }}
-                                    className={`w-16 ${styles.inputBg} rounded p-1 text-[11px]`}
+                                    className={`w-16 ${styles.inputBg} rounded p-1 text-[0.6875rem]`}
                                   />
                                 ) : (b.roomLabel || '-')}
                               </td>
@@ -9854,7 +9854,7 @@ Terimakasih🙏`;
                                   defaultValue={(b.isTL ? b.note : b.manifestNote) || ''}
                                   placeholder="Catatan..."
                                   onBlur={(e) => { if (e.target.value !== ((b.isTL ? b.note : b.manifestNote) || '')) handleSaveManifestNote(b, e.target.value.trim()); }}
-                                  className={`w-40 ${styles.inputBg} rounded p-1 text-[11px]`}
+                                  className={`w-40 ${styles.inputBg} rounded p-1 text-[0.6875rem]`}
                                 />
                               </td>
                             </tr>
@@ -9931,7 +9931,7 @@ Terimakasih🙏`;
                       onBlur={(e) => { if (Number(e.target.value) !== cap) handleUpdateRoomTypeCapacity(rt, e.target.value); }}
                       className={`w-16 ${styles.inputBg} rounded-lg p-1.5 text-xs`}
                     />
-                    <span className={`text-[11px] ${styles.textSub}`}>orang</span>
+                    <span className={`text-[0.6875rem] ${styles.textSub}`}>orang</span>
                     <button onClick={() => handleDeleteRoomType(rt)} className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg" title="Hapus"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 );
@@ -9950,7 +9950,7 @@ Terimakasih🙏`;
                 {savingRoomType ? '...' : 'Tambah'}
               </button>
             </div>
-            <p className={`text-[11px] ${styles.textSub} mt-3`}>Tipe yang masih dipakai jamaah aktif nggak bisa dihapus. Mengubah tipe di sini nggak mengubah harga booking.</p>
+            <p className={`text-[0.6875rem] ${styles.textSub} mt-3`}>Tipe yang masih dipakai jamaah aktif nggak bisa dihapus. Mengubah tipe di sini nggak mengubah harga booking.</p>
           </div>
         </div>
       )}
@@ -9986,7 +9986,7 @@ Terimakasih🙏`;
 
             {bulkFeedbackPackageId && (
               <>
-                <div className="flex items-center justify-between mb-2 text-[11px]">
+                <div className="flex items-center justify-between mb-2 text-[0.6875rem]">
                   <span className={styles.textSub}>{bulkFeedbackBookings.length} jamaah di paket ini</span>
                   <span className="text-emerald-500 font-semibold">{sentFeedbackIds.length} sudah dikirim</span>
                 </div>
@@ -10011,7 +10011,7 @@ Terimakasih🙏`;
                               setSentFeedbackIds(prev => prev.includes(b.id) ? prev : [...prev, b.id]);
                             }}
                             disabled={!hasPhone}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[0.6875rem] font-medium transition-colors ${
                               isSent
                                 ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                                 : hasPhone
