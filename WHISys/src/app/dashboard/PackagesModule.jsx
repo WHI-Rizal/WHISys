@@ -1475,11 +1475,11 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
           </span>
           <div className="flex items-center gap-3">
             {(searchTerm || selectedPeriod || selectedDestination || selectedDestinationCity || selectedAirline || sortBy) && (
-              <button onClick={resetFilters} className="text-[11px] text-rose-500 hover:underline flex items-center gap-1">
+              <button onClick={resetFilters} className="text-[0.6875rem] text-rose-500 hover:underline flex items-center gap-1">
                 <RefreshCw className="w-3 h-3" /> Reset Filter
               </button>
             )}
-            <div className={`flex items-center rounded-lg border ${isDark ? 'border-slate-700' : 'border-slate-200'} overflow-hidden text-[11px] font-medium`}>
+            <div className={`flex items-center rounded-lg border ${isDark ? 'border-slate-700' : 'border-slate-200'} overflow-hidden text-[0.6875rem] font-medium`}>
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
@@ -1607,13 +1607,13 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
           <table className="w-full text-left text-xs">
             <thead className={`${styles.tableHeaderBg} uppercase tracking-wider border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
               <tr>
-                <th className="p-4">Kode & Nama Paket</th>
-                <th className="p-4">Jenis & Maskapai</th>
-                <th className="p-4">Tgl Keberangkatan</th>
-                <th className="p-4">Akomodasi / Destinasi</th>
-                <th className="p-4">Harga Utama / Pax</th>
-                <th className="p-4 text-center">Sisa Seat</th>
-                <th className="p-4 text-center">Aksi</th>
+                <th className="px-3 py-3">Kode & Nama Paket</th>
+                <th className="px-3 py-3">Jenis & Maskapai</th>
+                <th className="px-3 py-3">Tgl Keberangkatan</th>
+                <th className="px-3 py-3">Akomodasi / Destinasi</th>
+                <th className="px-3 py-3">Harga Utama / Pax</th>
+                <th className="px-3 py-3 text-center">Sisa Seat</th>
+                <th className="px-3 py-3 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className={`divide-y ${styles.tableRowBorder}`}>
@@ -1629,26 +1629,32 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   return (
                     <tr key={pkg.id} className={`${isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'} transition-colors`}>
                       <td className={`p-4 font-semibold ${styles.textTitle}`}>
-                        {pkg.name}
-                        <span className="block text-[10px] text-emerald-500 font-mono">{pkg.code} • {pkg.durationDays || '9 Hari'}</span>
-                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
-                          pkg.isActive !== false
-                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                            : 'bg-slate-500/10 text-slate-400 border-slate-500/20'
-                        }`}>
-                          {pkg.isActive !== false ? 'Aktif di Katalog' : 'Nonaktif di Katalog'}
+                        <span className="block leading-snug">{pkg.name}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] font-normal">
+                          <span className="text-emerald-500 font-mono">{pkg.code} • {pkg.durationDays || '9 Hari'}</span>
+                          <span
+                            title={pkg.isActive !== false ? 'Tampil di Katalog Produk publik' : 'Tidak tampil di Katalog Produk publik'}
+                            className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border ${
+                              pkg.isActive !== false
+                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                : 'bg-slate-500/10 text-slate-400 border-slate-500/20'
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${pkg.isActive !== false ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                            {pkg.isActive !== false ? 'Aktif' : 'Nonaktif'}
+                          </span>
                         </span>
                       </td>
-                      <td className="p-4">
-                        <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] block w-fit mb-1 font-medium`}>{pkg.type}</span>
-                        <span className={`${styles.textSub} text-[11px] flex items-center gap-1`}>
+                      <td className="px-3 py-3">
+                        <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] block w-fit mb-1 font-medium`}>{pkg.type}</span>
+                        <span className={`${styles.textSub} text-[0.6875rem] flex items-center gap-1`}>
                           <Plane className="w-3 h-3 text-blue-500" /> {pkg.airline || '-'}
                         </span>
                       </td>
                       <td className={`p-4 font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                         {formatDateDDMMYYYY(pkg.departureDate)}
                       </td>
-                      <td className={`p-4 ${styles.textSub} text-[11px]`}>
+                      <td className={`p-4 ${styles.textSub} text-[0.6875rem]`}>
                         {isTourPkg ? (
                           <>
                             <div>Destinasi: <span className={`${styles.textTitle} font-medium`}>{pkg.destinationCity || '-'}</span></div>
@@ -1661,11 +1667,11 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                           </>
                         )}
                       </td>
-                      <td className="p-4 font-bold text-emerald-500">
+                      <td className="px-3 py-3 font-bold text-emerald-500">
                         Rp {(pkg.priceMain || pkg.priceQuad) ? Number(pkg.priceMain || pkg.priceQuad).toLocaleString('id-ID') : '0'}
                       </td>
-                      <td className="p-4 text-center">
-                        <span className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap inline-block ${
+                      <td className="px-3 py-3 text-center">
+                        <span className={`px-3 py-1 rounded-full text-[0.6875rem] font-bold whitespace-nowrap inline-block ${
                           remainingQuota > 5 
                             ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' 
                             : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
@@ -1673,7 +1679,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                           {remainingQuota} / {totalQuota}
                         </span>
                       </td>
-                      <td className="p-4 text-center">
+                      <td className="px-3 py-3 text-center">
                         <div className="flex items-center justify-center gap-2">
                           <button
                             onClick={() => handleOpenItinerary(pkg)}
@@ -1682,7 +1688,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                           >
                             <ListOrdered className="w-4 h-4" />
                             {Array.isArray(pkg.itinerary) && pkg.itinerary.length > 0 && (
-                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-500 text-white text-[8px] rounded-full flex items-center justify-center font-bold">
+                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-500 text-white text-[0.5rem] rounded-full flex items-center justify-center font-bold">
                                 {pkg.itinerary.length}
                               </span>
                             )}
@@ -1745,8 +1751,8 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 <div key={pkg.id} className={`${styles.innerBg} border rounded-xl p-4 text-xs space-y-2`}>
                   <div>
                     <div className={`font-semibold ${styles.textTitle}`}>{pkg.name}</div>
-                    <div className="text-[10px] text-emerald-500 font-mono">{pkg.code} • {pkg.durationDays || '9 Hari'}</div>
-                    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                    <div className="text-[0.6875rem] text-emerald-500 font-mono">{pkg.code} • {pkg.durationDays || '9 Hari'}</div>
+                    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium border ${
                       pkg.isActive !== false
                         ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                         : 'bg-slate-500/10 text-slate-400 border-slate-500/20'
@@ -1783,7 +1789,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     </div>
                     <div className="flex items-center gap-2">
                       Sisa Seat:
-                      <span className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap inline-block ${
+                      <span className={`px-3 py-1 rounded-full text-[0.6875rem] font-bold whitespace-nowrap inline-block ${
                         remainingQuota > 5
                           ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                           : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
@@ -1801,7 +1807,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     >
                       <ListOrdered className="w-4 h-4" />
                       {Array.isArray(pkg.itinerary) && pkg.itinerary.length > 0 && (
-                        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-500 text-white text-[8px] rounded-full flex items-center justify-center font-bold">
+                        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-500 text-white text-[0.5rem] rounded-full flex items-center justify-center font-bold">
                           {pkg.itinerary.length}
                         </span>
                       )}
@@ -1870,9 +1876,9 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   <div className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b ${isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-200 bg-slate-50'}`}>
                     <span className={`text-sm font-bold ${styles.textTitle} flex items-center gap-2`}>
                       <Calendar className="w-4 h-4 text-emerald-500" /> {group.label}
-                      <span className={`text-[11px] font-normal ${styles.textSub}`}>({group.packages.length} paket)</span>
+                      <span className={`text-[0.6875rem] font-normal ${styles.textSub}`}>({group.packages.length} paket)</span>
                     </span>
-                    <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+                    <span className={`text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full ${
                       groupSeatTotals.remaining > 0
                         ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                         : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
@@ -1900,11 +1906,11 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                             <tr key={pkg.id} className={`${isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'} transition-colors`}>
                               <td className={`p-3 font-semibold ${styles.textTitle}`}>
                                 {pkg.name}
-                                <span className="block text-[10px] text-emerald-500 font-mono">{pkg.code}</span>
+                                <span className="block text-[0.6875rem] text-emerald-500 font-mono">{pkg.code}</span>
                               </td>
                               <td className="p-3">
-                                <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] block w-fit mb-1 font-medium`}>{pkg.type}</span>
-                                <span className={`${styles.textSub} text-[11px] flex items-center gap-1`}>
+                                <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] block w-fit mb-1 font-medium`}>{pkg.type}</span>
+                                <span className={`${styles.textSub} text-[0.6875rem] flex items-center gap-1`}>
                                   <Plane className="w-3 h-3 text-blue-500" /> {pkg.airline || '-'}
                                 </span>
                               </td>
@@ -1913,7 +1919,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                               </td>
                               <td className={`p-3 ${styles.textSub}`}>{pkg.destinationCity || '-'}</td>
                               <td className="p-3 text-center">
-                                <span className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap inline-block ${
+                                <span className={`px-3 py-1 rounded-full text-[0.6875rem] font-bold whitespace-nowrap inline-block ${
                                   remainingQuota > 5
                                     ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                                     : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
@@ -1964,7 +1970,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                         <div key={pkg.id} className={`${styles.innerBg} border rounded-xl p-4 text-xs space-y-2`}>
                           <div>
                             <div className={`font-semibold ${styles.textTitle}`}>{pkg.name}</div>
-                            <div className="text-[10px] text-emerald-500 font-mono">{pkg.code}</div>
+                            <div className="text-[0.6875rem] text-emerald-500 font-mono">{pkg.code}</div>
                           </div>
                           <div className={`space-y-1 ${styles.textSub}`}>
                             <div>Jenis: <span className={`${styles.textTitle} font-medium`}>{pkg.type}</span></div>
@@ -1973,7 +1979,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                             <div>Destinasi/Kota: <span className={styles.textTitle}>{pkg.destinationCity || '-'}</span></div>
                             <div className="flex items-center gap-2">
                               Sisa Seat:
-                              <span className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap inline-block ${
+                              <span className={`px-3 py-1 rounded-full text-[0.6875rem] font-bold whitespace-nowrap inline-block ${
                                 remainingQuota > 5
                                   ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                                   : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
@@ -2036,7 +2042,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               <div className={`${styles.innerBg} border border-dashed border-emerald-500/40 rounded-lg p-3 flex items-center justify-between gap-3`}>
                 <div>
                   <label className="block font-medium">Import dari File Word (.docx)</label>
-                  <p className={`text-[10px] ${styles.textSub} mt-0.5`}>
+                  <p className={`text-[0.6875rem] ${styles.textSub} mt-0.5`}>
                     Upload itinerary buatan tim Operasional. Ada tiga format yang dikenali otomatis: Series 1 (judul hari DAY 1, DAY 2), Series 2 (judul hari HARI KE 1, HARI KE 2), dan dokumen Private Trip (yang ada tabel harganya). Judul, tanggal, harga, flight, itinerary per hari, include, dan exclude dibaca otomatis. Hasilnya dicek dulu sebelum masuk ke form.
                     {importedItinerary ? ' Itinerary hasil import akan ikut tersimpan saat klik Simpan.' : ''}
                   </p>
@@ -2044,21 +2050,21 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     <a
                       href="/templates/Template-Itinerary-WHI.docx"
                       download
-                      className="text-[10px] font-semibold text-emerald-500 hover:underline"
+                      className="text-[0.6875rem] font-semibold text-emerald-500 hover:underline"
                     >
                       Unduh Template Series 1 (DAY)
                     </a>
                     <a
                       href="/templates/Template-Itinerary-Series2-WHI.docx"
                       download
-                      className="text-[10px] font-semibold text-emerald-500 hover:underline"
+                      className="text-[0.6875rem] font-semibold text-emerald-500 hover:underline"
                     >
                       Unduh Template Series 2 (HARI KE)
                     </a>
                     <a
                       href="/templates/Template-Itinerary-Private-WHI.docx"
                       download
-                      className="text-[10px] font-semibold text-emerald-500 hover:underline"
+                      className="text-[0.6875rem] font-semibold text-emerald-500 hover:underline"
                     >
                       Unduh Template Private Trip
                     </a>
@@ -2069,7 +2075,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   type="button"
                   disabled={importingDocx}
                   onClick={() => importFileRef.current && importFileRef.current.click()}
-                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-60"
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[0.6875rem] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-60"
                 >
                   <Upload className="w-3.5 h-3.5" /> {importingDocx ? 'Membaca...' : 'Pilih File'}
                 </button>
@@ -2077,14 +2083,14 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               <div className={`${styles.innerBg} border rounded-lg p-3 flex items-center justify-between gap-3`}>
                 <div>
                   <label className="block font-medium">Status Katalog Produk</label>
-                  <p className={`text-[10px] ${styles.textSub} mt-0.5`}>
+                  <p className={`text-[0.6875rem] ${styles.textSub} mt-0.5`}>
                     Nonaktifkan kalau paket ini nggak mau tampil di Katalog Produk publik (wisatahalalindonesia.com) — booking/SO yang udah ada TETAP jalan normal, ini cuma soal visibilitas di katalog.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, isActive: !(formData.isActive !== false) })}
-                  className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${
+                  className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.6875rem] font-bold border transition-colors ${
                     formData.isActive !== false
                       ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                       : 'bg-slate-500/10 text-slate-400 border-slate-500/20'
@@ -2140,16 +2146,16 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
 
               <div>
                 <label className="block mb-1 font-medium">Flyer Promosi Paket (opsional)</label>
-                <p className="text-[10.5px] opacity-60 mb-2">Kalau diisi, gambar ini bakal muncul di halaman pertama dokumen "Cetak Detail Paket" — persis kayak poster promosi di sisi kiri contoh dokumen.</p>
+                <p className="text-[0.6562rem] opacity-60 mb-2">Kalau diisi, gambar ini bakal muncul di halaman pertama dokumen "Cetak Detail Paket" — persis kayak poster promosi di sisi kiri contoh dokumen.</p>
                 {formData.flyerImageDataUrl ? (
                   <div className="flex items-start gap-3">
                     <img src={formData.flyerImageDataUrl} alt="Preview flyer" className="w-32 h-32 object-cover rounded-lg border" />
                     <div className="flex flex-col gap-2">
-                      <label className={`px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[11px] font-medium cursor-pointer text-center`}>
+                      <label className={`px-3 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} rounded-lg text-[0.6875rem] font-medium cursor-pointer text-center`}>
                         {uploadingFlyer ? 'Memproses...' : 'Ganti Gambar'}
                         <input type="file" accept="image/*" className="hidden" disabled={uploadingFlyer} onChange={handleFlyerFileChange} />
                       </label>
-                      <button type="button" onClick={handleRemoveFlyer} className="px-3 py-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg text-[11px] font-medium">
+                      <button type="button" onClick={handleRemoveFlyer} className="px-3 py-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg text-[0.6875rem] font-medium">
                         Hapus Flyer
                       </button>
                     </div>
@@ -2200,7 +2206,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   <button
                     type="button"
                     onClick={openAirlineCategoryModal}
-                    className="text-[10px] text-emerald-500 hover:underline flex items-center gap-1"
+                    className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1"
                   >
                     <Settings className="w-3 h-3" /> Kelola
                   </button>
@@ -2226,21 +2232,21 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   dokumen Detail Paket. 1 kartu per leg/segmen penerbangan
                   (biasanya ada transit, jadi bisa 2-4 kartu per paket). */}
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-sky-500 uppercase tracking-wider">
+                <p className="text-[0.6875rem] font-bold text-sky-500 uppercase tracking-wider">
                   Rincian Penerbangan (Maskapai di atas) — buat Dokumen Detail Paket
                 </p>
                 <div className="space-y-2.5">
                   {formData.flightSegments.map((seg, idx) => (
                     <div key={`flt-${idx}`} className={`${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'} p-3 rounded-lg border space-y-2`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10.5px] font-bold text-sky-500">Segmen ke-{idx + 1}</span>
+                        <span className="text-[0.6562rem] font-bold text-sky-500">Segmen ke-{idx + 1}</span>
                         <button type="button" onClick={() => handleRemoveFlightSegment(idx)} className="text-rose-500 hover:text-rose-400 p-1" title="Hapus segmen ini">
                           <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block mb-1 text-[10px] font-medium opacity-60">No. Flight</label>
+                          <label className="block mb-1 text-[0.6875rem] font-medium opacity-60">No. Flight</label>
                           <input
                             type="text" placeholder="cth: MH 716"
                             className={`w-full ${styles.inputBg} rounded-lg p-2 text-xs`}
@@ -2249,7 +2255,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                           />
                         </div>
                         <div>
-                          <label className="block mb-1 text-[10px] font-medium opacity-60">Tanggal</label>
+                          <label className="block mb-1 text-[0.6875rem] font-medium opacity-60">Tanggal</label>
                           <DateFieldID
                             className={`w-full ${styles.inputBg} rounded-lg p-2 text-xs`}
                             value={seg.date}
@@ -2258,7 +2264,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                         </div>
                       </div>
                       <div>
-                        <label className="block mb-1 text-[10px] font-medium opacity-60">Rute</label>
+                        <label className="block mb-1 text-[0.6875rem] font-medium opacity-60">Rute</label>
                         <input
                           type="text" placeholder="cth: CGK-KUL (Jakarta - Kuala Lumpur)"
                           className={`w-full ${styles.inputBg} rounded-lg p-2 text-xs`}
@@ -2268,7 +2274,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block mb-1 text-[10px] font-medium opacity-60">Jam Berangkat</label>
+                          <label className="block mb-1 text-[0.6875rem] font-medium opacity-60">Jam Berangkat</label>
                           <input
                             type="text" placeholder="cth: 12:15"
                             className={`w-full ${styles.inputBg} rounded-lg p-2 text-xs`}
@@ -2277,7 +2283,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                           />
                         </div>
                         <div>
-                          <label className="block mb-1 text-[10px] font-medium opacity-60">Jam Tiba</label>
+                          <label className="block mb-1 text-[0.6875rem] font-medium opacity-60">Jam Tiba</label>
                           <input
                             type="text" placeholder="cth: 15:20"
                             className={`w-full ${styles.inputBg} rounded-lg p-2 text-xs`}
@@ -2288,13 +2294,13 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       </div>
                     </div>
                   ))}
-                  <button type="button" onClick={handleAddFlightSegment} className="text-[11px] text-emerald-500 hover:underline flex items-center gap-1">
+                  <button type="button" onClick={handleAddFlightSegment} className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1">
                     <Plus className="w-3 h-3" /> Tambah Segmen Penerbangan
                   </button>
                 </div>
 
                 <div>
-                  <label className="block mb-1 text-[11px] font-semibold opacity-70">Catatan Khusus (opsional)</label>
+                  <label className="block mb-1 text-[0.6875rem] font-semibold opacity-70">Catatan Khusus (opsional)</label>
                   <textarea
                     rows={2}
                     placeholder={'cth: No bed with meals: disc 500.000\nUsia di bawah 23 bulan no bed (Infant with Basinet): Disc 50%'}
@@ -2315,7 +2321,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       <button
                         type="button"
                         onClick={openDestinationCategoryModal}
-                        className="text-[10px] text-emerald-500 hover:underline flex items-center gap-1"
+                        className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1"
                       >
                         <Settings className="w-3 h-3" /> Kelola
                       </button>
@@ -2372,7 +2378,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
 
               {/* DYNAMIC HARGA */}
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">
+                <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">
                   Harga Paket per Pax (Rp)
                 </p>
                 {isTourOrLA ? (
@@ -2433,12 +2439,12 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   buat dokumen "Detail Paket Wisata" (kop surat), lihat tombol
                   Cetak di modal Itinerary Perjalanan. */}
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-emerald-500 uppercase tracking-wider">
+                <p className="text-[0.6875rem] font-bold text-emerald-500 uppercase tracking-wider">
                   Fasilitas & Layanan — buat Dokumen Detail Paket
                 </p>
 
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold opacity-70">Harga Termasuk</p>
+                  <p className="text-[0.6875rem] font-semibold opacity-70">Harga Termasuk</p>
                   {formData.priceIncludes.map((val, idx) => (
                     <div key={`inc-${idx}`} className="flex gap-2 items-center">
                       <input
@@ -2452,14 +2458,14 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       </button>
                     </div>
                   ))}
-                  <button type="button" onClick={handleAddIncludeItem} className="text-[11px] text-emerald-500 hover:underline flex items-center gap-1">
+                  <button type="button" onClick={handleAddIncludeItem} className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1">
                     <Plus className="w-3 h-3" /> Tambah Item Harga Termasuk
                   </button>
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold opacity-70">Harga Tidak Termasuk</p>
-                  <p className="text-[10px] opacity-60">Nominal & catatan (mis. "/pax" atau "(Optional)") boleh dikosongkan kalau baris ini nggak butuh angka, cth: "PPN 1.1%".</p>
+                  <p className="text-[0.6875rem] font-semibold opacity-70">Harga Tidak Termasuk</p>
+                  <p className="text-[0.6875rem] opacity-60">Nominal & catatan (mis. "/pax" atau "(Optional)") boleh dikosongkan kalau baris ini nggak butuh angka, cth: "PPN 1.1%".</p>
                   {formData.priceExcludes.map((item, idx) => (
                     <div key={`exc-${idx}`} className="flex gap-2 items-center">
                       <input
@@ -2485,7 +2491,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       </button>
                     </div>
                   ))}
-                  <button type="button" onClick={handleAddExcludeItem} className="text-[11px] text-emerald-500 hover:underline flex items-center gap-1">
+                  <button type="button" onClick={handleAddExcludeItem} className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1">
                     <Plus className="w-3 h-3" /> Tambah Item Harga Tidak Termasuk
                   </button>
                 </div>
@@ -2495,12 +2501,12 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   di awal, sebelum paket dijual. Lihat tab "Analisa Margin"
                   di Laporan Keuangan buat perbandingan sama Margin Realisasi. */}
               <div className={`${styles.innerBg} p-4 rounded-xl border space-y-3`}>
-                <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">
+                <p className="text-[0.6875rem] font-bold text-amber-500 uppercase tracking-wider">
                   Rencana Anggaran (Planning Cost) — Total per Paket
                 </p>
 
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold opacity-70">Fixed Cost</p>
+                  <p className="text-[0.6875rem] font-semibold opacity-70">Fixed Cost</p>
                   {formData.budgetFixedCostItems.map((item, idx) => (
                     <div key={`fixed-${idx}`} className="flex gap-2 items-center">
                       <input
@@ -2520,13 +2526,13 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       </button>
                     </div>
                   ))}
-                  <button type="button" onClick={() => handleAddBudgetItem('budgetFixedCostItems')} className="text-[11px] text-emerald-500 hover:underline flex items-center gap-1">
+                  <button type="button" onClick={() => handleAddBudgetItem('budgetFixedCostItems')} className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1">
                     <Plus className="w-3 h-3" /> Tambah Item Fixed Cost
                   </button>
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold opacity-70">Variable Cost (TL/Rombongan)</p>
+                  <p className="text-[0.6875rem] font-semibold opacity-70">Variable Cost (TL/Rombongan)</p>
                   {formData.budgetVariableCostItems.map((item, idx) => (
                     <div key={`var-${idx}`} className="flex gap-2 items-center">
                       <input
@@ -2546,7 +2552,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                       </button>
                     </div>
                   ))}
-                  <button type="button" onClick={() => handleAddBudgetItem('budgetVariableCostItems')} className="text-[11px] text-emerald-500 hover:underline flex items-center gap-1">
+                  <button type="button" onClick={() => handleAddBudgetItem('budgetVariableCostItems')} className="text-[0.6875rem] text-emerald-500 hover:underline flex items-center gap-1">
                     <Plus className="w-3 h-3" /> Tambah Item Variable Cost
                   </button>
                 </div>
@@ -2565,7 +2571,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     Rp {Math.round(budgetPlanningMarginPerPax).toLocaleString('id-ID')}
                   </div>
                 </div>
-                <p className="text-[10px] opacity-60 italic">
+                <p className="text-[0.6875rem] opacity-60 italic">
                   * Estimasi ini asumsi semua pax ambil Harga Utama — angka riil belakangan bisa beda tergantung campuran tipe kamar (Quad/Triple/Double) yang beneran dibooking. Bandingkan sama Margin Realisasi di menu Laporan Keuangan → Analisa Margin setelah paket ini "Akui Pendapatan".
                 </p>
               </div>
@@ -2593,7 +2599,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
               <Globe className="w-5 h-5 text-emerald-500" /> Kelola Kategori Destinasi
             </h3>
-            <p className={`text-[11px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6875rem] ${styles.textSub} mb-4`}>
               Ubah nama destinasi yang udah ada, hapus yang nggak kepake, atau tambah destinasi baru. Perubahan ini langsung kepakai di dropdown Destinasi/Kota Tujuan dan filter pencarian.
             </p>
 
@@ -2666,7 +2672,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
               <Plane className="w-5 h-5 text-emerald-500" /> Kelola Kategori Maskapai
             </h3>
-            <p className={`text-[11px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6875rem] ${styles.textSub} mb-4`}>
               Ubah nama maskapai yang udah ada, hapus yang nggak kepake, atau tambah maskapai baru. Perubahan ini langsung kepakai di dropdown Maskapai dan filter pencarian.
             </p>
 
@@ -2742,7 +2748,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <p className={`text-xs ${styles.textSub} mb-4`}>File: {importPreview.fileName}. Belum ada yang tersimpan. Kalau sudah sesuai, klik Terapkan ke Form, lalu edit seperlunya dan Simpan Paket.</p>
 
             {importPreview.warnings.length > 0 && (
-              <div className="mb-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-500 space-y-1">
+              <div className="mb-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[0.6875rem] text-amber-500 space-y-1">
                 {importPreview.warnings.map((w, i) => <div key={i}>&bull; {w}</div>)}
               </div>
             )}
@@ -2794,7 +2800,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               </div>
             )}
 
-            <p className={`text-[10px] ${styles.textSub} mb-3`}>Terapkan akan menimpa isian yang ditemukan di file (judul, tanggal, harga, flight, include, exclude, catatan, dan itinerary). Isian lain di form nggak berubah.</p>
+            <p className={`text-[0.6875rem] ${styles.textSub} mb-3`}>Terapkan akan menimpa isian yang ditemukan di file (judul, tanggal, harga, flight, include, exclude, catatan, dan itinerary). Isian lain di form nggak berubah.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setImportPreview(null)} className={`px-4 py-2 rounded-lg text-xs font-medium ${styles.innerBg} border`}>Batal</button>
               <button type="button" onClick={handleApplyImport} className="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Terapkan ke Form</button>
