@@ -708,7 +708,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
             </button>
           )}
           {isSuperAdmin && migrationDone && (
-            <span className="text-[10.5px] text-emerald-500 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Migrasi data awal sudah pernah dijalankan.</span>
+            <span className="text-[0.6562rem] text-emerald-500 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Migrasi data awal sudah pernah dijalankan.</span>
           )}
           {isSuperAdmin && migrationDone && (
             <button
@@ -810,16 +810,16 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
               <>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Booking kena dampak</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Booking kena dampak</p>
                     <p className={`text-lg font-bold ${styles.textTitle}`}>{rescheduleDiagnosis.count}</p>
                   </div>
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Total Piutang belum ditutup buku + kas hantu</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Total Piutang belum ditutup buku + kas hantu</p>
                     <p className="text-lg font-bold text-amber-500">{formatRp(rescheduleDiagnosis.totalWriteOff + rescheduleDiagnosis.totalGhostCash)}</p>
                   </div>
                 </div>
                 <div className="overflow-x-auto mb-3">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-[0.6875rem]">
                     <thead className={styles.tableHeaderBg}>
                       <tr>
                         <th className="text-left p-2 font-medium">Booking Lama</th>
@@ -871,16 +871,16 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
               <>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Booking kena dampak</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Booking kena dampak</p>
                     <p className={`text-lg font-bold ${styles.textTitle}`}>{missingJournalDiagnosis.count}</p>
                   </div>
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Total Piutang yang belum kejurnal</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Total Piutang yang belum kejurnal</p>
                     <p className="text-lg font-bold text-amber-500">{formatRp(missingJournalDiagnosis.totalAmount)}</p>
                   </div>
                 </div>
                 <div className="overflow-x-auto mb-3">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-[0.6875rem]">
                     <thead className={styles.tableHeaderBg}>
                       <tr>
                         <th className="text-left p-2 font-medium">Booking</th>
@@ -932,16 +932,16 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
               <>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Setoran kena dampak</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Setoran kena dampak</p>
                     <p className={`text-lg font-bold ${styles.textTitle}`}>{missingIncomeDiagnosis.count}</p>
                   </div>
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Total belum kejurnal</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Total belum kejurnal</p>
                     <p className="text-lg font-bold text-amber-500">{formatRp(missingIncomeDiagnosis.totalAmount)}</p>
                   </div>
                 </div>
                 <div className="overflow-x-auto mb-3">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-[0.6875rem]">
                     <thead className={styles.tableHeaderBg}>
                       <tr>
                         <th className="text-left p-2 font-medium">Booking</th>
@@ -993,16 +993,16 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
               <>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Pembayaran kena dampak</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Pembayaran kena dampak</p>
                     <p className={`text-lg font-bold ${styles.textTitle}`}>{missingCommissionDiagnosis.count}</p>
                   </div>
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Total belum kejurnal</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Total belum kejurnal</p>
                     <p className="text-lg font-bold text-amber-500">{formatRp(missingCommissionDiagnosis.totalAmount)}</p>
                   </div>
                 </div>
                 <div className="overflow-x-auto mb-3">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-[0.6875rem]">
                     <thead className={styles.tableHeaderBg}>
                       <tr>
                         <th className="text-left p-2 font-medium">Mitra/Agen</th>
@@ -1047,7 +1047,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
             {arReconciliation.orphanPayments?.orphans?.length > 0 && (
               <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 mb-3">
                 <p className="text-xs font-bold text-amber-500 mb-1">Ketemu {arReconciliation.orphanPayments.orphans.length} jurnal SETORAN yang pembayarannya udah nggak ada di Riwayat Pembayaran (total {formatRp(arReconciliation.orphanPayments.total)}). Biasanya sisa dari pembayaran yang dihapus tapi jurnalnya gagal ikut terhapus:</p>
-                <ul className="text-[11px] text-amber-400 list-disc list-inside mb-2 max-h-32 overflow-y-auto">
+                <ul className="text-[0.6875rem] text-amber-400 list-disc list-inside mb-2 max-h-32 overflow-y-auto">
                   {arReconciliation.orphanPayments.orphans.map(o => (
                     <li key={o.id}>{o.reference || o.sourceDocId} · {o.date ? String(o.date).slice(0, 10).split('-').reverse().join('/') : '-'} · {formatRp(o.amount)}</li>
                   ))}
@@ -1064,7 +1064,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
             {arReconciliation.orphanEntries.length > 0 && (
               <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 mb-3">
                 <p className="text-xs font-bold text-rose-500 mb-1">Ketemu {arReconciliation.orphanEntries.length} jurnal YATIM PIATU (nempel ke booking yang udah dihapus permanen dari sistem) — total Rp {formatRp(arReconciliation.orphanTotal1201)} nempel di Neraca selamanya kalau nggak dibersihin:</p>
-                <ul className="text-[11px] text-rose-400 list-disc list-inside mb-2 max-h-32 overflow-y-auto">
+                <ul className="text-[0.6875rem] text-rose-400 list-disc list-inside mb-2 max-h-32 overflow-y-auto">
                   {arReconciliation.orphanEntries.map(o => (
                     <li key={o.id}>{o.reference || o.sourceDocId} — {o.description} ({formatRp(o.net1201)})</li>
                   ))}
@@ -1086,18 +1086,18 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
               <>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Booking yang beda</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Booking yang beda</p>
                     <p className={`text-lg font-bold ${styles.textTitle}`}>{arReconciliation.count}</p>
                   </div>
                   <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-                    <p className={`text-[10.5px] ${styles.textSub}`}>Total selisih bersih</p>
+                    <p className={`text-[0.6562rem] ${styles.textSub}`}>Total selisih bersih</p>
                     <p className={`text-lg font-bold ${arReconciliation.totalDiff >= 0 ? 'text-rose-500' : 'text-amber-500'}`}>{formatRp(arReconciliation.totalDiff)}</p>
                   </div>
                 </div>
                 {arReconciliation.duplicateBookingCreated.length > 0 && (
                   <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 mb-3">
                     <p className="text-xs font-bold text-rose-500 mb-1">Ketemu {arReconciliation.duplicateBookingCreated.length} booking dengan jurnal "Booking baru" DOBEL-posting:</p>
-                    <ul className="text-[11px] text-rose-400 list-disc list-inside mb-2">
+                    <ul className="text-[0.6875rem] text-rose-400 list-disc list-inside mb-2">
                       {arReconciliation.duplicateBookingCreated.map(d => (
                         <li key={d.bookingId}>{d.bookingCode || d.bookingId} ({d.jamaahName || '-'}) — {d.count}x jurnal</li>
                       ))}
@@ -1111,9 +1111,9 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                     </button>
                   </div>
                 )}
-                <p className={`text-[10.5px] ${styles.textSub} mb-1.5`}>Klik baris buat lihat rincian jurnal per booking (biar ketauan persis entry mana yang dobel/salah, sebelum dihapus satu-satu).</p>
+                <p className={`text-[0.6562rem] ${styles.textSub} mb-1.5`}>Klik baris buat lihat rincian jurnal per booking (biar ketauan persis entry mana yang dobel/salah, sebelum dihapus satu-satu).</p>
                 <div className="overflow-x-auto mb-3">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-[0.6875rem]">
                     <thead className={styles.tableHeaderBg}>
                       <tr>
                         <th className="text-left p-2 font-medium">Booking</th>
@@ -1128,7 +1128,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                       {arReconciliation.mismatches.map(item => (
                         <React.Fragment key={item.bookingId}>
                           <tr className={`cursor-pointer ${isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}`} onClick={() => toggleArBookingExpand(item.bookingId)}>
-                            <td className="p-2">{item.bookingCode || item.bookingId}{item.isDuplicate && <span className="ml-1 text-[9.5px] text-rose-500 font-bold">DOBEL</span>}</td>
+                            <td className="p-2">{item.bookingCode || item.bookingId}{item.isDuplicate && <span className="ml-1 text-[0.6875rem] text-rose-500 font-bold">DOBEL</span>}</td>
                             <td className="p-2">{item.jamaahName || '-'}</td>
                             <td className="p-2 text-right">{formatRp(item.liveOutstanding)}</td>
                             <td className="p-2 text-right">{formatRp(item.journalNet)}</td>
@@ -1142,7 +1142,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                                   const paidPay = arPaidFromPayments(item.bookingId);
                                   const paidMismatch = Math.abs(paidPay - item.totalPaid) > 1;
                                   return (
-                                    <div className={`px-3 py-2 text-[10.5px] border-b border-dashed border-slate-700/30 ${styles.textSub}`}>
+                                    <div className={`px-3 py-2 text-[0.6562rem] border-b border-dashed border-slate-700/30 ${styles.textSub}`}>
                                       <div className="flex flex-wrap gap-x-5 gap-y-1">
                                         <span>Total Tagihan: <b className={styles.textTitle}>{formatRp(item.totalAmount)}</b></span>
                                         <span>Total Dibayar (di booking): <b className={styles.textTitle}>{formatRp(item.totalPaid)}</b></span>
@@ -1154,7 +1154,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                                           <button
                                             onClick={(e) => { e.stopPropagation(); handleSyncArBookingPaid(item); }}
                                             disabled={fixingArBookingId === item.bookingId}
-                                            className="mt-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-60"
+                                            className="mt-1.5 px-3 py-1.5 rounded-lg text-[0.6562rem] font-bold bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-60"
                                           >
                                             {fixingArBookingId === item.bookingId ? 'Memproses...' : 'Sinkron Total Dibayar dari Riwayat Setoran'}
                                           </button>
@@ -1165,7 +1165,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                                           <button
                                             onClick={(e) => { e.stopPropagation(); handleFixArBookingJournal(item); }}
                                             disabled={fixingArBookingId === item.bookingId}
-                                            className="mt-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-60"
+                                            className="mt-1.5 px-3 py-1.5 rounded-lg text-[0.6562rem] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-60"
                                           >
                                             {fixingArBookingId === item.bookingId ? 'Memproses...' : `Samakan Jurnal dengan Tagihan Live (${item.diff > 0 ? '-' : '+'}${formatRp(Math.abs(item.diff))})`}
                                           </button>
@@ -1177,9 +1177,9 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                                   );
                                 })()}
                                 {item.entries.length === 0 ? (
-                                  <p className={`p-3 text-[10.5px] ${styles.textSub}`}>Nggak ada jurnal yang nyentuh 1201 buat booking ini (aneh — cek manual di Jurnal Umum pakai kode booking ini).</p>
+                                  <p className={`p-3 text-[0.6562rem] ${styles.textSub}`}>Nggak ada jurnal yang nyentuh 1201 buat booking ini (aneh — cek manual di Jurnal Umum pakai kode booking ini).</p>
                                 ) : (
-                                  <table className="w-full text-[10.5px]">
+                                  <table className="w-full text-[0.6562rem]">
                                     <thead>
                                       <tr className={styles.textSub}>
                                         <th className="text-left px-3 py-1.5 font-medium">Tanggal</th>
@@ -1366,15 +1366,15 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
     <div className="space-y-3">
       <div className={`${styles.cardBg} border rounded-xl p-4 flex flex-wrap items-end gap-3`}>
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Dari Tanggal</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Dari Tanggal</label>
           <DateFieldID className={`${styles.inputBg} rounded-lg p-2 text-xs border w-[110px]`} value={filterStart} onChange={(val) => setFilterStart(val)} />
         </div>
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Sampai Tanggal</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Sampai Tanggal</label>
           <DateFieldID className={`${styles.inputBg} rounded-lg p-2 text-xs border w-[110px]`} value={filterEnd} onChange={(val) => setFilterEnd(val)} />
         </div>
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Sumber</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Sumber</label>
           <select className={`${styles.inputBg} rounded-lg p-2 text-xs border`} value={filterSource} onChange={e => setFilterSource(e.target.value)}>
             <option value="all">Semua Sumber</option>
             {sources.map(s => <option key={s} value={s}>{s}</option>)}
@@ -1409,7 +1409,7 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
                 <React.Fragment key={entry.id}>
                   <tr className={`cursor-pointer ${isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}`} onClick={() => toggleExpand(entry.id)}>
                     <td className="p-3 whitespace-nowrap">{formatDateDDMMYYYY(entry.date)}</td>
-                    <td className={`p-3 ${styles.textTitle}`}>{entry.description}{entry.isManual ? <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400">Manual</span> : ''}</td>
+                    <td className={`p-3 ${styles.textTitle}`}>{entry.description}{entry.isManual ? <span className="ml-1.5 text-[0.6875rem] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400">Manual</span> : ''}</td>
                     <td className={`p-3 ${styles.textSub}`}>{entry.source}</td>
                     <td className="p-3 text-right font-medium">{formatRp(entry.totalDebit)}</td>
                     <td className="p-3 text-right font-medium">{formatRp(entry.totalCredit)}</td>
@@ -1418,7 +1418,7 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
                   {expandedIds.includes(entry.id) && (
                     <tr>
                       <td colSpan={6} className={`p-0 ${styles.innerBg}`}>
-                        <table className="w-full text-[11px]">
+                        <table className="w-full text-[0.6875rem]">
                           <thead>
                             <tr className={styles.textSub}>
                               <th className="text-left px-6 py-1.5 font-medium">Akun</th>
@@ -1451,7 +1451,7 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
           <div className={`${styles.cardBg} border rounded-2xl w-full max-w-md p-6 relative`}>
             <button onClick={() => setShowManualModal(false)} className={`absolute right-4 top-4 ${styles.textSub}`}><X className="w-5 h-5" /></button>
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-4`}>Jurnal Koreksi Manual</h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>Buat entry jurnal 2 baris (1 Debit, 1 Kredit) buat koreksi yang nggak bisa lewat transaksi normal. Nominal debit & kredit otomatis sama (balance).</p>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>Buat entry jurnal 2 baris (1 Debit, 1 Kredit) buat koreksi yang nggak bisa lewat transaksi normal. Nominal debit & kredit otomatis sama (balance).</p>
             <form onSubmit={handleManualSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
               <div>
                 <label className="block mb-1 font-medium">Tanggal</label>
@@ -1607,14 +1607,14 @@ function LedgerTab({ styles, isDark, journalEntries, chartOfAccounts, financialA
     <div className="space-y-3">
       <div className={`${styles.cardBg} border rounded-xl p-4 flex flex-wrap items-end gap-3`}>
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Pilih Akun</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Pilih Akun</label>
           <select className={`${styles.inputBg} rounded-lg p-2 text-xs border min-w-[220px]`} value={accountCode} onChange={e => handleAccountCodeChange(e.target.value)}>
             {chartOfAccounts.map(a => <option key={a.code} value={a.code}>{a.code} - {a.name}</option>)}
           </select>
         </div>
         {isKasBank && (
           <div>
-            <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Rekening</label>
+            <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Rekening</label>
             <select className={`${styles.inputBg} rounded-lg p-2 text-xs border min-w-[220px]`} value={subAccountId} onChange={e => setSubAccountId(e.target.value)}>
               <option value="">Semua Rekening (Digabung)</option>
               {kasBankAccountOptions.map(o => <option key={o.accountId} value={o.accountId}>{o.label}</option>)}
@@ -1623,7 +1623,7 @@ function LedgerTab({ styles, isDark, journalEntries, chartOfAccounts, financialA
         )}
         {isOpex && (
           <div>
-            <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Kategori</label>
+            <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Kategori</label>
             <select className={`${styles.inputBg} rounded-lg p-2 text-xs border min-w-[220px]`} value={subAccountId} onChange={e => setSubAccountId(e.target.value)}>
               <option value="">Semua Kategori (Digabung)</option>
               {opexCategoryOptions.map(cat => <option key={cat} value={cat}>{cat}</option>)}
@@ -1631,11 +1631,11 @@ function LedgerTab({ styles, isDark, journalEntries, chartOfAccounts, financialA
           </div>
         )}
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Dari Tanggal</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Dari Tanggal</label>
           <DateFieldID className={`${styles.inputBg} rounded-lg p-2 text-xs border w-[110px]`} value={filterStart} onChange={(val) => setFilterStart(val)} />
         </div>
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Sampai Tanggal</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Sampai Tanggal</label>
           <DateFieldID className={`${styles.inputBg} rounded-lg p-2 text-xs border w-[110px]`} value={filterEnd} onChange={(val) => setFilterEnd(val)} />
         </div>
         <div className="flex-1" />
@@ -1807,7 +1807,7 @@ function BalanceSheetTab({ styles, isDark, journalEntries, chartOfAccounts, fina
     <div className="space-y-3">
       <div className={`${styles.cardBg} border rounded-xl p-4 flex flex-wrap items-end gap-3`}>
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Per Tanggal</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Per Tanggal</label>
           <DateFieldID className={`${styles.inputBg} rounded-lg p-2 text-xs border w-[110px]`} value={asOfDate} onChange={(val) => setAsOfDate(val)} />
         </div>
         <div className="flex-1" />
@@ -1835,8 +1835,8 @@ function BalanceSheetTab({ styles, isDark, journalEntries, chartOfAccounts, fina
                     </tr>
                     {kasBankRows.map(r => (
                       <tr key={r.accountId || r.accountName}>
-                        <td className={`p-3 pl-6 text-[11px] ${styles.textSub}`}>— {r.accountName}</td>
-                        <td className={`p-3 text-right text-[11px] ${styles.textSub}`}>{formatRp(r.balance)}</td>
+                        <td className={`p-3 pl-6 text-[0.6875rem] ${styles.textSub}`}>— {r.accountName}</td>
+                        <td className={`p-3 text-right text-[0.6875rem] ${styles.textSub}`}>{formatRp(r.balance)}</td>
                       </tr>
                     ))}
                   </React.Fragment>
@@ -1932,22 +1932,22 @@ function CashFlowTab({ styles, isDark, journalEntries, financialAccounts }) {
     <div className="space-y-3">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Total Kas Masuk</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Total Kas Masuk</p>
           <p className="text-lg font-bold text-emerald-500">{formatRp(totalMasuk)}</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Total Kas Keluar</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Total Kas Keluar</p>
           <p className="text-lg font-bold text-rose-500">{formatRp(totalKeluar)}</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Kas Bersih (dari Jurnal)</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Kas Bersih (dari Jurnal)</p>
           <p className={`text-lg font-bold ${styles.textTitle}`}>{formatRp(netKasJurnal)}</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Saldo Kas/Bank Saat Ini (Rekonsiliasi)</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Saldo Kas/Bank Saat Ini (Rekonsiliasi)</p>
           <p className={`text-lg font-bold ${Math.abs(netKasJurnal - totalSaldoAkunSaatIni) < 2 ? 'text-emerald-500' : 'text-amber-500'}`}>{formatRp(totalSaldoAkunSaatIni)}</p>
           {Math.abs(netKasJurnal - totalSaldoAkunSaatIni) >= 2 && (
-            <p className="text-[10px] text-amber-500 mt-1">Beda dgn Kas Bersih Jurnal (mungkin ada saldo awal/mutasi manual di luar jurnal).</p>
+            <p className="text-[0.6875rem] text-amber-500 mt-1">Beda dgn Kas Bersih Jurnal (mungkin ada saldo awal/mutasi manual di luar jurnal).</p>
           )}
         </div>
       </div>
@@ -1980,7 +1980,7 @@ function CashFlowTab({ styles, isDark, journalEntries, financialAccounts }) {
                   {expandedPeriods.includes(p) && (
                     <tr>
                       <td colSpan={5} className={`p-0 ${styles.innerBg}`}>
-                        <table className="w-full text-[11px]">
+                        <table className="w-full text-[0.6875rem]">
                           <thead>
                             <tr className={styles.textSub}>
                               <th className="text-left px-6 py-1.5 font-medium">Sumber</th>
@@ -2052,15 +2052,15 @@ function ArApTab({ styles, isDark, bookingsList, vendorBills, vendorsList }) {
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Total Piutang Jamaah</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Total Piutang Jamaah</p>
           <p className="text-lg font-bold text-amber-500">{formatRp(totalAr)}</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Total Hutang Vendor</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Total Hutang Vendor</p>
           <p className="text-lg font-bold text-rose-500">{formatRp(totalAp)}</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Piutang Deposit Vendor (Kredit ke Kita)</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Piutang Deposit Vendor (Kredit ke Kita)</p>
           <p className="text-lg font-bold text-emerald-500">{formatRp(totalVendorDeposit)}</p>
         </div>
       </div>
@@ -2069,7 +2069,7 @@ function ArApTab({ styles, isDark, bookingsList, vendorBills, vendorsList }) {
         {/* ---- Piutang Jamaah ---- */}
         <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
           <h3 className={`p-3 font-bold text-sm ${styles.textTitle} border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>Piutang Jamaah (AR)</h3>
-          <div className={`grid grid-cols-4 divide-x ${isDark ? 'divide-slate-800' : 'divide-slate-200'} border-b ${isDark ? 'border-slate-800' : 'border-slate-200'} text-[10.5px]`}>
+          <div className={`grid grid-cols-4 divide-x ${isDark ? 'divide-slate-800' : 'divide-slate-200'} border-b ${isDark ? 'border-slate-800' : 'border-slate-200'} text-[0.6562rem]`}>
             {AGING_BUCKETS.map(bk => (
               <div key={bk.key} className="p-2 text-center">
                 <p className={styles.textSub}>{bk.label}</p>
@@ -2107,7 +2107,7 @@ function ArApTab({ styles, isDark, bookingsList, vendorBills, vendorsList }) {
         {/* ---- Hutang Vendor ---- */}
         <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
           <h3 className={`p-3 font-bold text-sm ${styles.textTitle} border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>Hutang Vendor (AP)</h3>
-          <div className={`grid grid-cols-4 divide-x ${isDark ? 'divide-slate-800' : 'divide-slate-200'} border-b ${isDark ? 'border-slate-800' : 'border-slate-200'} text-[10.5px]`}>
+          <div className={`grid grid-cols-4 divide-x ${isDark ? 'divide-slate-800' : 'divide-slate-200'} border-b ${isDark ? 'border-slate-800' : 'border-slate-200'} text-[0.6562rem]`}>
             {AGING_BUCKETS.map(bk => (
               <div key={bk.key} className="p-2 text-center">
                 <p className={styles.textSub}>{bk.label}</p>
@@ -2659,15 +2659,15 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-            <span className={`text-[10px] ${styles.textSub} uppercase`}>Omset Kotor (termasuk PPN)</span>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Omset Kotor (termasuk PPN)</span>
             <p className="text-sm font-bold text-emerald-500 mt-1">Rp {plOmset.toLocaleString('id-ID')}</p>
           </div>
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-            <span className={`text-[10px] ${styles.textSub} uppercase`}>HPP Vendor</span>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>HPP Vendor</span>
             <p className="text-sm font-bold text-rose-500 mt-1">Rp {plHpp.toLocaleString('id-ID')}</p>
           </div>
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-            <span className={`text-[10px] ${styles.textSub} uppercase`}>Laba Kotor</span>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Laba Kotor</span>
             <p className={`text-sm font-bold mt-1 ${plLabaKotor >= 0 ? 'text-blue-500' : 'text-amber-500'}`}>Rp {plLabaKotor.toLocaleString('id-ID')}</p>
           </div>
           <button
@@ -2675,30 +2675,30 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
             onClick={() => setShowOpexBreakdown(v => !v)}
             className={`${styles.innerBg} p-3 rounded-lg border text-center hover:opacity-80 transition-opacity`}
           >
-            <span className={`text-[10px] ${styles.textSub} uppercase flex items-center justify-center gap-1`}>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase flex items-center justify-center gap-1`}>
               Biaya Operasional {showOpexBreakdown ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
             </span>
             <p className="text-sm font-bold text-amber-500 mt-1">Rp {plOpex.toLocaleString('id-ID')}</p>
           </button>
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-            <span className={`text-[10px] ${styles.textSub} uppercase`}>Laba Bersih</span>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Laba Bersih</span>
             <p className={`text-sm font-bold mt-1 ${plLabaBersih >= 0 ? 'text-blue-500' : 'text-amber-500'}`}>Rp {plLabaBersih.toLocaleString('id-ID')}</p>
           </div>
         </div>
 
         {showOpexBreakdown && (
           <div className={`mb-6 -mt-3 rounded-lg border overflow-hidden ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-            <div className={`px-3 py-2 text-[10.5px] font-semibold ${styles.tableHeaderBg}`}>
+            <div className={`px-3 py-2 text-[0.6562rem] font-semibold ${styles.tableHeaderBg}`}>
               Rincian Biaya Operasional per Kategori — {formatPeriodLabel(plPeriod)}
             </div>
             {plOpexByCategory.length === 0 ? (
-              <p className={`p-3 text-[11px] ${styles.textSub}`}>Nggak ada biaya operasional di periode ini.</p>
+              <p className={`p-3 text-[0.6875rem] ${styles.textSub}`}>Nggak ada biaya operasional di periode ini.</p>
             ) : (
               <table className="w-full text-xs">
                 <tbody className={`divide-y ${styles.tableRowBorder}`}>
                   {plOpexByCategory.map(c => (
                     <tr key={c.category}>
-                      <td className={`p-2.5 ${styles.textSub}`}>{c.category} <span className="text-[10px] opacity-70">({c.count}x)</span></td>
+                      <td className={`p-2.5 ${styles.textSub}`}>{c.category} <span className="text-[0.6875rem] opacity-70">({c.count}x)</span></td>
                       <td className={`p-2.5 text-right ${styles.textTitle}`}>Rp {c.total.toLocaleString('id-ID')}</td>
                       <td className={`p-2.5 text-right w-16 ${styles.textSub}`}>{plOpex > 0 ? `${((c.total / plOpex) * 100).toFixed(1)}%` : '-'}</td>
                     </tr>
@@ -2719,14 +2719,14 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
         <div className={`grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-lg border ${isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-slate-50'}`}>
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-            <p className={`text-[11px] ${styles.textSub}`}>
+            <p className={`text-[0.6875rem] ${styles.textSub}`}>
               <span className={`font-bold ${styles.textTitle}`}>Pendapatan Diterima Dimuka: Rp {totalDeferredRevenue.toLocaleString('id-ID')}</span><br/>
               Setoran jamaah yang paketnya belum diklik "Akui Pendapatan" — belum masuk P&L.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-            <p className={`text-[11px] ${styles.textSub}`}>
+            <p className={`text-[0.6875rem] ${styles.textSub}`}>
               <span className={`font-bold ${styles.textTitle}`}>Biaya Dibayar Dimuka: Rp {totalPrepaidExpense.toLocaleString('id-ID')}</span><br/>
               Pembayaran vendor yang paketnya belum diklik "Akui Pendapatan" — belum masuk P&L.
             </p>
@@ -2735,16 +2735,16 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
         <div className={`mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg border ${isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-slate-50'}`}>
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-            <span className={`text-[10px] ${styles.textSub} uppercase`}>DPP Total (Periode Ini)</span>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>DPP Total (Periode Ini)</span>
             <p className="text-sm font-bold text-blue-500 mt-1">Rp {plTotalDpp.toLocaleString('id-ID')}</p>
           </div>
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-            <span className={`text-[10px] ${styles.textSub} uppercase`}>PPN Terutang (1,1%)</span>
+            <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>PPN Terutang (1,1%)</span>
             <p className="text-sm font-bold text-amber-500 mt-1">Rp {plTotalPpn.toLocaleString('id-ID')}</p>
           </div>
           <div className="sm:col-span-2 flex items-start gap-2">
             <Clock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-            <p className={`text-[11px] ${styles.textSub}`}>
+            <p className={`text-[0.6875rem] ${styles.textSub}`}>
               <span className={`font-bold ${styles.textTitle}`}>Rekap PPN (Setoran Pajak) — {formatPeriodLabel(plPeriod)}.</span><br/>
               Estimasi PPN yang sudah termasuk di setiap harga jual jamaah pada periode ini — perlu disetorkan sesuai skema PPN Besaran Tertentu Biro Perjalanan Wisata (PMK 71/2022).
             </p>
@@ -2758,7 +2758,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
             <BarChart3 className="w-4 h-4 text-amber-500" /> Analisis Margin Laba Operasional per Program Paket
           </h4>
           <div>
-            <label className={`block text-[10px] font-medium mb-1 ${styles.textSub}`}>Filter Tanggal Keberangkatan</label>
+            <label className={`block text-[0.6875rem] font-medium mb-1 ${styles.textSub}`}>Filter Tanggal Keberangkatan</label>
             <select
               className={`${styles.inputBg} rounded-lg p-2 text-xs border`}
               value={marginDepartureFilter}
@@ -2810,7 +2810,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                     <tr key={pkg.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
                       <td className={`p-4 font-semibold ${styles.textTitle}`}>
                         {pkg.name}
-                        <span className={`block text-[10px] ${styles.textSub} font-mono`}>{pkg.code} • Keberangkatan: {formatDateDDMMYYYY(pkg.departureDate)}</span>
+                        <span className={`block text-[0.6875rem] ${styles.textSub} font-mono`}>{pkg.code} • Keberangkatan: {formatDateDDMMYYYY(pkg.departureDate)}</span>
                       </td>
                       <td className="p-4 text-right font-bold text-emerald-500">
                         Rp {pkgIncome.toLocaleString('id-ID')}
@@ -2823,11 +2823,11 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                       </td>
                       <td className="p-4 text-center">
                         {isProfit ? (
-                          <span className="inline-block px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-full font-bold text-[10px]">
+                          <span className="inline-block px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-full font-bold text-[0.6875rem]">
                             PROFIT
                           </span>
                         ) : (
-                          <span className="inline-block px-2.5 py-1 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-full font-bold text-[10px]">
+                          <span className="inline-block px-2.5 py-1 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-full font-bold text-[0.6875rem]">
                             DEFISIT
                           </span>
                         )}
@@ -2835,27 +2835,27 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                       <td className="p-4 text-center">
                         {pkg.revenueRecognized ? (
                           <div className="flex flex-col items-center gap-1">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full font-bold text-[10px]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full font-bold text-[0.6875rem]">
                               <CheckCircle2 className="w-3 h-3" /> DIAKUI
                             </span>
-                            <span className="text-[10px] text-slate-400">{formatDateDDMMYYYY(pkg.recognizedAt)}</span>
+                            <span className="text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(pkg.recognizedAt)}</span>
                             <button
                               type="button"
                               onClick={() => handleUnrecognizeRevenue(pkg)}
-                              className="text-[10px] text-slate-400 hover:text-rose-500 inline-flex items-center gap-1 underline"
+                              className="text-[0.6875rem] text-slate-400 hover:text-rose-500 inline-flex items-center gap-1 underline"
                             >
                               <RotateCcw className="w-3 h-3" /> Batalkan
                             </button>
                           </div>
                         ) : (
                           <div className="flex flex-col items-center gap-1">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/10 text-slate-400 border border-slate-500/20 rounded-full font-bold text-[10px]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/10 text-slate-400 border border-slate-500/20 rounded-full font-bold text-[0.6875rem]">
                               <Clock className="w-3 h-3" /> DITERIMA DIMUKA
                             </span>
                             <button
                               type="button"
                               onClick={() => openRecognizeModal(pkg)}
-                              className="mt-0.5 px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-[10px] font-medium inline-flex items-center gap-1"
+                              className="mt-0.5 px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-[0.6875rem] font-medium inline-flex items-center gap-1"
                             >
                               <CheckCircle2 className="w-3 h-3" /> Akui Pendapatan
                             </button>
@@ -2900,60 +2900,60 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                 <div key={pkg.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
                   <div>
                     <div className={`font-semibold ${styles.textTitle}`}>{pkg.name}</div>
-                    <span className={`block text-[10px] ${styles.textSub} font-mono`}>{pkg.code} • Keberangkatan: {formatDateDDMMYYYY(pkg.departureDate)}</span>
+                    <span className={`block text-[0.6875rem] ${styles.textSub} font-mono`}>{pkg.code} • Keberangkatan: {formatDateDDMMYYYY(pkg.departureDate)}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Pemasukan (Omset)</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Pemasukan (Omset)</span>
                     <div className="font-bold text-emerald-500">Rp {pkgIncome.toLocaleString('id-ID')}</div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">HPP / Biaya Vendor</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">HPP / Biaya Vendor</span>
                     <div className="font-bold text-rose-500">Rp {pkgVendorCost.toLocaleString('id-ID')}</div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Laba / Margin Bersih</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Laba / Margin Bersih</span>
                     <div className={`font-extrabold ${isProfit ? 'text-blue-500' : 'text-amber-500'}`}>Rp {profit.toLocaleString('id-ID')}</div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Status Margin</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Status Margin</span>
                     <div>
                       {isProfit ? (
-                        <span className="inline-block px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-full font-bold text-[10px]">
+                        <span className="inline-block px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-full font-bold text-[0.6875rem]">
                           PROFIT
                         </span>
                       ) : (
-                        <span className="inline-block px-2.5 py-1 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-full font-bold text-[10px]">
+                        <span className="inline-block px-2.5 py-1 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-full font-bold text-[0.6875rem]">
                           DEFISIT
                         </span>
                       )}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Status Pengakuan</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Status Pengakuan</span>
                     <div>
                       {pkg.revenueRecognized ? (
                         <div className="flex flex-col items-start gap-1">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full font-bold text-[10px]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full font-bold text-[0.6875rem]">
                             <CheckCircle2 className="w-3 h-3" /> DIAKUI
                           </span>
-                          <span className="text-[10px] text-slate-400">{formatDateDDMMYYYY(pkg.recognizedAt)}</span>
+                          <span className="text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(pkg.recognizedAt)}</span>
                           <button
                             type="button"
                             onClick={() => handleUnrecognizeRevenue(pkg)}
-                            className="text-[10px] text-slate-400 hover:text-rose-500 inline-flex items-center gap-1 underline"
+                            className="text-[0.6875rem] text-slate-400 hover:text-rose-500 inline-flex items-center gap-1 underline"
                           >
                             <RotateCcw className="w-3 h-3" /> Batalkan
                           </button>
                         </div>
                       ) : (
                         <div className="flex flex-col items-start gap-1">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/10 text-slate-400 border border-slate-500/20 rounded-full font-bold text-[10px]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/10 text-slate-400 border border-slate-500/20 rounded-full font-bold text-[0.6875rem]">
                             <Clock className="w-3 h-3" /> DITERIMA DIMUKA
                           </span>
                           <button
                             type="button"
                             onClick={() => openRecognizeModal(pkg)}
-                            className="mt-0.5 px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-[10px] font-medium inline-flex items-center gap-1"
+                            className="mt-0.5 px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-[0.6875rem] font-medium inline-flex items-center gap-1"
                           >
                             <CheckCircle2 className="w-3 h-3" /> Akui Pendapatan
                           </button>
@@ -3000,26 +3000,26 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
             <div className="mb-4">
               {selectedPackageForDetail.revenueRecognized ? (
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full font-bold text-[10px]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-full font-bold text-[0.6875rem]">
                     <CheckCircle2 className="w-3 h-3" /> PENDAPATAN SUDAH DIAKUI ({formatDateDDMMYYYY(selectedPackageForDetail.recognizedAt)})
                   </span>
                   <button
                     type="button"
                     onClick={() => handleUnrecognizeRevenue(selectedPackageForDetail)}
-                    className="text-[10px] text-slate-400 hover:text-rose-500 inline-flex items-center gap-1 underline"
+                    className="text-[0.6875rem] text-slate-400 hover:text-rose-500 inline-flex items-center gap-1 underline"
                   >
                     <RotateCcw className="w-3 h-3" /> Batalkan Pengakuan
                   </button>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/10 text-slate-400 border border-slate-500/20 rounded-full font-bold text-[10px]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/10 text-slate-400 border border-slate-500/20 rounded-full font-bold text-[0.6875rem]">
                     <Clock className="w-3 h-3" /> DITERIMA / DIBAYAR DIMUKA — BELUM MASUK P&L
                   </span>
                   <button
                     type="button"
                     onClick={() => openRecognizeModal(selectedPackageForDetail)}
-                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-[10px] font-medium inline-flex items-center gap-1"
+                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-[0.6875rem] font-medium inline-flex items-center gap-1"
                   >
                     <CheckCircle2 className="w-3 h-3" /> Akui Pendapatan Sekarang
                   </button>
@@ -3029,21 +3029,21 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
             <div className={`grid gap-3 mb-6 ${totalSelectedPkgCommissionCost > 0 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}>
               <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-                <span className={`text-[10px] ${styles.textSub} uppercase`}>Total Omset (Setoran)</span>
+                <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Total Omset (Setoran)</span>
                 <p className="text-sm font-bold text-emerald-500 mt-1">Rp {totalSelectedPkgIncome.toLocaleString('id-ID')}</p>
               </div>
               <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-                <span className={`text-[10px] ${styles.textSub} uppercase`}>Total Biaya Vendor (HPP)</span>
+                <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Total Biaya Vendor (HPP)</span>
                 <p className="text-sm font-bold text-rose-500 mt-1">Rp {totalSelectedPkgVendorCost.toLocaleString('id-ID')}</p>
               </div>
               {totalSelectedPkgCommissionCost > 0 && (
                 <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-                  <span className={`text-[10px] ${styles.textSub} uppercase`}>Komisi Mitra (HPP)</span>
+                  <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Komisi Mitra (HPP)</span>
                   <p className="text-sm font-bold text-rose-500 mt-1">Rp {totalSelectedPkgCommissionCost.toLocaleString('id-ID')}</p>
                 </div>
               )}
               <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
-                <span className={`text-[10px] ${styles.textSub} uppercase`}>Margin Laba Bersih</span>
+                <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Margin Laba Bersih</span>
                 <p className={`text-sm font-bold mt-1 ${selectedPkgProfit >= 0 ? 'text-blue-500' : 'text-amber-500'}`}>
                   Rp {selectedPkgProfit.toLocaleString('id-ID')}
                 </p>
@@ -3052,7 +3052,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
             <div className="space-y-6 text-xs">
               <div>
-                <h5 className="font-bold text-emerald-500 mb-2 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                <h5 className="font-bold text-emerald-500 mb-2 flex items-center gap-1.5 uppercase tracking-wider text-[0.6875rem]">
                   <ArrowDownLeft className="w-4 h-4" /> Rincian Pemasukan Setoran Jamaah ({selectedPkgIncomes.length})
                 </h5>
                 <div className={`hidden md:block overflow-x-auto border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg`}>
@@ -3074,10 +3074,10 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                             <td className={`p-2.5 ${styles.textSub}`}>{formatDateDDMMYYYY(tx.createdAt)}</td>
                             <td className={`p-2.5 font-semibold ${styles.textTitle}`}>
                               {tx.jamaahName}
-                              <span className="block text-[10px] text-emerald-500 font-mono">{tx.bookingCode}</span>
+                              <span className="block text-[0.6875rem] text-emerald-500 font-mono">{tx.bookingCode}</span>
                             </td>
                             <td className="p-2.5">
-                              <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[10px] mr-1`}>{tx.paymentMethod}{tx.accountName ? ` - ${tx.accountName}` : ''}</span>
+                              <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[0.6875rem] mr-1`}>{tx.paymentMethod}{tx.accountName ? ` - ${tx.accountName}` : ''}</span>
                               <span className={styles.textSub}>{tx.notes}</span>
                             </td>
                             <td className="p-2.5 text-right font-bold text-emerald-500">+ Rp {Number(tx.amount).toLocaleString('id-ID')}</td>
@@ -3095,21 +3095,21 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                       <div key={tx.id} className={`${styles.innerBg} border rounded-lg p-2.5 space-y-1.5`}>
                         <div>
                           <div className={`font-semibold ${styles.textTitle}`}>{tx.jamaahName}</div>
-                          <span className="block text-[10px] text-emerald-500 font-mono">{tx.bookingCode}</span>
+                          <span className="block text-[0.6875rem] text-emerald-500 font-mono">{tx.bookingCode}</span>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Tanggal</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Tanggal</span>
                           <div className={styles.textSub}>{formatDateDDMMYYYY(tx.createdAt)}</div>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Metode & Catatan</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Metode & Catatan</span>
                           <div>
-                            <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[10px] mr-1`}>{tx.paymentMethod}{tx.accountName ? ` - ${tx.accountName}` : ''}</span>
+                            <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-1.5 py-0.5 rounded text-[0.6875rem] mr-1`}>{tx.paymentMethod}{tx.accountName ? ` - ${tx.accountName}` : ''}</span>
                             <span className={styles.textSub}>{tx.notes}</span>
                           </div>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Nominal</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Nominal</span>
                           <div className="font-bold text-emerald-500">+ Rp {Number(tx.amount).toLocaleString('id-ID')}</div>
                         </div>
                       </div>
@@ -3119,7 +3119,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
               </div>
 
               <div>
-                <h5 className="font-bold text-rose-500 mb-2 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                <h5 className="font-bold text-rose-500 mb-2 flex items-center gap-1.5 uppercase tracking-wider text-[0.6875rem]">
                   <ArrowUpRight className="w-4 h-4" /> Rincian Pengeluaran HPP Vendor & Komisi ({selectedPkgVendorCosts.length + selectedPkgCommissionItems.length})
                 </h5>
                 <div className={`hidden md:block overflow-x-auto border ${isDark ? 'border-slate-800' : 'border-slate-200'} rounded-lg`}>
@@ -3142,7 +3142,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                               <td className={`p-2.5 ${styles.textSub}`}>{formatDateDDMMYYYY(vp.createdAt)}</td>
                               <td className={`p-2.5 font-semibold ${styles.textTitle}`}>
                                 {vp.vendorName}
-                                <span className="block text-[10px] text-rose-500">{vp.category}</span>
+                                <span className="block text-[0.6875rem] text-rose-500">{vp.category}</span>
                               </td>
                               <td className={`p-2.5 ${styles.textSub}`}>{vp.notes}</td>
                               <td className="p-2.5 text-right font-bold text-rose-500">- Rp {Number(vp.amount).toLocaleString('id-ID')}</td>
@@ -3153,7 +3153,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                               <td className={`p-2.5 ${styles.textSub}`}>{formatDateDDMMYYYY(item.createdAt)}</td>
                               <td className={`p-2.5 font-semibold ${styles.textTitle}`}>
                                 Komisi Mitra - {item.partnerName}
-                                <span className="block text-[10px] text-rose-500">Komisi Mitra/Agen</span>
+                                <span className="block text-[0.6875rem] text-rose-500">Komisi Mitra/Agen</span>
                               </td>
                               <td className={`p-2.5 ${styles.textSub}`}>{item.groupBookingCode}</td>
                               <td className="p-2.5 text-right font-bold text-rose-500">- Rp {Number(item.commissionAmount).toLocaleString('id-ID')}</td>
@@ -3173,18 +3173,18 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                         <div key={vp.id} className={`${styles.innerBg} border rounded-lg p-2.5 space-y-1.5`}>
                           <div>
                             <div className={`font-semibold ${styles.textTitle}`}>{vp.vendorName}</div>
-                            <span className="block text-[10px] text-rose-500">{vp.category}</span>
+                            <span className="block text-[0.6875rem] text-rose-500">{vp.category}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Tanggal</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Tanggal</span>
                             <div className={styles.textSub}>{formatDateDDMMYYYY(vp.createdAt)}</div>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Catatan Pengeluaran</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Catatan Pengeluaran</span>
                             <div className={styles.textSub}>{vp.notes}</div>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Nominal HPP</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Nominal HPP</span>
                             <div className="font-bold text-rose-500">- Rp {Number(vp.amount).toLocaleString('id-ID')}</div>
                           </div>
                         </div>
@@ -3193,18 +3193,18 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
                         <div key={item.id} className={`${styles.innerBg} border rounded-lg p-2.5 space-y-1.5`}>
                           <div>
                             <div className={`font-semibold ${styles.textTitle}`}>Komisi Mitra - {item.partnerName}</div>
-                            <span className="block text-[10px] text-rose-500">Komisi Mitra/Agen</span>
+                            <span className="block text-[0.6875rem] text-rose-500">Komisi Mitra/Agen</span>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Tanggal</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Tanggal</span>
                             <div className={styles.textSub}>{formatDateDDMMYYYY(item.createdAt)}</div>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Catatan Pengeluaran</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Catatan Pengeluaran</span>
                             <div className={styles.textSub}>{item.groupBookingCode}</div>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Nominal HPP</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Nominal HPP</span>
                             <div className="font-bold text-rose-500">- Rp {Number(item.commissionAmount).toLocaleString('id-ID')}</div>
                           </div>
                         </div>
@@ -3436,7 +3436,7 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
 
         {subView === 'per_paket' && (
           <div>
-            <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Destinasi</label>
+            <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Destinasi</label>
             <select className={`${styles.inputBg} rounded-lg p-2 text-xs border`} value={filterDestinasi} onChange={e => setFilterDestinasi(e.target.value)}>
               <option value="all">Semua Destinasi</option>
               {destinasiAvailable.map(d => <option key={d} value={d}>{d}</option>)}
@@ -3444,7 +3444,7 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
           </div>
         )}
         <div>
-          <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Tahun (Akui Pendapatan)</label>
+          <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Tahun (Akui Pendapatan)</label>
           <select className={`${styles.inputBg} rounded-lg p-2 text-xs border`} value={filterTahun} onChange={e => setFilterTahun(e.target.value)}>
             <option value="all">Semua Tahun</option>
             {yearsAvailable.map(y => <option key={y} value={String(y)}>{y}</option>)}
@@ -3452,7 +3452,7 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
         </div>
         {subView === 'per_paket' && (
           <div>
-            <label className={`block mb-1 text-[10.5px] font-medium ${styles.textSub}`}>Status</label>
+            <label className={`block mb-1 text-[0.6562rem] font-medium ${styles.textSub}`}>Status</label>
             <select className={`${styles.inputBg} rounded-lg p-2 text-xs border`} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
               <option value="all">Semua Status</option>
               <option value="recognized">Sudah Diakui</option>
@@ -3470,7 +3470,7 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
         </button>
       </div>
 
-      <p className={`text-[11px] ${styles.textSub} px-1`}>
+      <p className={`text-[0.6875rem] ${styles.textSub} px-1`}>
         Margin Planning = estimasi target margin dari harga jual & Rencana Anggaran yang diisi pas bikin paket (menu Paket Perjalanan). Margin Realisasi = angka riil dari jurnal pas paket di-"Akui Pendapatan". Selisih = Realisasi − Planning.
       </p>
 
@@ -3502,7 +3502,7 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
                     <td className="p-2.5 text-right">{formatRp(r.budgetCostTotal)}</td>
                     <td className={`p-2.5 text-right font-medium ${r.planningMargin >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>{formatRp(r.planningMargin)}</td>
                     <td className="p-2.5 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${r.pkg.revenueRecognized ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-500/15 text-slate-400'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-medium ${r.pkg.revenueRecognized ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-500/15 text-slate-400'}`}>
                         {r.pkg.revenueRecognized ? 'Sudah Diakui' : 'Belum Diakui'}
                       </span>
                     </td>
@@ -3542,13 +3542,13 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
                     <td className="p-2.5">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9.5px] w-14 opacity-60">Planning</span>
+                          <span className="text-[0.6875rem] w-14 opacity-60">Planning</span>
                           <div className="flex-1 h-2 rounded bg-slate-500/15 overflow-hidden">
                             <div className="h-full bg-slate-400" style={{ width: `${(Math.abs(d.totalPlanning) / maxAbsMargin) * 100}%` }} />
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9.5px] w-14 opacity-60">Realisasi</span>
+                          <span className="text-[0.6875rem] w-14 opacity-60">Realisasi</span>
                           <div className="flex-1 h-2 rounded bg-slate-500/15 overflow-hidden">
                             <div className={`h-full ${d.totalRealisasi >= 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${(Math.abs(d.totalRealisasi) / maxAbsMargin) * 100}%` }} />
                           </div>
@@ -3587,10 +3587,10 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
             </div>
 
             {!selectedPkgDetail.pkg.revenueRecognized && (
-              <p className={`text-[11px] ${styles.textSub} mb-3 italic`}>Paket ini belum "Akui Pendapatan" — Margin Realisasi masih 0 sampai diakui lewat tab Laba Rugi (P&L).</p>
+              <p className={`text-[0.6875rem] ${styles.textSub} mb-3 italic`}>Paket ini belum "Akui Pendapatan" — Margin Realisasi masih 0 sampai diakui lewat tab Laba Rugi (P&L).</p>
             )}
 
-            <p className={`text-[11px] font-semibold mb-1.5 ${styles.textTitle}`}>Rincian Rencana Anggaran (Fixed Cost)</p>
+            <p className={`text-[0.6875rem] font-semibold mb-1.5 ${styles.textTitle}`}>Rincian Rencana Anggaran (Fixed Cost)</p>
             <table className="w-full text-xs mb-3">
               <tbody className={`divide-y ${styles.tableRowBorder}`}>
                 {(selectedPkgDetail.pkg.budgetFixedCostItems || []).length === 0 && (
@@ -3602,7 +3602,7 @@ function MarginAnalysisTab({ styles, isDark, packagesList, journalEntries, compa
               </tbody>
             </table>
 
-            <p className={`text-[11px] font-semibold mb-1.5 ${styles.textTitle}`}>Rincian Rencana Anggaran (Variable Cost TL)</p>
+            <p className={`text-[0.6875rem] font-semibold mb-1.5 ${styles.textTitle}`}>Rincian Rencana Anggaran (Variable Cost TL)</p>
             <table className="w-full text-xs mb-3">
               <tbody className={`divide-y ${styles.tableRowBorder}`}>
                 {(selectedPkgDetail.pkg.budgetVariableCostItems || []).length === 0 && (
@@ -3970,7 +3970,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
           <div>
             <h3 className={`text-sm font-bold ${styles.textTitle}`}>Rekonsiliasi Bank</h3>
-            <p className={`text-[10.5px] ${styles.textSub} mt-0.5`}>Mutasi bank hasil import file Excel/CSV (diupload manual, dibaca langsung di browser) dicocokin manual sama riwayat mutasi sistem. Konfirmasi kecocokan cuma nempelin catatan — nggak mengubah saldo/jurnal apapun. Import file yang sama berkali-kali aman, nggak bikin data dobel.</p>
+            <p className={`text-[0.6562rem] ${styles.textSub} mt-0.5`}>Mutasi bank hasil import file Excel/CSV (diupload manual, dibaca langsung di browser) dicocokin manual sama riwayat mutasi sistem. Konfirmasi kecocokan cuma nempelin catatan — nggak mengubah saldo/jurnal apapun. Import file yang sama berkali-kali aman, nggak bikin data dobel.</p>
           </div>
           {isSuperAdmin && (
             <button
@@ -3984,15 +3984,15 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
 
         <div className="grid grid-cols-3 gap-2 mb-3">
           <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-            <p className={`text-[10.5px] ${styles.textSub}`}>Belum Dicocokkan</p>
+            <p className={`text-[0.6562rem] ${styles.textSub}`}>Belum Dicocokkan</p>
             <p className={`text-lg font-bold ${unmatchedCount > 0 ? 'text-amber-500' : styles.textTitle}`}>{unmatchedCount}</p>
           </div>
           <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-            <p className={`text-[10.5px] ${styles.textSub}`}>Sudah Cocok</p>
+            <p className={`text-[0.6562rem] ${styles.textSub}`}>Sudah Cocok</p>
             <p className={`text-lg font-bold text-emerald-500`}>{matchedCount}</p>
           </div>
           <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
-            <p className={`text-[10.5px] ${styles.textSub}`}>Diabaikan</p>
+            <p className={`text-[0.6562rem] ${styles.textSub}`}>Diabaikan</p>
             <p className={`text-lg font-bold ${styles.textTitle}`}>{ignoredCount}</p>
           </div>
         </div>
@@ -4033,25 +4033,25 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
 
         {selectedLineIds.size > 0 && (
           <div className={`mb-3 p-3 rounded-lg border border-indigo-500 bg-indigo-500/10 flex flex-col md:flex-row md:items-center md:justify-between gap-2`}>
-            <p className={`text-[10.5px] font-medium ${styles.textTitle}`}>
+            <p className={`text-[0.6562rem] font-medium ${styles.textTitle}`}>
               {selectedLineIds.size} baris dicentang · Total {formatRp(Math.abs(selectedTotal))} ({selectedTotal >= 0 ? 'masuk' : 'keluar'}) · {accountLabel(selectedAccountId)}
             </p>
             <div className="flex gap-1.5 flex-shrink-0">
               <button
                 onClick={() => setShowGroupMatchModal(true)}
-                className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[10.5px] font-medium rounded-md"
+                className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[0.6562rem] font-medium rounded-md"
               >
                 Cocokkan ke 1 Mutasi Sistem
               </button>
               <button
                 onClick={handleBulkDeleteSelected}
                 disabled={groupMatchSubmitting}
-                className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-medium rounded-md disabled:opacity-60"
+                className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-[0.6562rem] font-medium rounded-md disabled:opacity-60"
                 title="Hapus permanen baris yang dicentang — dipakai buat beresin salah import"
               >
                 Hapus Baris Terpilih
               </button>
-              <button onClick={clearSelection} className={`px-2.5 py-1.5 text-[10.5px] font-medium rounded-md border ${styles.textSub}`}>
+              <button onClick={clearSelection} className={`px-2.5 py-1.5 text-[0.6562rem] font-medium rounded-md border ${styles.textSub}`}>
                 Batalkan Pilihan
               </button>
             </div>
@@ -4087,7 +4087,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                       )}
                       <div>
                         <p className={`text-xs font-medium ${styles.textTitle}`}>{line.description || '-'}</p>
-                        <p className={`text-[10.5px] ${styles.textSub} mt-0.5`}>
+                        <p className={`text-[0.6562rem] ${styles.textSub} mt-0.5`}>
                           {formatDateDDMMYYYY((line.date || '').slice(0, 10))} · {line.bankCode} · {accountLabel(line.accountId)}
                         </p>
                       </div>
@@ -4096,7 +4096,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                       <p className={`text-sm font-bold ${(line.credit || 0) > 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                         {(line.credit || 0) > 0 ? '+' : '-'}{formatRp(line.debit || line.credit)}
                       </p>
-                      <span className={`text-[9.5px] px-1.5 py-0.5 rounded-full font-bold ${
+                      <span className={`text-[0.6875rem] px-1.5 py-0.5 rounded-full font-bold ${
                         line.matchStatus === 'matched' ? 'bg-emerald-500/15 text-emerald-500' :
                         line.matchStatus === 'ignored' ? 'bg-slate-500/15 text-slate-400' : 'bg-amber-500/15 text-amber-500'
                       }`}>
@@ -4106,7 +4106,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                   </div>
 
                   {line.matchStatus === 'matched' && matchedMutation && (
-                    <div className={`mt-2 pt-2 border-t border-dashed text-[10.5px] ${styles.textSub} flex items-center justify-between gap-2`}>
+                    <div className={`mt-2 pt-2 border-t border-dashed text-[0.6562rem] ${styles.textSub} flex items-center justify-between gap-2`}>
                       <span>Dicocokkan ke: {matchedMutation.description} ({formatDateDDMMYYYY((matchedMutation.createdAt || '').slice(0, 10))}) — oleh {line.matchedBy || '-'}</span>
                       <button onClick={() => handleUnmatch(line)} disabled={savingLineId === line.id} className="text-rose-500 hover:text-rose-400 disabled:opacity-50 flex-shrink-0">Batalkan</button>
                     </div>
@@ -4116,28 +4116,28 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                     <div className="mt-2 pt-2 border-t border-dashed flex flex-col gap-1.5">
                       {suggested ? (
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-1.5">
-                          <p className={`text-[10.5px] ${styles.textSub}`}>
+                          <p className={`text-[0.6562rem] ${styles.textSub}`}>
                             Saran kecocokan: <span className={styles.textTitle}>{suggested.description}</span> ({formatDateDDMMYYYY((suggested.createdAt || '').slice(0, 10))}, {formatRp(suggested.amount)})
                           </p>
                           <div className="flex gap-1.5 flex-shrink-0">
                             <button
                               onClick={() => handleConfirmMatch(line, suggested.id)}
                               disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-medium rounded-md disabled:opacity-50"
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[0.6562rem] font-medium rounded-md disabled:opacity-50"
                             >
                               Konfirmasi Cocok
                             </button>
                             <button
                               onClick={() => handleIgnore(line)}
                               disabled={savingLineId === line.id}
-                              className={`px-2.5 py-1 text-[10.5px] font-medium rounded-md border ${styles.textSub}`}
+                              className={`px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border ${styles.textSub}`}
                             >
                               Abaikan
                             </button>
                             <button
                               onClick={() => handleDeleteLine(line)}
                               disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 text-[10.5px] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
+                              className="px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
                               title="Hapus permanen — dipakai buat beresin salah import (misal tanggal ketuker)"
                             >
                               Hapus
@@ -4146,21 +4146,21 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                         </div>
                       ) : (
                         <div className="flex items-center justify-between gap-2">
-                          <p className={`text-[10.5px] ${styles.textSub} flex items-center gap-1`}>
+                          <p className={`text-[0.6562rem] ${styles.textSub} flex items-center gap-1`}>
                             <AlertTriangle className="w-3 h-3 text-amber-500 flex-shrink-0" /> Nggak ada saran kecocokan otomatis — cek manual di tab Kas & Bank, atau tandai diabaikan kalau memang nggak ada padanannya.
                           </p>
                           <div className="flex gap-1.5 flex-shrink-0">
                             <button
                               onClick={() => handleIgnore(line)}
                               disabled={savingLineId === line.id}
-                              className={`px-2.5 py-1 text-[10.5px] font-medium rounded-md border ${styles.textSub}`}
+                              className={`px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border ${styles.textSub}`}
                             >
                               Abaikan
                             </button>
                             <button
                               onClick={() => handleDeleteLine(line)}
                               disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 text-[10.5px] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
+                              className="px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
                               title="Hapus permanen — dipakai buat beresin salah import (misal tanggal ketuker)"
                             >
                               Hapus
@@ -4184,17 +4184,17 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
               <h3 className={`text-sm font-bold ${styles.textTitle}`}>Import File Mutasi Bank</h3>
               <button onClick={() => { setShowImportModal(false); setImportFile(null); setImportAccountId(''); }} className={styles.textSub}><X className="w-4 h-4" /></button>
             </div>
-            <p className={`text-[10.5px] ${styles.textSub} mb-3`}>Upload file Excel/CSV hasil export mutasi rekening koran — dibaca langsung di browser, nggak diupload ke server manapun selain Firestore WHISys sendiri. Import file yang sama berkali-kali aman (nggak bikin data dobel).</p>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-3`}>Upload file Excel/CSV hasil export mutasi rekening koran — dibaca langsung di browser, nggak diupload ke server manapun selain Firestore WHISys sendiri. Import file yang sama berkali-kali aman (nggak bikin data dobel).</p>
             <div className="space-y-3">
               <div>
-                <label className={`block text-[10.5px] font-medium mb-1 ${styles.textSub}`}>Akun Kas/Bank Tujuan</label>
+                <label className={`block text-[0.6562rem] font-medium mb-1 ${styles.textSub}`}>Akun Kas/Bank Tujuan</label>
                 <select value={importAccountId} onChange={e => setImportAccountId(e.target.value)} className={`w-full px-2 py-2 rounded-lg border text-xs ${styles.inputBg}`}>
                   <option value="">Pilih akun...</option>
                   {financialAccounts.map(fa => <option key={fa.id} value={fa.id}>{describeFinancialAccount(fa)}</option>)}
                 </select>
               </div>
               <div>
-                <label className={`block text-[10.5px] font-medium mb-1 ${styles.textSub}`}>File Excel/CSV</label>
+                <label className={`block text-[0.6562rem] font-medium mb-1 ${styles.textSub}`}>File Excel/CSV</label>
                 <input
                   type="file" accept=".xlsx,.xls,.csv"
                   onChange={e => setImportFile(e.target.files?.[0] || null)}
@@ -4220,7 +4220,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
               <h3 className={`text-sm font-bold ${styles.textTitle}`}>Cocokkan Gabungan ke 1 Mutasi Sistem</h3>
               <button onClick={() => { setShowGroupMatchModal(false); setGroupMatchSearch(''); }} className={styles.textSub}><X className="w-4 h-4" /></button>
             </div>
-            <p className={`text-[10.5px] ${styles.textSub} mb-3`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-3`}>
               {selectedLines.length} baris mutasi bank dicentang (total {formatRp(Math.abs(selectedTotal))}, {selectedTotal >= 0 ? 'masuk' : 'keluar'}). Pilih 1 mutasi sistem di bawah buat dijadikan padanannya — dipakai buat kasus 1 pembayaran sistem yang aslinya masuk lewat beberapa kali transfer bank terpisah (misal DP dicicil).
             </p>
             <input
@@ -4230,7 +4230,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
             />
             <div className="overflow-y-auto flex-1 space-y-1.5 pr-1">
               {groupMatchCandidates.length === 0 ? (
-                <p className={`text-[10.5px] ${styles.textSub} text-center py-4`}>Nggak ada kandidat mutasi sistem yang cocok arah/akunnya. Coba ubah kata kunci pencarian, atau cek lagi baris yang dicentang.</p>
+                <p className={`text-[0.6562rem] ${styles.textSub} text-center py-4`}>Nggak ada kandidat mutasi sistem yang cocok arah/akunnya. Coba ubah kata kunci pencarian, atau cek lagi baris yang dicentang.</p>
               ) : groupMatchCandidates.map(m => {
                 const diff = Math.abs((Number(m.amount) || 0) - Math.abs(selectedTotal));
                 return (
@@ -4242,12 +4242,12 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                   >
                     <div>
                       <p className={`text-xs font-medium ${styles.textTitle}`}>{m.description || '-'}</p>
-                      <p className={`text-[10.5px] ${styles.textSub}`}>{formatDateDDMMYYYY((m.createdAt || '').slice(0, 10))} · {formatRp(m.amount)}</p>
+                      <p className={`text-[0.6562rem] ${styles.textSub}`}>{formatDateDDMMYYYY((m.createdAt || '').slice(0, 10))} · {formatRp(m.amount)}</p>
                     </div>
                     {diff === 0 ? (
-                      <span className="text-[9.5px] px-1.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-500 flex-shrink-0">PAS</span>
+                      <span className="text-[0.6875rem] px-1.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-500 flex-shrink-0">PAS</span>
                     ) : (
-                      <span className="text-[9.5px] px-1.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-500 flex-shrink-0">Beda {formatRp(diff)}</span>
+                      <span className="text-[0.6875rem] px-1.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-500 flex-shrink-0">Beda {formatRp(diff)}</span>
                     )}
                   </button>
                 );
@@ -4703,7 +4703,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
               <div key={acc.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
                 <div className={`font-semibold ${styles.textTitle}`}>{acc.name}</div>
                 <div>
-                  <span className="text-[10px] opacity-60 uppercase">Jenis</span>
+                  <span className="text-[0.6875rem] opacity-60 uppercase">Jenis</span>
                   <div>
                     <span className={`${acc.type === 'Bank' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' : 'bg-slate-500/10 text-slate-400 border-slate-500/20'} border px-2.5 py-1 rounded-full font-medium inline-block`}>
                       {acc.type}
@@ -4711,11 +4711,11 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] opacity-60 uppercase">No. Rekening</span>
+                  <span className="text-[0.6875rem] opacity-60 uppercase">No. Rekening</span>
                   <div className={styles.textSub}>{acc.type === 'Bank' ? (acc.accountNumber || '-') : '-'}</div>
                 </div>
                 <div>
-                  <span className="text-[10px] opacity-60 uppercase">Saldo Berjalan</span>
+                  <span className="text-[0.6875rem] opacity-60 uppercase">Saldo Berjalan</span>
                   <div className={`font-bold ${styles.textTitle}`}>Rp {Number(acc.balance || 0).toLocaleString('id-ID')}</div>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -4824,11 +4824,11 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                     value={accountForm.openingBalance}
                     onChange={e => setAccountForm({ ...accountForm, openingBalance: e.target.value })}
                   />
-                  <p className="text-[10px] mt-1 opacity-70">Saldo yang udah ada di akun ini SEBELUM mulai dicatat di sistem (boleh dikosongin/0 kalau mulai dari nol).</p>
+                  <p className="text-[0.6875rem] mt-1 opacity-70">Saldo yang udah ada di akun ini SEBELUM mulai dicatat di sistem (boleh dikosongin/0 kalau mulai dari nol).</p>
                 </div>
               )}
               {editingAccountId && (
-                <p className="text-[10px] opacity-70">Saldo berjalan akun ini cuma berubah otomatis lewat transaksi (setoran/bayar vendor/dll), nggak bisa diubah manual dari sini.</p>
+                <p className="text-[0.6875rem] opacity-70">Saldo berjalan akun ini cuma berubah otomatis lewat transaksi (setoran/bayar vendor/dll), nggak bisa diubah manual dari sini.</p>
               )}
 
               <div className={`pt-4 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
@@ -4905,7 +4905,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                   />
                 </div>
               </div>
-              <p className="text-[10px] opacity-70 -mt-2">Biaya admin opsional. Kalau diisi, otomatis dicatat sebagai Biaya Administrasi Bank dan memotong rekening asal.</p>
+              <p className="text-[0.6875rem] opacity-70 -mt-2">Biaya admin opsional. Kalau diisi, otomatis dicatat sebagai Biaya Administrasi Bank dan memotong rekening asal.</p>
               <div>
                 <label className="block mb-1 font-medium text-xs">Tanggal</label>
                 <DateFieldID
@@ -4964,7 +4964,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
 
             <div className="p-6 pb-3 flex flex-wrap items-end gap-3">
               <div>
-                <label className={`block text-[10px] font-medium mb-1 ${styles.textSub}`}>Dari Tanggal</label>
+                <label className={`block text-[0.6875rem] font-medium mb-1 ${styles.textSub}`}>Dari Tanggal</label>
                 <DateFieldID
                   value={mutationDateFrom}
                   onChange={(val) => setMutationDateFrom(val)}
@@ -4972,7 +4972,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                 />
               </div>
               <div>
-                <label className={`block text-[10px] font-medium mb-1 ${styles.textSub}`}>Sampai Tanggal</label>
+                <label className={`block text-[0.6875rem] font-medium mb-1 ${styles.textSub}`}>Sampai Tanggal</label>
                 <DateFieldID
                   value={mutationDateTo}
                   onChange={(val) => setMutationDateTo(val)}
@@ -5026,7 +5026,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                                   type="button"
                                   onClick={() => handleCancelTransfer(r.sourceDocId)}
                                   disabled={cancelingTransferId === r.sourceDocId}
-                                  className="block mt-1 text-[10px] font-semibold text-rose-500 hover:underline disabled:opacity-50"
+                                  className="block mt-1 text-[0.6875rem] font-semibold text-rose-500 hover:underline disabled:opacity-50"
                                 >
                                   {cancelingTransferId === r.sourceDocId ? 'Membatalkan...' : 'Batalkan pindah dana'}
                                 </button>
@@ -5037,7 +5037,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                             <td className="p-3 text-right font-medium text-rose-500">{r.type === 'out' ? `Rp ${Number(r.amount).toLocaleString('id-ID')}` : '-'}</td>
                             <td className={`p-3 text-right font-bold ${styles.textTitle}`}>Rp {Number(r.balanceAfter).toLocaleString('id-ID')}</td>
                             <td className="p-3 text-center">
-                              <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                              <span className={`inline-block px-2 py-0.5 rounded-full text-[0.6875rem] font-bold whitespace-nowrap ${
                                 r.reconciled ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
                               }`}>
                                 {r.reconciled ? 'Sudah Rekon' : 'Belum Rekon'}
@@ -5059,40 +5059,40 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                       <div key={r.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
                         <div className="flex items-center justify-between gap-2">
                           <span className={`font-semibold ${styles.textTitle}`}>{formatDateDDMMYYYY(r.createdAt)}</span>
-                          <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-[0.6875rem] font-bold whitespace-nowrap ${
                             r.reconciled ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
                           }`}>
                             {r.reconciled ? 'Sudah Rekon' : 'Belum Rekon'}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Keterangan</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Keterangan</span>
                           <div className={styles.textTitle}>{r.description || '-'}</div>
                           {r.source === 'fund_transfer' && canTransfer && (
                             <button
                               type="button"
                               onClick={() => handleCancelTransfer(r.sourceDocId)}
                               disabled={cancelingTransferId === r.sourceDocId}
-                              className="mt-1 text-[10px] font-semibold text-rose-500 hover:underline disabled:opacity-50"
+                              className="mt-1 text-[0.6875rem] font-semibold text-rose-500 hover:underline disabled:opacity-50"
                             >
                               {cancelingTransferId === r.sourceDocId ? 'Membatalkan...' : 'Batalkan pindah dana'}
                             </button>
                           )}
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Referensi</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Referensi</span>
                           <div className={styles.textSub}>{r.reference || '-'}</div>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Masuk</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Masuk</span>
                           <div className="font-medium text-emerald-500">{r.type === 'in' ? `Rp ${Number(r.amount).toLocaleString('id-ID')}` : '-'}</div>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Keluar</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Keluar</span>
                           <div className="font-medium text-rose-500">{r.type === 'out' ? `Rp ${Number(r.amount).toLocaleString('id-ID')}` : '-'}</div>
                         </div>
                         <div>
-                          <span className="text-[10px] opacity-60 uppercase">Saldo</span>
+                          <span className="text-[0.6875rem] opacity-60 uppercase">Saldo</span>
                           <div className={`font-bold ${styles.textTitle}`}>Rp {Number(r.balanceAfter).toLocaleString('id-ID')}</div>
                         </div>
                       </div>
