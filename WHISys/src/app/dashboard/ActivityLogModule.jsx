@@ -231,16 +231,16 @@ export default function ActivityLogModule({ theme = 'dark' }) {
               return (
                 <div key={log.id} className={`p-4 rounded-xl border ${styles.innerBg} space-y-2`}>
                   <div className="flex items-center justify-between">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${meta.className}`}>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold border ${meta.className}`}>
                       <Icon className="w-3.5 h-3.5" /> {meta.label}
                     </span>
-                    <span className={`text-[11px] ${styles.textSub}`}>{formatTimestamp(log.createdAt)}</span>
+                    <span className={`text-[0.6875rem] ${styles.textSub}`}>{formatTimestamp(log.createdAt)}</span>
                   </div>
                   <div>
                     <div className={`text-xs font-semibold ${styles.textTitle}`}>{log.userName || 'Tidak diketahui'}</div>
-                    <div className={`text-[11px] ${styles.textSub}`}>{log.userRole || '-'}</div>
+                    <div className={`text-[0.6875rem] ${styles.textSub}`}>{log.userRole || '-'}</div>
                   </div>
-                  <div className="text-[11px] space-y-1 pt-1 border-t border-dashed border-slate-700/40">
+                  <div className="text-[0.6875rem] space-y-1 pt-1 border-t border-dashed border-slate-700/40">
                     <div className="flex justify-between gap-2">
                       <span className={styles.textSub}>Modul</span>
                       <span className={`${styles.textTitle} font-medium text-right`}>{log.module || '-'}</span>
@@ -263,7 +263,7 @@ export default function ActivityLogModule({ theme = 'dark' }) {
         </div>
       )}
 
-      <p className={`text-[11px] ${styles.textSub} text-center`}>
+      <p className={`text-[0.6875rem] ${styles.textSub} text-center`}>
         Menampilkan {filteredLogs.length} dari {logs.length} log terbaru (maks. {FETCH_LIMIT} data).
       </p>
     </div>
