@@ -43,7 +43,11 @@ function StarDisplay({ value, size = 'w-3.5 h-3.5' }) {
   );
 }
 
-export default function FeedbackModule({ theme = 'dark' }) {
+export default function FeedbackModule({ theme = 'dark', userRole = '' }) {
+  // Audit 2 Des 2026: hapus feedback cuma Super Admin & Operational
+  // (sinkron dengan firestore.rules match /feedback — allow delete).
+  const roleLc = String(userRole || '').toLowerCase();
+  const canDeleteFeedback = roleLc.includes('super') || roleLc === 'admin' || roleLc === 'operational';
   const isDark = theme === 'dark';
 
   const styles = {
@@ -255,7 +259,7 @@ export default function FeedbackModule({ theme = 'dark' }) {
         <div className={`${styles.cardBg} border rounded-xl p-5 space-y-5`}>
           <div>
             <h4 className={`text-sm font-bold ${styles.textTitle}`}>Survey Pelayanan & Kepuasan</h4>
-            <p className={`text-[11px] ${styles.textSub}`}>Dari {surveyed.length} jamaah yang mengisi survei (skala 1 sampai 5). Yang paling rendah di paling atas.</p>
+            <p className={`text-[0.6875rem] ${styles.textSub}`}>Dari {surveyed.length} jamaah yang mengisi survei (skala 1 sampai 5). Yang paling rendah di paling atas.</p>
           </div>
           <div className="space-y-2">
             {aspectSummary.slice().sort((a, b) => a.avg - b.avg).map(a => (
@@ -334,7 +338,7 @@ export default function FeedbackModule({ theme = 'dark' }) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className={`font-semibold text-sm ${styles.textTitle}`}>{f.jamaahName}</span>
-                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold ${
+                    <span className={`px-1.5 py-0.5 rounded text-[0.6875rem] font-semibold ${
                       f.source === 'self'
                         ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                         : 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
@@ -342,13 +346,13 @@ export default function FeedbackModule({ theme = 'dark' }) {
                       {f.source === 'self' ? '✓ Jamaah Langsung' : `Input Staff${f.submittedByStaff ? ' • ' + f.submittedByStaff : ''}`}
                     </span>
                   </div>
-                  <p className={`text-[11px] ${styles.textSub} mb-2`}>{f.packageName || '-'} {f.bookingCode ? `• ${f.bookingCode}` : ''} • {formatDateDDMMYYYY(f.createdAt)}</p>
+                  <p className={`text-[0.6875rem] ${styles.textSub} mb-2`}>{f.packageName || '-'} {f.bookingCode ? `• ${f.bookingCode}` : ''} • {formatDateDDMMYYYY(f.createdAt)}</p>
                   <StarDisplay value={f.rating} />
                   {f.comment && <p className={`text-xs ${styles.textSub} mt-2 leading-relaxed`}>{f.comment}</p>}
                   {f.survey && (
                     <details className="mt-3">
-                      <summary className="text-[11px] text-emerald-500 cursor-pointer select-none">Lihat detail survey</summary>
-                      <div className={`mt-2 p-3 rounded-lg ${styles.innerBg} border text-[11px] space-y-1.5`}>
+                      <summary className="text-[0.6875rem] text-emerald-500 cursor-pointer select-none">Lihat detail survey</summary>
+                      <div className={`mt-2 p-3 rounded-lg ${styles.innerBg} border text-[0.6875rem] space-y-1.5`}>
                         {f.survey.csName && <div><span className={styles.textSub}>Customer Service:</span> <span className={styles.textTitle}>{f.survey.csName}</span></div>}
                         {f.survey.tlName && <div><span className={styles.textSub}>Tour Leader:</span> <span className={styles.textTitle}>{f.survey.tlName}</span></div>}
                         {f.survey.tgName && <div><span className={styles.textSub}>Tour Guide:</span> <span className={styles.textTitle}>{f.survey.tgName}</span></div>}
@@ -368,13 +372,15 @@ export default function FeedbackModule({ theme = 'dark' }) {
                     </details>
                   )}
                 </div>
-                <button
-                  onClick={() => handleDelete(f.id)}
-                  className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors shrink-0"
-                  title="Hapus Feedback"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {canDeleteFeedback && (
+                  <button
+                    onClick={() => handleDelete(f.id)}
+                    className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors shrink-0"
+                    title="Hapus Feedback"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           ))
