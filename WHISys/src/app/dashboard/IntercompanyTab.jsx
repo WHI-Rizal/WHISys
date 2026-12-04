@@ -389,13 +389,13 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
   const preview = computeAmounts(txnForm);
   const borderCls = isDark ? 'border-slate-800' : 'border-slate-200';
   const statusBadge = (s) => {
-    if (s === 'paid') return <span className="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Lunas</span>;
-    if (s === 'partial') return <span className="bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Sebagian</span>;
-    return <span className="bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Belum dibayar</span>;
+    if (s === 'paid') return <span className="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Lunas</span>;
+    if (s === 'partial') return <span className="bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Sebagian</span>;
+    return <span className="bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Belum dibayar</span>;
   };
   const dirBadge = (d) => d === 'receivable'
-    ? <span className="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Piutang</span>
-    : <span className="bg-rose-500/10 text-rose-500 border border-rose-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Hutang</span>;
+    ? <span className="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Piutang</span>
+    : <span className="bg-rose-500/10 text-rose-500 border border-rose-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Hutang</span>;
 
   return (
     <div className="space-y-3">
@@ -413,19 +413,19 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Piutang ke {COUNTERPARTY} (belum dibayar)</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Piutang ke {COUNTERPARTY} (belum dibayar)</p>
           <p className="text-lg font-bold text-emerald-500">{fmt(summary.receivable)}</p>
-          <p className={`text-[10px] ${styles.textSub} mt-0.5`}>WHINTER nalangin, {COUNTERPARTY} masih berhutang.</p>
+          <p className={`text-[0.6875rem] ${styles.textSub} mt-0.5`}>WHINTER nalangin, {COUNTERPARTY} masih berhutang.</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Hutang ke {COUNTERPARTY} (belum dibayar)</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Hutang ke {COUNTERPARTY} (belum dibayar)</p>
           <p className="text-lg font-bold text-rose-500">{fmt(summary.payable)}</p>
-          <p className={`text-[10px] ${styles.textSub} mt-0.5`}>{COUNTERPARTY} nalangin, WHINTER masih berhutang.</p>
+          <p className={`text-[0.6875rem] ${styles.textSub} mt-0.5`}>{COUNTERPARTY} nalangin, WHINTER masih berhutang.</p>
         </div>
         <div className={`${styles.cardBg} border rounded-xl p-4`}>
-          <p className={`text-[10.5px] ${styles.textSub}`}>Posisi bersih</p>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>Posisi bersih</p>
           <p className={`text-lg font-bold ${summary.net >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>{fmt(Math.abs(summary.net))}</p>
-          <p className={`text-[10px] ${styles.textSub} mt-0.5`}>
+          <p className={`text-[0.6875rem] ${styles.textSub} mt-0.5`}>
             {summary.net === 0 ? 'Impas.' : summary.net > 0 ? `${COUNTERPARTY} berhutang ke WHINTER.` : `WHINTER berhutang ke ${COUNTERPARTY}.`}
           </p>
         </div>
@@ -477,7 +477,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                       <td className={`p-3 whitespace-nowrap ${styles.textSub}`}>{fmtDate(r.transactionDate)}</td>
                       <td className={`p-3 ${styles.textTitle}`}>
                         <div className="font-medium">{r.description}</div>
-                        <div className={`text-[10px] ${styles.textSub}`}>{r.kind === 'talangan' ? 'Talangan biaya' : 'Biaya bersama dibagi'}, dibayar {r.paidBy === 'whinter' ? 'WHINTER' : COUNTERPARTY}</div>
+                        <div className={`text-[0.6875rem] ${styles.textSub}`}>{r.kind === 'talangan' ? 'Talangan biaya' : 'Biaya bersama dibagi'}, dibayar {r.paidBy === 'whinter' ? 'WHINTER' : COUNTERPARTY}</div>
                       </td>
                       <td className="p-3">{dirBadge(r.direction)}</td>
                       <td className="p-3 text-right font-medium">{fmt(r.claim)}</td>
@@ -487,12 +487,12 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                       <td className="p-3">
                         <div className="flex items-center justify-center gap-1.5">
                           {r.remaining > 0 && (
-                            <button onClick={() => openSettle(r)} className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-medium whitespace-nowrap">
+                            <button onClick={() => openSettle(r)} className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium whitespace-nowrap">
                               {r.direction === 'receivable' ? 'Terima pelunasan' : 'Bayar'}
                             </button>
                           )}
                           {rowSettlements.length === 0 && (
-                            <button onClick={() => handleCancelTxn(r)} disabled={busyId === r.id} className={`px-2.5 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg text-[11px] font-medium whitespace-nowrap disabled:opacity-60`}>
+                            <button onClick={() => handleCancelTxn(r)} disabled={busyId === r.id} className={`px-2.5 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg text-[0.6875rem] font-medium whitespace-nowrap disabled:opacity-60`}>
                               {busyId === r.id ? '...' : 'Batalkan'}
                             </button>
                           )}
@@ -503,7 +503,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                       <tr className={isDark ? 'bg-slate-950/50' : 'bg-slate-50/70'}>
                         <td />
                         <td colSpan="8" className="p-3">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[0.6875rem]">
                             <div className="space-y-1">
                               <div className="flex justify-between gap-4"><span className={styles.textSub}>Uang yang dikeluarkan</span><span className="font-medium">{fmt(r.totalAmount)}</span></div>
                               <div className="flex justify-between gap-4"><span className={styles.textSub}>Beban WHINTER{r.category ? ` (${r.category})` : ''}</span><span className="font-medium">{fmt(r.ownShare)}</span></div>
@@ -566,7 +566,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                   </select>
                 </div>
               </div>
-              <p className={`text-[10px] ${styles.textSub} -mt-2`}>
+              <p className={`text-[0.6875rem] ${styles.textSub} -mt-2`}>
                 {txnForm.kind === 'talangan'
                   ? (txnForm.paidBy === 'whindo'
                     ? `${COUNTERPARTY} membayar biaya yang jadi beban WHINTER. Seluruhnya dicatat jadi Biaya Operasional WHINTER dan Hutang ke ${COUNTERPARTY}.`
@@ -599,7 +599,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                         key={p} type="button"
                         disabled={preview.total <= 0}
                         onClick={() => setTxnForm({ ...txnForm, ownShare: String(Math.round(preview.total * p / 100)) })}
-                        className={`px-2 py-1 rounded-md text-[10px] border ${borderCls} ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} disabled:opacity-50`}
+                        className={`px-2 py-1 rounded-md text-[0.6875rem] border ${borderCls} ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} disabled:opacity-50`}
                       >
                         {p}%
                       </button>
