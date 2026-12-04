@@ -3519,7 +3519,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
           <div className={`${styles.cardBg} border p-5 rounded-xl`}>
             <p className={`text-xs ${styles.textSub} mb-1`}>Kas Keluar/Masuk Lainnya</p>
             <h3 className="text-2xl font-bold text-orange-500">Rp {totalKeluarLainnya.toLocaleString('id-ID')}</h3>
-            <p className={`text-[10px] ${styles.textSub} mt-1`}>Komisi Mitra/Agen, topup/tarik saldo deposit jamaah, dll — dicatat di modul lain tapi tetap gerakin Kas/Bank.</p>
+            <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>Komisi Mitra/Agen, topup/tarik saldo deposit jamaah, dll — dicatat di modul lain tapi tetap gerakin Kas/Bank.</p>
           </div>
         )}
         <div className={`${styles.cardBg} border p-5 rounded-xl`}>
@@ -3527,7 +3527,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
           <h3 className={`text-2xl font-bold ${netCashflow >= 0 ? 'text-blue-500' : 'text-amber-500'}`}>
             Rp {netCashflow.toLocaleString('id-ID')}
           </h3>
-          <p className={`text-[10px] ${styles.textSub} mt-1`}>Sama dengan Kas Bersih di Laporan Keuangan &gt; Arus Kas.</p>
+          <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>Sama dengan Kas Bersih di Laporan Keuangan &gt; Arus Kas.</p>
         </div>
       </div>
 
@@ -3634,7 +3634,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       <td className={`p-4 font-semibold ${styles.textTitle}`}>
                         {row.paxCount > 1 ? `${row.paxCount} Peserta` : (row.jamaahName || '-')}
                         {row.ordererName && (
-                          <span className={`block text-[10.5px] font-normal ${styles.textSub}`}>
+                          <span className={`block text-[0.6562rem] font-normal ${styles.textSub}`}>
                             {row.ordererName}
                           </span>
                         )}
@@ -3645,14 +3645,14 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                               onSelectBooking(row.bookingId);
                             }
                           }}
-                          className="block text-[10px] text-emerald-500 font-mono hover:underline text-left cursor-pointer"
+                          className="block text-[0.6875rem] text-emerald-500 font-mono hover:underline text-left cursor-pointer"
                         >
                           {row.groupCode} ↗
                         </button>
                       </td>
                       <td className={`p-4 ${styles.textTitle}`}>{row.packageName}</td>
                       <td className="p-4">
-                        <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] mr-1`}>{row.paymentMethod}{row.accountName ? ` - ${row.accountName}` : ''}</span>
+                        <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-1`}>{row.paymentMethod}{row.accountName ? ` - ${row.accountName}` : ''}</span>
                         <span className={styles.textSub}>{row.notes}</span>
                       </td>
                       <td className={`p-4 ${styles.textSub}`}>{formatDateDDMMYYYY(row.createdAt)}</td>
@@ -3685,7 +3685,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       {row.paxCount > 1 ? `${row.paxCount} Peserta` : (row.jamaahName || '-')}
                     </div>
                     {row.ordererName && (
-                      <span className={`block text-[10.5px] font-normal ${styles.textSub}`}>{row.ordererName}</span>
+                      <span className={`block text-[0.6562rem] font-normal ${styles.textSub}`}>{row.ordererName}</span>
                     )}
                     <button
                       type="button"
@@ -3694,28 +3694,28 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                           onSelectBooking(row.bookingId);
                         }
                       }}
-                      className="block text-[10px] text-emerald-500 font-mono hover:underline text-left cursor-pointer"
+                      className="block text-[0.6875rem] text-emerald-500 font-mono hover:underline text-left cursor-pointer"
                     >
                       {row.groupCode} ↗
                     </button>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Paket Travel</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Paket Travel</span>
                     <div className={styles.textTitle}>{row.packageName}</div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Metode & Catatan</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Metode & Catatan</span>
                     <div>
-                      <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] mr-1`}>{row.paymentMethod}{row.accountName ? ` - ${row.accountName}` : ''}</span>
+                      <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-1`}>{row.paymentMethod}{row.accountName ? ` - ${row.accountName}` : ''}</span>
                       <span className={styles.textSub}>{row.notes}</span>
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Tanggal Setor</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Tanggal Setor</span>
                     <div className={styles.textSub}>{formatDateDDMMYYYY(row.createdAt)}</div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Nominal Masuk</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Nominal Masuk</span>
                     <div className="font-bold text-emerald-500">+ Rp {Number(row.amount).toLocaleString('id-ID')}</div>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -3780,7 +3780,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               />
             </div>
             {vpFilterActive && (
-              <div className="flex justify-end text-[11px]">
+              <div className="flex justify-end text-[0.6875rem]">
                 <button type="button" onClick={() => setVpFilter(emptyVpFilter)} className="font-semibold text-blue-500 hover:underline">
                   Reset filter
                 </button>
@@ -3818,22 +3818,22 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       <td className={`p-4 ${styles.textTitle}`}>
                         {vp.packageName || (vp.packageId ? '' : <span className="text-amber-500 font-medium">Belum ada keberangkatan</span>)}
                         {vp.packageId === 'GLOBAL' && (
-                          <span className="block text-[10px] text-amber-500 font-medium mt-0.5">
+                          <span className="block text-[0.6875rem] text-amber-500 font-medium mt-0.5">
                             ⚠ Data lama tanpa paket — review manual
                           </span>
                         )}
                       </td>
                       <td className={`p-4 ${styles.textSub}`}>
                         {vp.notes}
-                        <span className="block text-[10px] text-slate-400">{formatDateDDMMYYYY(vp.createdAt)}</span>
+                        <span className="block text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(vp.createdAt)}</span>
                         {vp.payMethod === 'Saldo Deposit Vendor' && (
-                          <span className="inline-block mt-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Pakai Saldo Deposit</span>
+                          <span className="inline-block mt-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Pakai Saldo Deposit</span>
                         )}
                         {vp.convertedToDeposit && (
-                          <span className="inline-block mt-1 ml-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">✓ Dikonversi ke Deposit</span>
+                          <span className="inline-block mt-1 ml-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">✓ Dikonversi ke Deposit</span>
                         )}
                         {vp.invoiceCorrected && (
-                          <span className="inline-block mt-1 ml-1 bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">
+                          <span className="inline-block mt-1 ml-1 bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">
                             ✓ Invoice Dikoreksi jadi Rp {Number(vp.correctedAmount || 0).toLocaleString('id-ID')}
                           </span>
                         )}
@@ -3841,7 +3841,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       <td className="p-4 text-right font-bold text-rose-500">
                         - Rp {Number(vp.amount).toLocaleString('id-ID')}
                         {vp.invoiceCorrected && (
-                          <span className="block text-[10px] font-normal text-amber-500">terkoreksi jadi Rp {Number(vp.correctedAmount || 0).toLocaleString('id-ID')}</span>
+                          <span className="block text-[0.6875rem] font-normal text-amber-500">terkoreksi jadi Rp {Number(vp.correctedAmount || 0).toLocaleString('id-ID')}</span>
                         )}
                       </td>
                       <td className="p-4 text-center">
@@ -3849,7 +3849,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                           {!vp.packageId && (
                             <button
                               onClick={() => handleOpenAssignPackage(vp)}
-                              className={`px-2 py-1 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-orange-500 rounded-lg transition-colors text-[10px] font-semibold`}
+                              className={`px-2 py-1 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-orange-500 rounded-lg transition-colors text-[0.6875rem] font-semibold`}
                               title="Tetapkan paket keberangkatan untuk pembayaran ini"
                             >
                               Tetapkan Paket
@@ -3898,7 +3898,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 <div key={vp.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
                   <div className={`font-semibold ${styles.textTitle}`}>{vp.vendorName}</div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Kategori Layanan</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Kategori Layanan</span>
                     <div>
                       <span className="bg-rose-500/10 text-rose-500 border border-rose-500/20 px-2.5 py-1 rounded-full font-medium inline-block">
                         {vp.category}
@@ -3906,46 +3906,46 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Paket Terkait</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Paket Terkait</span>
                     <div className={styles.textTitle}>
                       {vp.packageName || (vp.packageId ? '' : <span className="text-amber-500 font-medium">Belum ada keberangkatan</span>)}
                       {vp.packageId === 'GLOBAL' && (
-                        <span className="block text-[10px] text-amber-500 font-medium mt-0.5">
+                        <span className="block text-[0.6875rem] text-amber-500 font-medium mt-0.5">
                           ⚠ Data lama tanpa paket — review manual
                         </span>
                       )}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Catatan & Tanggal</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Catatan & Tanggal</span>
                     <div className={styles.textSub}>
                       {vp.notes}
-                      <span className="block text-[10px] text-slate-400">{formatDateDDMMYYYY(vp.createdAt)}</span>
+                      <span className="block text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(vp.createdAt)}</span>
                       {vp.payMethod === 'Saldo Deposit Vendor' && (
-                        <span className="inline-block mt-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">Pakai Saldo Deposit</span>
+                        <span className="inline-block mt-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">Pakai Saldo Deposit</span>
                       )}
                       {vp.convertedToDeposit && (
-                        <span className="inline-block mt-1 ml-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">✓ Dikonversi ke Deposit</span>
+                        <span className="inline-block mt-1 ml-1 bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">✓ Dikonversi ke Deposit</span>
                       )}
                       {vp.invoiceCorrected && (
-                        <span className="inline-block mt-1 ml-1 bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px] font-medium">
+                        <span className="inline-block mt-1 ml-1 bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium">
                           ✓ Invoice Dikoreksi jadi Rp {Number(vp.correctedAmount || 0).toLocaleString('id-ID')}
                         </span>
                       )}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Nominal Dibayar</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Nominal Dibayar</span>
                     <div className="font-bold text-rose-500">- Rp {Number(vp.amount).toLocaleString('id-ID')}</div>
                     {vp.invoiceCorrected && (
-                      <div className="text-[10px] text-amber-500">terkoreksi jadi Rp {Number(vp.correctedAmount || 0).toLocaleString('id-ID')}</div>
+                      <div className="text-[0.6875rem] text-amber-500">terkoreksi jadi Rp {Number(vp.correctedAmount || 0).toLocaleString('id-ID')}</div>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     {!vp.packageId && (
                       <button
                         onClick={() => handleOpenAssignPackage(vp)}
-                        className={`px-2 py-1 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-orange-500 rounded-lg transition-colors text-[10px] font-semibold`}
+                        className={`px-2 py-1 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-orange-500 rounded-lg transition-colors text-[0.6875rem] font-semibold`}
                         title="Tetapkan paket keberangkatan untuk pembayaran ini"
                       >
                         Tetapkan Paket
@@ -4026,7 +4026,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                         <tr key={bill.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
                           <td className={`p-4 font-semibold ${styles.textTitle}`}>
                             {bill.vendorName}
-                            {bill.billNumber && <span className={`block text-[10px] font-normal ${styles.textSub}`}>No. {bill.billNumber}</span>}
+                            {bill.billNumber && <span className={`block text-[0.6875rem] font-normal ${styles.textSub}`}>No. {bill.billNumber}</span>}
                           </td>
                           <td className="p-4">
                             <span className="bg-orange-500/10 text-orange-500 border border-orange-500/20 px-2.5 py-1 rounded-full font-medium">{bill.category}</span>
@@ -4034,12 +4034,12 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                           <td className={`p-4 ${styles.textSub}`}>{bill.packageName || '-'}</td>
                           <td className={`p-4 ${styles.textSub}`}>
                             {formatDateDDMMYYYY(bill.billDate)}
-                            {bill.dueDate && <span className="block text-[10px]">Jatuh tempo: {formatDateDDMMYYYY(bill.dueDate)}</span>}
+                            {bill.dueDate && <span className="block text-[0.6875rem]">Jatuh tempo: {formatDateDDMMYYYY(bill.dueDate)}</span>}
                           </td>
                           <td className="p-4 text-right">
                             <div className={`font-bold ${styles.textTitle}`}>Rp {Number(bill.amount).toLocaleString('id-ID')}</div>
                             {sisa > 0 && bill.status !== 'unpaid' && (
-                              <div className="text-[10px] text-amber-500">Sisa Rp {sisa.toLocaleString('id-ID')}</div>
+                              <div className="text-[0.6875rem] text-amber-500">Sisa Rp {sisa.toLocaleString('id-ID')}</div>
                             )}
                           </td>
                           <td className="p-4 text-center">
@@ -4049,7 +4049,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                             {bill.status !== 'paid' && (
                               <button
                                 onClick={() => handleOpenPayBill(bill)}
-                                className="px-2.5 py-1.5 mr-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-semibold transition-colors"
+                                className="px-2.5 py-1.5 mr-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-semibold transition-colors"
                                 title="Catat pembayaran untuk tagihan ini"
                               >
                                 Bayar
@@ -4097,9 +4097,9 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       <div className="flex justify-between items-start">
                         <div className={`font-semibold ${styles.textTitle}`}>
                           {bill.vendorName}
-                          {bill.billNumber && <span className={`block text-[10px] font-normal ${styles.textSub}`}>No. {bill.billNumber}</span>}
+                          {bill.billNumber && <span className={`block text-[0.6875rem] font-normal ${styles.textSub}`}>No. {bill.billNumber}</span>}
                         </div>
-                        <span className={`px-2 py-0.5 rounded-full border font-medium text-[10px] ${statusStyle}`}>{statusLabel}</span>
+                        <span className={`px-2 py-0.5 rounded-full border font-medium text-[0.6875rem] ${statusStyle}`}>{statusLabel}</span>
                       </div>
                       <div><span className="bg-orange-500/10 text-orange-500 border border-orange-500/20 px-2.5 py-1 rounded-full font-medium">{bill.category}</span></div>
                       <div className={styles.textSub}>Paket: {bill.packageName || '-'}</div>
@@ -4112,7 +4112,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       {bill.status !== 'paid' && (
                         <button
                           onClick={() => handleOpenPayBill(bill)}
-                          className="px-2.5 py-1.5 mr-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-semibold transition-colors"
+                          className="px-2.5 py-1.5 mr-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-semibold transition-colors"
                           title="Catat pembayaran untuk tagihan ini"
                         >
                           Bayar
@@ -4167,14 +4167,14 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       </td>
                       <td className={`p-4 ${styles.textSub}`}>
                         {op.notes || '-'}
-                        <span className="block text-[10px] text-slate-400">{formatDateDDMMYYYY(op.expenseDate || op.createdAt)}</span>
+                        <span className="block text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(op.expenseDate || op.createdAt)}</span>
                       </td>
                       <td className="p-4 text-right font-bold text-amber-500">
                         - Rp {Number(op.amount).toLocaleString('id-ID')}
                       </td>
                       <td className="p-4 text-center">
                         {(op.source === 'income_payment_mdr' || op.source === 'intercompany') ? (
-                          <span className="inline-block text-[10px] px-2 py-1 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20">{op.source === 'intercompany' ? 'Otomatis (dari Antar PT)' : 'Otomatis (dari setoran EDC)'}</span>
+                          <span className="inline-block text-[0.6875rem] px-2 py-1 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20">{op.source === 'intercompany' ? 'Otomatis (dari Antar PT)' : 'Otomatis (dari setoran EDC)'}</span>
                         ) : (
                         <div className="flex items-center justify-center gap-1.5">
                           <button
@@ -4212,18 +4212,18 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Catatan & Tanggal</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Catatan & Tanggal</span>
                     <div className={styles.textSub}>
                       {op.notes || '-'}
-                      <span className="block text-[10px] text-slate-400">{formatDateDDMMYYYY(op.expenseDate || op.createdAt)}</span>
+                      <span className="block text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(op.expenseDate || op.createdAt)}</span>
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] opacity-60 uppercase">Nominal Keluar</span>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Nominal Keluar</span>
                     <div className="font-bold text-amber-500">- Rp {Number(op.amount).toLocaleString('id-ID')}</div>
                   </div>
                   {(op.source === 'income_payment_mdr' || op.source === 'intercompany') ? (
-                    <div className="pt-1"><span className="inline-block text-[10px] px-2 py-1 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20">{op.source === 'intercompany' ? 'Otomatis (dari Antar PT)' : 'Otomatis (dari setoran EDC)'}</span></div>
+                    <div className="pt-1"><span className="inline-block text-[0.6875rem] px-2 py-1 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20">{op.source === 'intercompany' ? 'Otomatis (dari Antar PT)' : 'Otomatis (dari setoran EDC)'}</span></div>
                   ) : (
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button
@@ -4287,7 +4287,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               </button>
             </div>
           ) : (
-            <span className={`text-[10px] ${styles.textSub}`}>Otomatis</span>
+            <span className={`text-[0.6875rem] ${styles.textSub}`}>Otomatis</span>
           )
         );
         return (
@@ -4316,12 +4316,12 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                         <tr key={entry.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
                           <td className={`p-4 font-semibold ${styles.textTitle}`}>{entry.customerName || '-'}</td>
                           <td className="p-4">
-                            <span className={`${badge.cls} border px-2 py-0.5 rounded-full text-[10px] font-medium`}>{badge.label}</span>
+                            <span className={`${badge.cls} border px-2 py-0.5 rounded-full text-[0.6875rem] font-medium`}>{badge.label}</span>
                           </td>
                           <td className={`p-4 ${styles.textSub}`}>
                             {entry.notes || '-'}
-                            {entry.accountName && <span className="block text-[10px] text-slate-400">{entry.accountName}</span>}
-                            <span className="block text-[10px] text-slate-400">{formatDateDDMMYYYY(entry.createdAt)}</span>
+                            {entry.accountName && <span className="block text-[0.6875rem] text-slate-400">{entry.accountName}</span>}
+                            <span className="block text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(entry.createdAt)}</span>
                           </td>
                           <td className={`p-4 text-right font-bold ${amt >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                             {amt >= 0 ? '+' : '-'} Rp {Math.abs(amt).toLocaleString('id-ID')}
@@ -4345,18 +4345,18 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     <div key={entry.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
                       <div className="flex items-center justify-between">
                         <span className={`font-semibold ${styles.textTitle}`}>{entry.customerName || '-'}</span>
-                        <span className={`${badge.cls} border px-2 py-0.5 rounded-full text-[10px] font-medium`}>{badge.label}</span>
+                        <span className={`${badge.cls} border px-2 py-0.5 rounded-full text-[0.6875rem] font-medium`}>{badge.label}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] opacity-60 uppercase">Catatan & Tanggal</span>
+                        <span className="text-[0.6875rem] opacity-60 uppercase">Catatan & Tanggal</span>
                         <div className={styles.textSub}>
                           {entry.notes || '-'}
-                          {entry.accountName && <span className="block text-[10px] text-slate-400">{entry.accountName}</span>}
-                          <span className="block text-[10px] text-slate-400">{formatDateDDMMYYYY(entry.createdAt)}</span>
+                          {entry.accountName && <span className="block text-[0.6875rem] text-slate-400">{entry.accountName}</span>}
+                          <span className="block text-[0.6875rem] text-slate-400">{formatDateDDMMYYYY(entry.createdAt)}</span>
                         </div>
                       </div>
                       <div>
-                        <span className="text-[10px] opacity-60 uppercase">Nominal</span>
+                        <span className="text-[0.6875rem] opacity-60 uppercase">Nominal</span>
                         <div className={`font-bold ${amt >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                           {amt >= 0 ? '+' : '-'} Rp {Math.abs(amt).toLocaleString('id-ID')}
                         </div>
@@ -4400,7 +4400,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             </div>
           </div>
 
-          <p className={`text-[10.5px] ${styles.textSub}`}>
+          <p className={`text-[0.6562rem] ${styles.textSub}`}>
             Saldo Deposit Vendor nampung DP yang belum ditentukan keberangkatannya (lewat tombol "Top Up Deposit Vendor") atau DP yang batal (trip cancel) tapi nggak hangus. Bisa dipakai lagi buat booking berikutnya ke vendor yang sama, lewat pilihan "Metode Bayar: Saldo Deposit Vendor" di form Bayar Vendor.
           </p>
 
@@ -4485,7 +4485,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   <div key={v.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
                     <div className={`font-semibold ${styles.textTitle}`}>{v.name}</div>
                     <div>
-                      <span className="text-[10px] opacity-60 uppercase">Kategori</span>
+                      <span className="text-[0.6875rem] opacity-60 uppercase">Kategori</span>
                       <div>
                         <span className="bg-rose-500/10 text-rose-500 border border-rose-500/20 px-2.5 py-1 rounded-full font-medium inline-block">
                           {v.category}
@@ -4493,7 +4493,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] opacity-60 uppercase">Saldo Deposit</span>
+                      <span className="text-[0.6875rem] opacity-60 uppercase">Saldo Deposit</span>
                       <div className={`font-bold ${Number(v.depositBalance || 0) > 0 ? 'text-emerald-500' : styles.textTitle}`}>
                         Rp {Number(v.depositBalance || 0).toLocaleString('id-ID')}
                       </div>
@@ -4692,7 +4692,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                                 <tr>
                                   <td colSpan="4" className="p-0">
                                     <div className={`${styles.innerBg} border-y m-3 rounded-lg overflow-hidden`}>
-                                      <table className="w-full text-left text-[11px]">
+                                      <table className="w-full text-left text-[0.6875rem]">
                                         <thead className={`${styles.tableHeaderBg} uppercase`}>
                                           <tr>
                                             <th className="p-3">Kategori Destinasi</th>
@@ -4742,17 +4742,17 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                             </button>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Total Closingan</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Total Closingan</span>
                             <div className="font-bold text-emerald-500">Rp {tc.totalClosing.toLocaleString('id-ID')}</div>
                           </div>
                           <div>
-                            <span className="text-[10px] opacity-60 uppercase">Total Pax</span>
+                            <span className="text-[0.6875rem] opacity-60 uppercase">Total Pax</span>
                             <div className={styles.textTitle}>{tc.totalPax}</div>
                           </div>
                           {isExpanded && (
                             <div className={`${styles.cardBg} border rounded-lg p-2 space-y-2 mt-2`}>
                               {tc.byDestination.map(dest => (
-                                <div key={dest.category} className="flex justify-between items-center text-[11px]">
+                                <div key={dest.category} className="flex justify-between items-center text-[0.6875rem]">
                                   <span className={styles.textTitle}>{dest.category}</span>
                                   <span className="text-right">
                                     <span className="block text-emerald-500">Rp {dest.closing.toLocaleString('id-ID')}</span>
@@ -4928,7 +4928,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                                 <button
                                   type="button"
                                   onClick={() => handleQuickWithdrawFromReport(c.id)}
-                                  className="text-amber-500 hover:underline text-[11px] font-medium"
+                                  className="text-amber-500 hover:underline text-[0.6875rem] font-medium"
                                 >
                                   Kembalikan
                                 </button>
@@ -4957,7 +4957,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                             <button
                               type="button"
                               onClick={() => handleQuickWithdrawFromReport(c.id)}
-                              className="text-amber-500 hover:underline text-[11px] font-medium"
+                              className="text-amber-500 hover:underline text-[0.6875rem] font-medium"
                             >
                               Kembalikan
                             </button>
@@ -4998,7 +4998,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   <button
                     type="button"
                     onClick={openCategoryModal}
-                    className="text-[10px] text-rose-500 hover:underline flex items-center gap-1"
+                    className="text-[0.6875rem] text-rose-500 hover:underline flex items-center gap-1"
                   >
                     <Settings className="w-3 h-3" /> Kelola Kategori
                   </button>
@@ -5014,7 +5014,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 </select>
               </div>
               {editingVendorMasterId && (
-                <p className="text-[10px] opacity-70">Saldo Deposit vendor ini cuma berubah otomatis lewat transaksi (konversi DP batal / pemakaian), nggak bisa diubah manual dari sini.</p>
+                <p className="text-[0.6875rem] opacity-70">Saldo Deposit vendor ini cuma berubah otomatis lewat transaksi (konversi DP batal / pemakaian), nggak bisa diubah manual dari sini.</p>
               )}
               <div className={`pt-4 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                 <button type="button" onClick={() => setShowVendorMasterModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
@@ -5038,7 +5038,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
               <Settings className="w-5 h-5 text-rose-500" /> Kelola Kategori Vendor
             </h3>
-            <p className={`text-[11px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6875rem] ${styles.textSub} mb-4`}>
               Ubah nama kategori yang udah ada, hapus yang nggak kepake, atau tambah kategori baru. Perubahan ini langsung kepakai di semua dropdown Kategori Vendor.
             </p>
 
@@ -5110,7 +5110,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
               <Settings className="w-5 h-5 text-amber-500" /> Kelola Kategori Biaya Operasional
             </h3>
-            <p className={`text-[11px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6875rem] ${styles.textSub} mb-4`}>
               Ubah nama kategori yang udah ada, hapus yang nggak kepake, atau tambah kategori baru. Perubahan ini langsung kepakai di dropdown Kategori Biaya, dan juga di breakdown per kategori pada Laba Rugi.
             </p>
 
@@ -5182,7 +5182,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-2 flex items-center gap-2`}>
               <History className="w-5 h-5 text-blue-500" /> Riwayat Mutasi Saldo Deposit
             </h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               Vendor: <strong className={styles.textTitle}>{ledgerVendor.name}</strong> · Saldo sekarang: Rp {Number(ledgerVendor.depositBalance || 0).toLocaleString('id-ID')}
             </p>
             {loadingVendorLedger ? (
@@ -5197,21 +5197,21 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   return (
                     <div key={entry.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs flex items-start justify-between gap-3`}>
                       <div className="min-w-0">
-                        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border ${typeInfo.color} border-current/20`}>
+                        <span className={`inline-block px-2 py-0.5 rounded-full text-[0.6875rem] font-medium border ${typeInfo.color} border-current/20`}>
                           {typeInfo.label}
                         </span>
                         <p className={`mt-1 ${styles.textTitle} break-words`}>{entry.notes || '-'}</p>
                         {entry.reference && (
-                          <p className={`text-[10px] ${styles.textSub}`}>Ref: {entry.reference}</p>
+                          <p className={`text-[0.6875rem] ${styles.textSub}`}>Ref: {entry.reference}</p>
                         )}
-                        <p className="text-[10px] text-slate-400 mt-0.5">{formatDateDDMMYYYY(entry.createdAt)}</p>
+                        <p className="text-[0.6875rem] text-slate-400 mt-0.5">{formatDateDDMMYYYY(entry.createdAt)}</p>
                       </div>
                       <div className="text-right shrink-0">
                         <div className={`font-bold whitespace-nowrap ${amt >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                           {amt >= 0 ? '+' : ''}Rp {amt.toLocaleString('id-ID')}
                         </div>
                         {entry.type === 'vendor_topup' && Number(entry.adminFee) > 0 && (
-                          <div className={`text-[10px] ${styles.textSub}`}>+ admin Rp {Number(entry.adminFee).toLocaleString('id-ID')}</div>
+                          <div className={`text-[0.6875rem] ${styles.textSub}`}>+ admin Rp {Number(entry.adminFee).toLocaleString('id-ID')}</div>
                         )}
                         {entry.type === 'vendor_topup' && (
                           <button
@@ -5248,7 +5248,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-2 flex items-center gap-2`}>
               <Wallet className="w-5 h-5 text-emerald-500" /> Tambah/Koreksi Saldo Deposit
             </h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               Vendor: <strong className={styles.textTitle}>{adjustingVendor.name}</strong> · Saldo sekarang: Rp {Number(adjustingVendor.depositBalance || 0).toLocaleString('id-ID')}
               <br />Pakai ini buat input saldo yang udah ada dari sebelum sistem ini dipakai, atau koreksi manual lain. Isi nominal negatif kalau mau mengoreksi turun.
             </p>
@@ -5293,7 +5293,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-2 flex items-center gap-2`}>
               <Wallet className="w-5 h-5 text-emerald-500" /> Top Up Deposit Vendor
             </h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               Catat DP/uang muka yang sudah dibayar ke vendor tapi belum jelas dipakai buat keberangkatan mana. Saldo Kas/Bank berkurang, saldo deposit vendor bertambah, dan jurnalnya otomatis. Nanti dipakai lewat Metode Bayar "Saldo Deposit Vendor" di form Bayar Vendor.
             </p>
             <form onSubmit={handleVendorTopupSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
@@ -5323,7 +5323,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 font-medium">Biaya Admin Bank <span className="font-normal text-[10px]">(opsional)</span></label>
+                  <label className="block mb-1 font-medium">Biaya Admin Bank <span className="font-normal text-[0.6875rem]">(opsional)</span></label>
                   <input
                     type="number" placeholder="6500"
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
@@ -5367,7 +5367,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 />
               </div>
               {Number(vendorTopupForm.amount) > 0 && (
-                <div className={`${styles.innerBg} border rounded-lg p-3 text-[11px] space-y-0.5`}>
+                <div className={`${styles.innerBg} border rounded-lg p-3 text-[0.6875rem] space-y-0.5`}>
                   <div>Saldo deposit vendor bertambah <strong className="text-emerald-500">Rp {Number(vendorTopupForm.amount).toLocaleString('id-ID')}</strong></div>
                   <div>Total keluar dari bank <strong className={styles.textTitle}>Rp {(Number(vendorTopupForm.amount) + (Number(vendorTopupForm.adminFee) || 0)).toLocaleString('id-ID')}</strong>{Number(vendorTopupForm.adminFee) > 0 ? ' (termasuk biaya admin)' : ''}</div>
                 </div>
@@ -5394,7 +5394,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-2 flex items-center gap-2`}>
               <RotateCcw className="w-5 h-5 text-emerald-500" /> Konversi ke Saldo Deposit Vendor
             </h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               Transaksi asli (Rp {Number(convertingPayment.amount || 0).toLocaleString('id-ID')} ke {convertingPayment.vendorName}) tetap tercatat apa adanya — konversi ini nggak menyentuh saldo Kas/Bank (uangnya emang udah keluar duluan). Yang berubah cuma statusnya di Laporan Keuangan: nominal yang di-roll-over pindah dari HPP/Biaya Dibayar Dimuka paket ini jadi Piutang Deposit Vendor (aset, bisa dipakai lagi), dan langsung dicatat ke Jurnal Umum saat ini juga.
             </p>
             <form onSubmit={handleConvertSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
@@ -5413,7 +5413,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   }))}
                 />
                 {vendorsList.length === 0 && (
-                  <p className="text-[10px] mt-1 text-amber-500">Belum ada vendor di Data Master. Tambahkan dulu lewat tab "Data Vendor".</p>
+                  <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada vendor di Data Master. Tambahkan dulu lewat tab "Data Vendor".</p>
                 )}
               </div>
               <div>
@@ -5425,14 +5425,14 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   value={convertForm.amount}
                   onChange={e => setConvertForm({ ...convertForm, amount: e.target.value })}
                 />
-                <p className="text-[10px] mt-1 opacity-70">Default-nya sama kayak nominal DP aslinya, tapi bisa disesuaikan kalau cuma sebagian yang nggak hangus (nggak boleh lebih besar dari Rp {Number(convertingPayment.amount || 0).toLocaleString('id-ID')}).</p>
+                <p className="text-[0.6875rem] mt-1 opacity-70">Default-nya sama kayak nominal DP aslinya, tapi bisa disesuaikan kalau cuma sebagian yang nggak hangus (nggak boleh lebih besar dari Rp {Number(convertingPayment.amount || 0).toLocaleString('id-ID')}).</p>
               </div>
               {(() => {
                 const selisihPreview = Math.max(0, Number(convertingPayment.amount || 0) - Number(convertForm.amount || 0));
                 if (selisihPreview <= 0) return null;
                 return (
                   <div className={`${styles.innerBg} p-3 rounded-lg border space-y-2.5`}>
-                    <p className="text-[11px] font-semibold text-amber-500">
+                    <p className="text-[0.6875rem] font-semibold text-amber-500">
                       Selisih Rp {selisihPreview.toLocaleString('id-ID')} nggak ikut di-roll-over (hangus/kena biaya pembatalan-reschedule) — langsung diakui sebagai beban sekarang.
                     </p>
                     <div>
@@ -5478,7 +5478,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               <X className="w-5 h-5" />
             </button>
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-2`}>Tetapkan Paket Keberangkatan</h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               Pembayaran Rp {Number(assignPkgPayment.amount || 0).toLocaleString('id-ID')} ke {assignPkgPayment.vendorName} ({assignPkgPayment.category}) akan masuk HPP paket yang dipilih. Nggak nyentuh Kas/Bank dan nggak bikin jurnal baru, biayanya emang udah ada di Biaya Dibayar Dimuka.
             </p>
             <form onSubmit={handleAssignPackageSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
@@ -5510,7 +5510,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-2 flex items-center gap-2`}>
               <FileEdit className="w-5 h-5 text-amber-500" /> Koreksi Invoice Vendor
             </h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               Buat paket yang MASIH JALAN (bukan batal), tapi invoice vendornya dikoreksi turun — misal ada tiket CNB/infant yang bikin harga per-pax berubah. Nominal asli yang dibayar (Rp {Number(correctingPayment.amount || 0).toLocaleString('id-ID')} ke {correctingPayment.vendorName}) tetap tercatat apa adanya sebagai jejak audit. Yang berubah: selisihnya jadi Saldo Deposit Vendor (bisa dipakai lagi), sisanya TETAP nempel ke paket ini sebagai Biaya Dibayar Dimuka normal — baru jadi HPP pas paketnya "Akui Pendapatan", bukan langsung sekarang. Nggak nyentuh saldo Kas/Bank sama sekali.
             </p>
             <form onSubmit={handleInvoiceCorrectionSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
@@ -5524,7 +5524,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   value={invoiceCorrectionForm.newAmount}
                   onChange={e => setInvoiceCorrectionForm({ ...invoiceCorrectionForm, newAmount: e.target.value })}
                 />
-                <p className="text-[10px] mt-1 opacity-70">Harus lebih kecil dari nominal yang udah dibayar (Rp {Number(correctingPayment.amount || 0).toLocaleString('id-ID')}) — ini nominal invoice FINAL/beneran dari vendor.</p>
+                <p className="text-[0.6875rem] mt-1 opacity-70">Harus lebih kecil dari nominal yang udah dibayar (Rp {Number(correctingPayment.amount || 0).toLocaleString('id-ID')}) — ini nominal invoice FINAL/beneran dari vendor.</p>
               </div>
               {(() => {
                 const correctionPreview = Math.max(0, Number(correctingPayment.amount || 0) - Number(invoiceCorrectionForm.newAmount || 0));
@@ -5532,10 +5532,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 const matchedVendor = vendorsList.find(v => v.name === correctingPayment.vendorName || v.id === correctingPayment.vendorId);
                 return (
                   <div className={`${styles.innerBg} p-3 rounded-lg border`}>
-                    <p className="text-[11px] font-semibold text-amber-500">
+                    <p className="text-[0.6875rem] font-semibold text-amber-500">
                       Rp {correctionPreview.toLocaleString('id-ID')} bakal masuk Saldo Deposit Vendor{matchedVendor ? ` "${matchedVendor.name}"` : ''} (sekarang: Rp {Number(matchedVendor?.depositBalance || 0).toLocaleString('id-ID')} → jadi Rp {(Number(matchedVendor?.depositBalance || 0) + correctionPreview).toLocaleString('id-ID')}).
                     </p>
-                    <p className="text-[10.5px] mt-1 opacity-80">
+                    <p className="text-[0.6562rem] mt-1 opacity-80">
                       Rp {Number(invoiceCorrectionForm.newAmount || 0).toLocaleString('id-ID')} tetap jadi HPP paket "{correctingPayment.packageName || correctingPayment.category || '-'}" seperti biasa.
                     </p>
                   </div>
@@ -5588,7 +5588,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     sublabel: g.primary.packageName,
                   }))}
                 />
-                <p className={`text-[10.5px] ${styles.textSub} mt-1`}>
+                <p className={`text-[0.6562rem] ${styles.textSub} mt-1`}>
                   Untuk booking rombongan, nominal setoran otomatis dibagi rata ke semua peserta dalam kode booking ini.
                 </p>
               </div>
@@ -5627,7 +5627,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     min={getBookingMinDate(groupedBookingOptions.find(g => g.code === incomeForm.groupCode)?.primary?.createdAt)}
                   />
                   {incomeForm.groupCode && (
-                    <p className={`text-[10px] mt-1 ${styles.textSub}`}>
+                    <p className={`text-[0.6875rem] mt-1 ${styles.textSub}`}>
                       Nggak bisa sebelum tanggal pemesanan dibuat ({getBookingMinDate(groupedBookingOptions.find(g => g.code === incomeForm.groupCode)?.primary?.createdAt).split('-').reverse().join('/')}).
                     </p>
                   )}
@@ -5660,7 +5660,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     ))}
                   </select>
                   {financialAccounts.length === 0 && (
-                    <p className="text-[10px] mt-1 text-amber-500">Belum ada akun Kas/Bank. Tambahkan dulu lewat tab "Kas & Bank".</p>
+                    <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada akun Kas/Bank. Tambahkan dulu lewat tab "Kas & Bank".</p>
                   )}
                 </div>
               )}
@@ -5669,7 +5669,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 const ordererData = jamaahList.find(j => j.id === selectedGroup?.primary?.ordererId);
                 const balance = Number(ordererData?.depositBalance || 0);
                 return (
-                  <p className={`text-[11px] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
+                  <p className={`text-[0.6875rem] p-2 rounded-lg ${balance > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
                     Saldo Deposit {ordererData ? ordererData.fullName : (selectedGroup?.primary?.ordererName || 'Pemesan')} saat ini: Rp {balance.toLocaleString('id-ID')}
                   </p>
                 );
@@ -5835,7 +5835,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                         }))}
                     />
                     {jamaahList.filter(j => Number(j.depositBalance || 0) !== 0).length === 0 && (
-                      <p className="text-[10px] mt-1 text-amber-500">Nggak ada jamaah yang punya saldo deposit saat ini.</p>
+                      <p className="text-[0.6875rem] mt-1 text-amber-500">Nggak ada jamaah yang punya saldo deposit saat ini.</p>
                     )}
                   </>
                 )}
@@ -5932,11 +5932,11 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   options={packagesList.map(p => ({ value: p.id, label: p.name, sublabel: p.code }))}
                 />
                 {!vendorForm.packageId && vendorForm.billId && (
-                  <p className="text-[10.5px] mt-1 text-amber-500">
+                  <p className="text-[0.6562rem] mt-1 text-amber-500">
                     Paket dikosongin: pembayaran ini dicatat "Belum ada keberangkatan" dan biayanya belum masuk HPP paket mana pun. Tetapkan paketnya nanti lewat tombol "Tetapkan Paket" di Riwayat Bayar Vendor.
                   </p>
                 )}
-                <p className={`text-[10.5px] ${styles.textSub} mt-1`}>
+                <p className={`text-[0.6562rem] ${styles.textSub} mt-1`}>
                   Biaya kantor yang bukan buat trip tertentu (sewa, gaji, listrik, dll) dicatat lewat tombol <strong>"+ Biaya Operasional Kantor"</strong>, bukan di sini.
                 </p>
               </div>
@@ -5959,13 +5959,13 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   }))}
                 />
                 {vendorsList.length === 0 && (
-                  <p className="text-[10px] mt-1 text-amber-500">Belum ada vendor. Tambahkan dulu lewat tab "Data Vendor".</p>
+                  <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada vendor. Tambahkan dulu lewat tab "Data Vendor".</p>
                 )}
               </div>
 
               {vendorForm.vendorId && vendorBills.filter(b => b.vendorId === vendorForm.vendorId && b.status !== 'paid').length > 0 && (
                 <div>
-                  <label className="block mb-1 font-medium">Bayar Tagihan Mana? <span className="font-normal text-[10px]">(opsional)</span></label>
+                  <label className="block mb-1 font-medium">Bayar Tagihan Mana? <span className="font-normal text-[0.6875rem]">(opsional)</span></label>
                   <select
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                     value={vendorForm.billId}
@@ -5990,7 +5990,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       </option>
                     ))}
                   </select>
-                  <p className={`text-[10.5px] ${styles.textSub} mt-1`}>
+                  <p className={`text-[0.6562rem] ${styles.textSub} mt-1`}>
                     Kalau dipilih, pembayaran ini otomatis ngurangin sisa tagihan vendor ini.
                   </p>
                 </div>
@@ -6003,7 +6003,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     <button
                       type="button"
                       onClick={openCategoryModal}
-                      className="text-[10px] text-rose-500 hover:underline flex items-center gap-1"
+                      className="text-[0.6875rem] text-rose-500 hover:underline flex items-center gap-1"
                     >
                       <Settings className="w-3 h-3" /> Kelola
                     </button>
@@ -6043,14 +6043,14 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
 
               {vendorForm.payMethod === 'Kas/Bank' && (
                 <div>
-                  <label className="block mb-1 font-medium">Biaya Admin Bank <span className="font-normal text-[10px]">(opsional)</span></label>
+                  <label className="block mb-1 font-medium">Biaya Admin Bank <span className="font-normal text-[0.6875rem]">(opsional)</span></label>
                   <input
                     type="number" placeholder="6500"
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                     value={vendorForm.adminFee}
                     onChange={e => setVendorForm({ ...vendorForm, adminFee: e.target.value })}
                   />
-                  <p className={`text-[10.5px] ${styles.textSub} mt-1`}>
+                  <p className={`text-[0.6562rem] ${styles.textSub} mt-1`}>
                     Isi kalau ada potongan biaya admin transfer dari bank (di luar nominal bayar vendor). Otomatis kecatet sebagai Biaya Operasional "Biaya Administrasi Bank" sendiri, nggak perlu input manual lagi lewat form terpisah.
                   </p>
                 </div>
@@ -6123,7 +6123,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             <h3 className={`text-lg font-bold ${styles.textTitle} mb-4 flex items-center gap-2`}>
               <ArrowUpRight className="w-5 h-5 text-orange-500" /> {editingVendorBill ? 'Edit Tagihan Vendor' : 'Catat Tagihan Vendor Baru'}
             </h3>
-            <p className={`text-[10.5px] ${styles.textSub} mb-4`}>
+            <p className={`text-[0.6562rem] ${styles.textSub} mb-4`}>
               {editingVendorBill
                 ? 'Mengubah tagihan ikut memperbarui jurnalnya (Biaya Dibayar Dimuka dan Hutang Vendor). Paket di sini hanya label: HPP paket dihitung dari pembayaran vendor yang dipilih paketnya saat bayar.'
                 : 'Catat invoice/tagihan dari vendor begitu diterima, sebelum dibayar. Nanti pas bayar, pilih tagihan ini di form "Catat Pembayaran Vendor".'}
@@ -6144,12 +6144,12 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   options={vendorsList.map(v => ({ value: v.id, label: v.name }))}
                 />
                 {vendorsList.length === 0 && (
-                  <p className="text-[10px] mt-1 text-amber-500">Belum ada vendor. Tambahkan dulu lewat tab "Data Vendor".</p>
+                  <p className="text-[0.6875rem] mt-1 text-amber-500">Belum ada vendor. Tambahkan dulu lewat tab "Data Vendor".</p>
                 )}
               </div>
 
               <div>
-                <label className="block mb-1 font-medium">Paket Keberangkatan Terkait <span className="font-normal text-[10px]">(opsional)</span></label>
+                <label className="block mb-1 font-medium">Paket Keberangkatan Terkait <span className="font-normal text-[0.6875rem]">(opsional)</span></label>
                 <SearchableSelect
                   isDark={isDark}
                   inputClassName={`${styles.inputBg} rounded-lg p-2.5`}
@@ -6178,7 +6178,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     <button
                       type="button"
                       onClick={openCategoryModal}
-                      className="text-[10px] text-rose-500 hover:underline flex items-center gap-1"
+                      className="text-[0.6875rem] text-rose-500 hover:underline flex items-center gap-1"
                     >
                       <Settings className="w-3 h-3" /> Kelola
                     </button>
@@ -6215,7 +6215,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 font-medium">Jatuh Tempo <span className="font-normal text-[10px]">(opsional)</span></label>
+                  <label className="block mb-1 font-medium">Jatuh Tempo <span className="font-normal text-[0.6875rem]">(opsional)</span></label>
                   <DateFieldID
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                     value={vendorBillForm.dueDate}
@@ -6268,7 +6268,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     <button
                       type="button"
                       onClick={openOpexCategoryModal}
-                      className="flex items-center gap-1 text-[10px] text-amber-500 hover:text-amber-400"
+                      className="flex items-center gap-1 text-[0.6875rem] text-amber-500 hover:text-amber-400"
                     >
                       <Settings className="w-3 h-3" /> Kelola Kategori
                     </button>
@@ -6332,14 +6332,14 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
 
               {!editingOperationalId && (
                 <div>
-                  <label className="block mb-1 font-medium">Biaya Admin Bank <span className="font-normal text-[10px]">(opsional)</span></label>
+                  <label className="block mb-1 font-medium">Biaya Admin Bank <span className="font-normal text-[0.6875rem]">(opsional)</span></label>
                   <input
                     type="number" placeholder="6500"
                     className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
                     value={operationalForm.adminFee}
                     onChange={e => setOperationalForm({ ...operationalForm, adminFee: e.target.value })}
                   />
-                  <p className={`text-[10px] ${styles.textSub} mt-1`}>
+                  <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>
                     Isi kalau ada potongan biaya admin transfer dari bank (di luar nominal biaya di atas). Otomatis kecatet sebagai Biaya Operasional "Biaya Administrasi Bank" sendiri, nggak perlu input manual lagi lewat form terpisah.
                   </p>
                 </div>
