@@ -240,7 +240,7 @@ export default function SearchableSelect({
                     (termasuk tanggal keberangkatannya) selalu kebaca utuh. */}
                 <div className="whitespace-normal break-words leading-snug">{o.label}</div>
                 {o.sublabel && (
-                  <div className={`text-[10px] whitespace-normal break-words mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <div className={`text-[0.6875rem] whitespace-normal break-words mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                     {o.sublabel}
                   </div>
                 )}
