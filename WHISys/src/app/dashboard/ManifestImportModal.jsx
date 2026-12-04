@@ -211,12 +211,12 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
   };
 
   const cardBorder = isDark ? 'border-slate-800' : 'border-slate-200';
-  const chip = (txt, cls) => <span key={txt} className={`inline-block px-1.5 py-0.5 rounded text-[10px] border ${cls}`}>{txt}</span>;
+  const chip = (txt, cls) => <span key={txt} className={`inline-block px-1.5 py-0.5 rounded text-[0.6875rem] border ${cls}`}>{txt}</span>;
 
   const renderAction = (p) => {
     const { m } = p;
     const v = choices[m.row.rowNo] || 'skip';
-    const sel = `${styles.inputBg} border rounded p-1 text-[11px] max-w-[220px]`;
+    const sel = `${styles.inputBg} border rounded p-1 text-[0.6875rem] max-w-[220px]`;
     if (m.status === 'matched' || m.status === 'jamaah_only') {
       return (
         <select value={v} onChange={e => setChoice(m.row.rowNo, e.target.value)} className={sel}>
@@ -284,7 +284,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
 
         {parsed && !result && (
           <>
-            <div className={`border ${cardBorder} rounded-lg p-3 mb-3 text-[11px]`}>
+            <div className={`border ${cardBorder} rounded-lg p-3 mb-3 text-[0.6875rem]`}>
               <p className="font-semibold mb-1">Kolom yang terbaca</p>
               <div className="flex flex-wrap gap-1.5 mb-1">
                 {parsed.mapped.map(mp => chip(`${mp.header || mp.label} → ${mp.label}`, 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'))}
@@ -294,7 +294,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
               )}
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap mb-3 text-[11px]">
+            <div className="flex items-center gap-2 flex-wrap mb-3 text-[0.6875rem]">
               {Object.entries(STATUS_META).map(([k, meta]) => chip(`${meta.label}: ${counts[k]}`, meta.cls))}
               {chip(`Akan diproses: ${counts.willWrite}`, 'bg-slate-500/10 text-slate-400 border-slate-500/20')}
               {counts.conflicts > 0 && chip(`Ada data beda: ${counts.conflicts}`, 'bg-amber-500/10 text-amber-500 border-amber-500/20')}
@@ -304,7 +304,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
               ))}
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap mb-3 text-[11px]">
+            <div className="flex items-center gap-3 flex-wrap mb-3 text-[0.6875rem]">
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" checked={overwrite} onChange={e => setOverwrite(e.target.checked)} />
                 Timpa data yang sudah terisi di sistem (default: cuma isi yang kosong)
@@ -341,15 +341,15 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
                       <tr key={r.rowNo} className={t.action === 'skip' ? 'opacity-60' : ''}>
                         <td className={`p-2 ${styles.textSub}`}>{r.rowNo}</td>
                         <td className="p-2">
-                          <div className="font-medium">{r.name}{r.isTL && <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[10px] font-semibold">TL</span>}</div>
-                          <div className={`text-[10px] ${styles.textSub}`}>
+                          <div className="font-medium">{r.name}{r.isTL && <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[0.6875rem] font-semibold">TL</span>}</div>
+                          <div className={`text-[0.6875rem] ${styles.textSub}`}>
                             {[r.code, r.passportNumber, r.roomType && `${r.roomType}${r.roomLabel ? ' ' + r.roomLabel : ''}`].filter(Boolean).join(' · ') || '-'}
                           </div>
-                          {r.warnings.map((w, i) => <div key={i} className="text-[10px] text-amber-500">⚠ {w}</div>)}
+                          {r.warnings.map((w, i) => <div key={i} className="text-[0.6875rem] text-amber-500">⚠ {w}</div>)}
                         </td>
                         <td className="p-2">
-                          <span className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${meta.cls}`}>{meta.label}</span>
-                          <div className={`text-[10px] mt-0.5 ${styles.textSub}`}>{m.reason}</div>
+                          <span className={`inline-block px-2 py-0.5 rounded-full border text-[0.6875rem] font-semibold whitespace-nowrap ${meta.cls}`}>{meta.label}</span>
+                          <div className={`text-[0.6875rem] mt-0.5 ${styles.textSub}`}>{m.reason}</div>
                         </td>
                         <td className="p-2">
                           {target ? (
@@ -357,7 +357,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
                               {target.createJamaah ? <span className="text-emerald-500">Jamaah baru</span> : (
                                 <>
                                   {target.jamaah && <div>{target.jamaah.fullName}</div>}
-                                  {target.booking && <div className={`text-[10px] ${styles.textSub}`}>Booking {target.booking.groupBookingCode || target.booking.bookingCode || '-'}</div>}
+                                  {target.booking && <div className={`text-[0.6875rem] ${styles.textSub}`}>Booking {target.booking.groupBookingCode || target.booking.bookingCode || '-'}</div>}
                                 </>
                               )}
                             </>
@@ -377,18 +377,18 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
                                 </div>
                               )}
                               {[...(jp?.conflicts || []).map(c => ({ label: JAMAAH_FIELD_LABELS[c.field], current: c.current, incoming: c.incoming, key: `j${c.field}` })), ...(bp?.conflicts || []).map(c => ({ label: c.label, current: c.current, incoming: c.incoming, key: `b${c.field}` }))].map(c => (
-                                <div key={c.key} className="text-[10px] text-amber-500">
+                                <div key={c.key} className="text-[0.6875rem] text-amber-500">
                                   Beda {c.label}: sistem "{/^\d{4}-\d{2}-\d{2}$/.test(c.current) ? fmtDate(c.current) : c.current}", file "{/^\d{4}-\d{2}-\d{2}$/.test(c.incoming) ? fmtDate(c.incoming) : c.incoming}" {overwrite ? '(ditimpa)' : '(dibiarkan)'}
                                 </div>
                               ))}
                               {!(jp?.fills.length) && !(bp && Object.keys(bp.patch).length) && !(jp?.conflicts.length) && !(bp?.conflicts.length) && (
-                                <span className={`text-[10px] ${styles.textSub}`}>{target.booking || target.jamaah ? 'Sudah sama semua, tidak ada yang berubah' : '-'}</span>
+                                <span className={`text-[0.6875rem] ${styles.textSub}`}>{target.booking || target.jamaah ? 'Sudah sama semua, tidak ada yang berubah' : '-'}</span>
                               )}
                               {m.kind === 'jamaah' && !target.booking && !r.isTL && (r.roomType || r.roomLabel) && (
-                                <div className="text-[10px] text-sky-500">Kamar/catatan nggak disimpan karena belum ada booking di paket ini.</div>
+                                <div className="text-[0.6875rem] text-sky-500">Kamar/catatan nggak disimpan karena belum ada booking di paket ini.</div>
                               )}
                             </div>
-                          ) : <span className={`text-[10px] ${styles.textSub}`}>Dilewati</span>}
+                          ) : <span className={`text-[0.6875rem] ${styles.textSub}`}>Dilewati</span>}
                         </td>
                         <td className="p-2">{renderAction(p)}</td>
                       </tr>
@@ -399,7 +399,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
             </div>
 
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <p className={`text-[11px] ${styles.textSub}`}>
+              <p className={`text-[0.6875rem] ${styles.textSub}`}>
                 Import nggak membuat booking baru. Jamaah yang belum punya booking di paket ini cuma diperbarui/ditambahkan data pribadinya.
               </p>
               <div className="flex gap-2">
