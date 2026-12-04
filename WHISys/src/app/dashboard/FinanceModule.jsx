@@ -6,7 +6,7 @@ import { collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc, updateDoc,
 import { Wallet, ArrowDownLeft, ArrowUpRight, X, Trash2, TrendingUp, BarChart3, Eye, Building2, CheckCircle2, RotateCcw, Clock, Download, Pencil, Plus, Settings, FileBarChart, ChevronDown, ChevronRight, FileEdit, History } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import DateFieldID from '@/components/DateFieldID';
+import DateFieldID from '@/components/DateTypeFieldID'; // kolom tanggal bisa diketik (dd/mm/yyyy) + kalender, khusus modul Keuangan
 import DateRangeFieldID from '@/components/DateRangeFieldID';
 import SearchableSelect from '@/components/SearchableSelect';
 import SettlementEdcTab from './SettlementEdcTab';
