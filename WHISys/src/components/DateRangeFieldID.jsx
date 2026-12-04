@@ -96,7 +96,7 @@ export default function DateRangeFieldID({
     : '';
 
   const fieldCls = `${isDark ? 'bg-slate-950 text-slate-200 border-slate-800' : 'bg-white text-slate-800 border-slate-300'} border rounded-lg px-3 py-2 text-xs w-full`;
-  const chipCls = `px-2 py-1 rounded-md text-[10.5px] font-medium border ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`;
+  const chipCls = `px-2 py-1 rounded-md text-[0.6562rem] font-medium border ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`;
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -123,11 +123,11 @@ export default function DateRangeFieldID({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={`block text-[10px] mb-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Dari</label>
+              <label className={`block text-[0.6875rem] mb-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Dari</label>
               <DateFieldID value={from} max={to || undefined} onChange={(v) => set({ from: v })} className={fieldCls} />
             </div>
             <div>
-              <label className={`block text-[10px] mb-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Sampai</label>
+              <label className={`block text-[0.6875rem] mb-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Sampai</label>
               <DateFieldID value={to} min={from || undefined} onChange={(v) => set({ to: v })} className={fieldCls} />
             </div>
           </div>
@@ -138,10 +138,10 @@ export default function DateRangeFieldID({
             <button type="button" className={chipCls} onClick={() => preset('lastMonth')}>Bulan lalu</button>
           </div>
           <div className="flex justify-between pt-1">
-            <button type="button" className="text-[11px] font-semibold text-rose-500 hover:underline" onClick={() => onChange({ from: '', to: '' })}>
+            <button type="button" className="text-[0.6875rem] font-semibold text-rose-500 hover:underline" onClick={() => onChange({ from: '', to: '' })}>
               Hapus tanggal
             </button>
-            <button type="button" className="text-[11px] font-semibold text-blue-500 hover:underline" onClick={() => setOpen(false)}>
+            <button type="button" className="text-[0.6875rem] font-semibold text-blue-500 hover:underline" onClick={() => setOpen(false)}>
               Selesai
             </button>
           </div>
