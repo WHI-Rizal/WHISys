@@ -20,6 +20,10 @@ const formatDateDDMMYYYY = (dateString) => {
 };
 
 export default function JamaahModule({ theme = 'dark', currentUser = null, userRole = '', targetJamaahId = null, onTargetHandled = null }) {
+  // Audit 2 Des 2026: hapus data jamaah cuma Finance & Super Admin
+  // (sinkron dengan firestore.rules match /jamaah — allow delete).
+  const roleLc = String(userRole || currentUser?.role || '').toLowerCase();
+  const canDeleteJamaah = roleLc.includes('super') || roleLc === 'admin' || roleLc === 'finance';
   const isDark = theme === 'dark';
 
   const styles = {
@@ -577,21 +581,21 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                       </td>
                       <td className={`p-4 font-semibold ${styles.textTitle}`}>
                         {item.fullName}
-                        <span className={`block text-[10px] ${styles.textSub} font-mono`}>NIK: {item.nik || '-'}</span>
+                        <span className={`block text-[0.6875rem] ${styles.textSub} font-mono`}>NIK: {item.nik || '-'}</span>
                       </td>
                       <td className="p-4">
-                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] mr-2 font-bold`}>
+                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-2 font-bold`}>
                           {item.gender === 'L' ? 'Laki-Laki' : 'Perempuan'}
                         </span>
                         <span className={styles.textSub}>{item.phone || '-'}</span>
-                        <span className={`block text-[10px] ${styles.textSub} mt-0.5`}>
+                        <span className={`block text-[0.6875rem] ${styles.textSub} mt-0.5`}>
                           Lahir: {item.birthDate ? formatDateDDMMYYYY(item.birthDate) : '-'}
                         </span>
                       </td>
                       <td className="p-4">
                         <span className="font-semibold text-emerald-500 font-mono block">{item.passportNumber || 'Belum Ada'}</span>
                         {item.passportExpiry && (
-                          <span className={`text-[10px] flex items-center gap-1 ${isExpiringSoon ? 'text-amber-500 font-bold' : styles.textSub}`}>
+                          <span className={`text-[0.6875rem] flex items-center gap-1 ${isExpiringSoon ? 'text-amber-500 font-bold' : styles.textSub}`}>
                             {isExpiringSoon && <AlertCircle className="w-3 h-3" />}
                             Exp: {formatDateDDMMYYYY(item.passportExpiry)}
                           </span>
@@ -607,13 +611,15 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                           >
                             <Edit className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={() => handleDelete(item)}
-                            className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg transition-colors`}
-                            title="Hapus Jamaah"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {canDeleteJamaah && (
+                            <button
+                              onClick={() => handleDelete(item)}
+                              className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg transition-colors`}
+                              title="Hapus Jamaah"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -637,14 +643,14 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className={`font-semibold ${styles.textTitle}`}>{item.fullName}</p>
-                      <p className="font-mono font-bold text-emerald-500 text-[11px]">{item.customerCode || 'CST002001'}</p>
+                      <p className="font-mono font-bold text-emerald-500 text-[0.6875rem]">{item.customerCode || 'CST002001'}</p>
                     </div>
                   </div>
-                  <div className={`text-[11px] ${styles.textSub} space-y-1`}>
+                  <div className={`text-[0.6875rem] ${styles.textSub} space-y-1`}>
                     <div>NIK: <span className="font-mono">{item.nik || '-'}</span></div>
                     <div>
                       Gender:{' '}
-                      <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] font-bold`}>
+                      <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] font-bold`}>
                         {item.gender === 'L' ? 'Laki-Laki' : 'Perempuan'}
                       </span>
                     </div>
@@ -669,13 +675,15 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                     >
                       <Edit className="w-4 h-4" />
                     </button>
-                    <button
-                      onClick={() => handleDelete(item)}
-                      className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg transition-colors`}
-                      title="Hapus Jamaah"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canDeleteJamaah && (
+                      <button
+                        onClick={() => handleDelete(item)}
+                        className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg transition-colors`}
+                        title="Hapus Jamaah"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -881,7 +889,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                     <td className={`p-4 ${styles.textSub}`}>{tc.phone || '-'}</td>
                     <td className={`p-4 ${styles.textSub}`}>{tc.notes || '-'}</td>
                     <td className="p-4">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${tc.active !== false ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-500/10 text-slate-400'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[0.6875rem] font-bold ${tc.active !== false ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-500/10 text-slate-400'}`}>
                         {tc.active !== false ? 'Aktif' : 'Nonaktif'}
                       </span>
                     </td>
@@ -911,12 +919,12 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
             tcList.map(tc => (
               <div key={tc.id} className={`${styles.innerBg} border rounded-xl p-4 space-y-2`}>
                 <p className={`font-semibold ${styles.textTitle}`}>{tc.name}</p>
-                <div className={`text-[11px] ${styles.textSub} space-y-1`}>
+                <div className={`text-[0.6875rem] ${styles.textSub} space-y-1`}>
                   <div>Kontak: {tc.phone || '-'}</div>
                   <div>Catatan: {tc.notes || '-'}</div>
                   <div>
                     Status:{' '}
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${tc.active !== false ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-500/10 text-slate-400'}`}>
+                    <span className={`px-2 py-0.5 rounded text-[0.6875rem] font-bold ${tc.active !== false ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-500/10 text-slate-400'}`}>
                       {tc.active !== false ? 'Aktif' : 'Nonaktif'}
                     </span>
                   </div>
