@@ -594,7 +594,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 <button
                   type="button"
                   onClick={handleAddBankAccount}
-                  className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-500 border border-emerald-500/30 rounded-lg text-[11px] font-medium transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-500 border border-emerald-500/30 rounded-lg text-[0.6875rem] font-medium transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Rekening
                 </button>
@@ -605,7 +605,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 {(companyData.bankAccounts || []).map((acc, idx) => (
                   <div key={idx} className={`${styles.innerBg} border rounded-xl p-3`}>
                     <div className="flex items-center justify-between mb-2">
-                      <span className={`text-[11px] font-semibold ${styles.textSub}`}>Rekening {idx + 1}</span>
+                      <span className={`text-[0.6875rem] font-semibold ${styles.textSub}`}>Rekening {idx + 1}</span>
                       {(companyData.bankAccounts || []).length > 1 && (
                         <button
                           type="button"
@@ -661,7 +661,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   <span className={`text-xs font-bold ${styles.textTitle} flex items-center gap-2`}>
                     <Bot className="w-4 h-4 text-emerald-400" /> Google Gemini AI API Key
                   </span>
-                  <span className="px-2 py-0.5 text-[10px] bg-emerald-500/20 text-emerald-400 rounded-full font-semibold border border-emerald-500/30">
+                  <span className="px-2 py-0.5 text-[0.6875rem] bg-emerald-500/20 text-emerald-400 rounded-full font-semibold border border-emerald-500/30">
                     Dikelola di Server
                   </span>
                 </div>
@@ -672,7 +672,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   readOnly
                   className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-xs font-mono opacity-60 cursor-not-allowed`}
                 />
-                <p className={`text-[11px] ${styles.textSub}`}>Demi keamanan, API Key hanya diatur lewat Environment Variable <code>GEMINI_API_KEY</code> di Vercel — tidak bisa dilihat/diubah dari sini.</p>
+                <p className={`text-[0.6875rem] ${styles.textSub}`}>Demi keamanan, API Key hanya diatur lewat Environment Variable <code>GEMINI_API_KEY</code> di Vercel — tidak bisa dilihat/diubah dari sini.</p>
               </div>
 
               {/* WHATSAPP GATEWAY API */}
@@ -681,7 +681,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   <span className={`text-xs font-bold ${styles.textTitle} flex items-center gap-2`}>
                     <Smartphone className="w-4 h-4 text-emerald-400" /> WhatsApp Gateway (Notifikasi Otomatis)
                   </span>
-                  <span className="px-2 py-0.5 text-[10px] bg-amber-500/20 text-amber-400 rounded-full font-semibold border border-amber-500/30">
+                  <span className="px-2 py-0.5 text-[0.6875rem] bg-amber-500/20 text-amber-400 rounded-full font-semibold border border-amber-500/30">
                     Opsional
                   </span>
                 </div>
@@ -693,11 +693,11 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                     onChange={(e) => setApiData({...apiData, waGatewayUrl: e.target.value})}
                     className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-xs font-mono focus:outline-none focus:border-emerald-500`}
                   />
-                  <div className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-[11px] ${styles.textSub}`}>
+                  <div className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-[0.6875rem] ${styles.textSub}`}>
                     Token diatur lewat Environment Variable <code>WA_GATEWAY_TOKEN</code> di Vercel, tidak bisa dilihat/diubah dari sini.
                   </div>
                 </div>
-                <p className={`text-[11px] ${styles.textSub}`}>Digunakan untuk pengiriman otomatis kwitansi & pengingat dokumen pelunasan via WhatsApp.</p>
+                <p className={`text-[0.6875rem] ${styles.textSub}`}>Digunakan untuk pengiriman otomatis kwitansi & pengingat dokumen pelunasan via WhatsApp.</p>
               </div>
             </div>
           </div>
@@ -770,12 +770,12 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                       </div>
                       <div>
                         <h5 className={`text-xs font-bold ${styles.textTitle}`}>{user.fullName || 'Staf WHI'}</h5>
-                        <p className={`text-[11px] ${styles.textSub}`}>{user.email}</p>
+                        <p className={`text-[0.6875rem] ${styles.textSub}`}>{user.email}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className={`px-2.5 py-1 text-[10px] rounded-lg font-bold border ${
+                      <span className={`px-2.5 py-1 text-[0.6875rem] rounded-lg font-bold border ${
                         user.role === 'Super Admin' || user.role === 'admin' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
                         user.role === 'Finance' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
                         user.role === 'Sales' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
@@ -819,7 +819,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   <Moon className="w-4 h-4 text-emerald-400" />
                   <div>
                     <h5 className={`text-xs font-bold ${styles.textTitle}`}>Tema Tampilan Bawaan</h5>
-                    <p className={`text-[11px] ${styles.textSub}`}>Pilih tampilan awal saat aplikasi dibuka.</p>
+                    <p className={`text-[0.6875rem] ${styles.textSub}`}>Pilih tampilan awal saat aplikasi dibuka.</p>
                   </div>
                 </div>
                 <select
@@ -837,7 +837,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   <Database className="w-4 h-4 text-emerald-400" />
                   <div>
                     <h5 className={`text-xs font-bold ${styles.textTitle}`}>Cadangan Data Otomatis</h5>
-                    <p className={`text-[11px] ${styles.textSub}`}>Simpan salinan data Firestore secara berkala ke cloud backup.</p>
+                    <p className={`text-[0.6875rem] ${styles.textSub}`}>Simpan salinan data Firestore secara berkala ke cloud backup.</p>
                   </div>
                 </div>
                 <input
@@ -972,8 +972,8 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                           </button>
                         </div>
                       </div>
-                      <p className={`text-[11px] ${styles.textSub}`}>{row.accountName || '-'}</p>
-                      <p className={`text-[11px] ${styles.textSub}`}>MDR Default: <span className={styles.textTitle}>{Number(row.mdrPercent) || 0}%</span></p>
+                      <p className={`text-[0.6875rem] ${styles.textSub}`}>{row.accountName || '-'}</p>
+                      <p className={`text-[0.6875rem] ${styles.textSub}`}>MDR Default: <span className={styles.textTitle}>{Number(row.mdrPercent) || 0}%</span></p>
                     </div>
                   ))}
                 </div>
@@ -1125,7 +1125,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                     <option key={acc.id} value={acc.id}>{acc.name}</option>
                   ))}
                 </select>
-                <p className={`text-[11px] ${styles.textSub} mt-1`}>Rekening yang bakal nerima dana bersih (setelah dipotong MDR) dari EDC ini.</p>
+                <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>Rekening yang bakal nerima dana bersih (setelah dipotong MDR) dari EDC ini.</p>
               </div>
 
               <div>
@@ -1140,7 +1140,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   onChange={(e) => setEdcForm({ ...edcForm, mdrPercent: e.target.value })}
                   className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
                 />
-                <p className={`text-[11px] ${styles.textSub} mt-1`}>Persentase potongan bank dari tiap transaksi, sesuai ketentuan masing-masing bank/penyedia EDC.</p>
+                <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>Persentase potongan bank dari tiap transaksi, sesuai ketentuan masing-masing bank/penyedia EDC.</p>
               </div>
 
               <div className="pt-4 flex justify-end gap-3 border-t border-slate-800">
