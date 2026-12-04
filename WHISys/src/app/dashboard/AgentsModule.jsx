@@ -718,9 +718,9 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                             <td className={`p-4 text-right ${styles.textTitle}`}>{formatCommission(p.commissionType, p.commissionValue)}</td>
                             <td className="p-4 text-center">
                               {p.active !== false ? (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Aktif</span>
+                                <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Aktif</span>
                               ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/20">Nonaktif</span>
+                                <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/20">Nonaktif</span>
                               )}
                             </td>
                             <td className="p-4">
@@ -743,7 +743,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                                     </button>
                                   </>
                                 ) : (
-                                  <span className={`text-[10px] ${styles.textSub}`}>-</span>
+                                  <span className={`text-[0.6875rem] ${styles.textSub}`}>-</span>
                                 )}
                               </div>
                             </td>
@@ -777,9 +777,9 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                         <span className="text-xs opacity-60">Status</span>
                         <div>
                           {p.active !== false ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Aktif</span>
+                            <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Aktif</span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/20">Nonaktif</span>
+                            <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-slate-500/10 text-slate-400 border border-slate-500/20">Nonaktif</span>
                           )}
                         </div>
                       </div>
@@ -844,15 +844,15 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
               return (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                   <div className={`${styles.innerBg} border rounded-xl p-3`}>
-                    <p className={`text-[11px] ${styles.textSub} mb-1`}>Total Komisi — {partner.name}</p>
+                    <p className={`text-[0.6875rem] ${styles.textSub} mb-1`}>Total Komisi — {partner.name}</p>
                     <p className={`text-sm font-bold ${styles.textTitle}`}>Rp {accrued.toLocaleString('id-ID')}</p>
                   </div>
                   <div className={`${styles.innerBg} border rounded-xl p-3`}>
-                    <p className={`text-[11px] ${styles.textSub} mb-1`}>Sudah Dibayar</p>
+                    <p className={`text-[0.6875rem] ${styles.textSub} mb-1`}>Sudah Dibayar</p>
                     <p className="text-sm font-bold text-emerald-500">Rp {paid.toLocaleString('id-ID')}</p>
                   </div>
                   <div className={`${styles.innerBg} border rounded-xl p-3`}>
-                    <p className={`text-[11px] ${styles.textSub} mb-1`}>Sisa Komisi Belum Dibayar</p>
+                    <p className={`text-[0.6875rem] ${styles.textSub} mb-1`}>Sisa Komisi Belum Dibayar</p>
                     <p className={`text-sm font-bold ${outstanding > 0 ? 'text-amber-500' : 'text-emerald-500'}`}>Rp {outstanding.toLocaleString('id-ID')}</p>
                   </div>
                 </div>
@@ -889,16 +889,16 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                           <td className={`p-4 text-right ${styles.textTitle}`}>Rp {Number(pb.totalAmount || 0).toLocaleString('id-ID')}</td>
                           <td className="p-4 text-right font-bold text-emerald-500">
                             Rp {Number(pb.commissionAmount || 0).toLocaleString('id-ID')}
-                            <span className={`block text-[10px] font-normal ${styles.textSub}`}>
+                            <span className={`block text-[0.6875rem] font-normal ${styles.textSub}`}>
                               {pb.commissionType === 'fixed' ? 'Flat' : formatCommission('percent', pb.commissionValue)}
                             </span>
                           </td>
                           <td className="p-4 text-center">
-                            <span className={`px-2 py-1 rounded-full text-[10px] font-medium ${pb.paid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                            <span className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium ${pb.paid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
                               {pb.paid ? 'Lunas' : 'Belum Dibayar'}
                             </span>
                             {!pb.packageId && (
-                              <span className={`block text-[9.5px] mt-1 ${styles.textSub}`}>di luar HPP paket</span>
+                              <span className={`block text-[0.6875rem] mt-1 ${styles.textSub}`}>di luar HPP paket</span>
                             )}
                           </td>
                           <td className="p-4 text-center">
@@ -911,7 +911,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             ) : (
-                              <span className={`text-[10px] ${styles.textSub}`}>-</span>
+                              <span className={`text-[0.6875rem] ${styles.textSub}`}>-</span>
                             )}
                           </td>
                         </tr>
@@ -947,7 +947,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                         <span className="text-xs opacity-60">Komisi</span>
                         <div className="font-bold text-emerald-500">
                           Rp {Number(pb.commissionAmount || 0).toLocaleString('id-ID')}
-                          <span className={`block text-[10px] font-normal ${styles.textSub}`}>
+                          <span className={`block text-[0.6875rem] font-normal ${styles.textSub}`}>
                             {pb.commissionType === 'fixed' ? 'Flat' : formatCommission('percent', pb.commissionValue)}
                           </span>
                         </div>
@@ -955,11 +955,11 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                       <div>
                         <span className="text-xs opacity-60">Status</span>
                         <div>
-                          <span className={`px-2 py-1 rounded-full text-[10px] font-medium ${pb.paid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                          <span className={`px-2 py-1 rounded-full text-[0.6875rem] font-medium ${pb.paid ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
                             {pb.paid ? 'Lunas' : 'Belum Dibayar'}
                           </span>
                           {!pb.packageId && (
-                            <span className={`block text-[9.5px] mt-1 ${styles.textSub}`}>di luar HPP paket</span>
+                            <span className={`block text-[0.6875rem] mt-1 ${styles.textSub}`}>di luar HPP paket</span>
                           )}
                         </div>
                       </div>
@@ -1015,7 +1015,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                         <tr key={pay.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
                           <td className={`p-4 font-semibold ${styles.textTitle}`}>{pay.partnerName}</td>
                           <td className="p-4">
-                            <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] mr-1`}>{pay.accountName}</span>
+                            <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-1`}>{pay.accountName}</span>
                             <span className={styles.textSub}>{pay.notes}</span>
                           </td>
                           <td className={`p-4 ${styles.textSub}`}>{formatDateDDMMYYYY(pay.createdAt)}</td>
@@ -1031,7 +1031,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             ) : (
-                              <span className={`text-[10px] ${styles.textSub}`}>-</span>
+                              <span className={`text-[0.6875rem] ${styles.textSub}`}>-</span>
                             )}
                           </td>
                         </tr>
@@ -1050,7 +1050,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                       <div>
                         <span className="text-xs opacity-60">Akun & Catatan</span>
                         <div>
-                          <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[10px] mr-1`}>{pay.accountName}</span>
+                          <span className={`${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-1`}>{pay.accountName}</span>
                           <span className={styles.textSub}>{pay.notes}</span>
                         </div>
                       </div>
@@ -1146,7 +1146,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                     onChange={e => setPartnerForm({ ...partnerForm, commissionValue: e.target.value })}
                   />
                 </div>
-                <p className="text-[10.5px] mt-1">
+                <p className="text-[0.6562rem] mt-1">
                   {partnerForm.commissionType === 'percent'
                     ? 'Komisi dihitung dari % x total tagihan tiap booking yang terhubung ke mitra ini.'
                     : 'Komisi flat Rp segini per booking, berapapun total tagihannya.'}
@@ -1240,11 +1240,11 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                     sublabel: `${g.primary.packageName} - Rp ${g.totalAmount.toLocaleString('id-ID')}`,
                   }))}
                 />
-                <p className="text-[10.5px] mt-1">
+                <p className="text-[0.6562rem] mt-1">
                   Kalau pemesanan ini rombongan, semua pax di kode booking yang sama ikut terhubung sekaligus — komisi dihitung dari total keseluruhan pemesanan, bukan per pax.
                 </p>
                 {availableGroups.length === 0 && (
-                  <p className="text-[10.5px] mt-1">Semua pemesanan aktif udah terhubung ke mitra masing-masing.</p>
+                  <p className="text-[0.6562rem] mt-1">Semua pemesanan aktif udah terhubung ke mitra masing-masing.</p>
                 )}
               </div>
               <div>
@@ -1314,7 +1314,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                 <div>
                   <label className="block mb-1 font-medium">Pemesanan yang Dibayar</label>
                   {payFormUnpaidBookings.length === 0 ? (
-                    <p className={`p-3 rounded-lg border ${styles.innerBg} text-[11px] italic`}>
+                    <p className={`p-3 rounded-lg border ${styles.innerBg} text-[0.6875rem] italic`}>
                       Mitra ini nggak punya pemesanan dengan komisi yang belum dibayar.
                     </p>
                   ) : (
@@ -1332,7 +1332,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                             />
                             <span className="flex-1">
                               <span className={`block font-medium ${styles.textTitle}`}>{pb.groupBookingCode} — {label}</span>
-                              <span className="block text-[10.5px] opacity-70">
+                              <span className="block text-[0.6562rem] opacity-70">
                                 {pb.packageName || 'Tanpa paket terhubung'}{!pb.packageId && ' (di luar HPP paket)'}
                               </span>
                             </span>
