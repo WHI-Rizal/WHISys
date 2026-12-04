@@ -143,3 +143,15 @@ html[data-palette="hangat"][data-mode="light"] .accent-emerald-500 { accent-colo
 html[data-palette="hangat"][data-mode="dark"] .divide-slate-800 > :not([hidden]) ~ :not([hidden]) { border-color: #37332c !important; }
 html[data-palette="hangat"][data-mode="dark"] .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(55,51,44,.6) !important; }
 html[data-palette="hangat"][data-mode="dark"] .bg-emerald-600.text-white, html[data-palette="hangat"][data-mode="dark"] .bg-emerald-500.text-white, html[data-palette="hangat"][data-mode="dark"] .bg-emerald-700.text-white { color: #1a1815 !important; }
+
+/* ===== Ukuran font dashboard otomatis (dipasang lewat class `whisys-fluid` di <html>
+   oleh dashboard/page.js, jadi halaman publik/login/portal TIDAK ikut berubah).
+   Semua ukuran teks & jarak dashboard berbasis rem, jadi ikut skala ini:
+   - jendela sempit / zoom-in  -> huruf mengecil pelan (batas bawah 15px biar teks kecil tetap terbaca)
+   - jendela lebar / zoom-out  -> huruf membesar pelan (batas atas 18px)
+   Contoh hasil: 2560px = 18px, 1920px = 17.3px, 1440px = 15.8px, 1280px = 15.3px, <= 1100px = 15px. */
+html.whisys-fluid {
+  font-size: clamp(15px, 0.3vw + 11.5px, 18px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
