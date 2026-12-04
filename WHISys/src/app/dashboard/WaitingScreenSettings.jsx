@@ -210,7 +210,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
       {/* LINK & KODE AKSES */}
       <div className={`p-4 rounded-xl border ${styles.innerBg} space-y-3`}>
         <div>
-          <label className={`block text-[11px] font-semibold ${styles.textSub} mb-1`}>Link untuk dibuka di TV</label>
+          <label className={`block text-[0.6875rem] font-semibold ${styles.textSub} mb-1`}>Link untuk dibuka di TV</label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input readOnly value={link} className={`${input} font-mono`} onFocus={(e) => e.target.select()} />
             <div className="flex gap-2 shrink-0">
@@ -225,16 +225,16 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
               </button>
             </div>
           </div>
-          <p className={`text-[11px] ${styles.textSub} mt-1.5`}>Siapa pun yang punya link ini bisa melihat layarnya (tanpa login), jadi jangan disebar. Kalau bocor, klik Ganti Kode lalu pasang link baru di TV. Setelah Ganti Kode, klik Simpan dulu.</p>
+          <p className={`text-[0.6875rem] ${styles.textSub} mt-1.5`}>Siapa pun yang punya link ini bisa melihat layarnya (tanpa login), jadi jangan disebar. Kalau bocor, klik Ganti Kode lalu pasang link baru di TV. Setelah Ganti Kode, klik Simpan dulu.</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-3">
-            <label className={`block text-[11px] font-semibold ${styles.textSub} mb-1`}>Kalimat sapaan (pojok kiri atas)</label>
+            <label className={`block text-[0.6875rem] font-semibold ${styles.textSub} mb-1`}>Kalimat sapaan (pojok kiri atas)</label>
             <input className={input} value={cfg.greeting || ''} onChange={(e) => update({ greeting: e.target.value })} placeholder="Selamat Datang di Wisata Halal Internasional" />
           </div>
           <div>
-            <label className={`block text-[11px] font-semibold ${styles.textSub} mb-1`}>Durasi bawaan per slide (detik)</label>
+            <label className={`block text-[0.6875rem] font-semibold ${styles.textSub} mb-1`}>Durasi bawaan per slide (detik)</label>
             <input type="number" min="3" className={input} value={cfg.defaultSeconds} onChange={(e) => update({ defaultSeconds: e.target.value })} />
           </div>
           <label className={`flex items-center gap-2 text-xs ${styles.textTitle} mt-5 cursor-pointer`}>
@@ -254,7 +254,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
           <h5 className={`text-xs font-bold ${styles.textTitle}`}>Daftar Slide ({cfg.slides.length}) <span className={`font-normal ${styles.textSub}`}>- tampil berurutan dari atas ke bawah</span></h5>
           <div className="flex gap-2 flex-wrap">
             {Object.entries(SLIDE_TYPES).map(([k, v]) => (
-              <button key={k} type="button" onClick={() => addSlide(k)} className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${styles.btn}`}>
+              <button key={k} type="button" onClick={() => addSlide(k)} className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[0.6875rem] font-medium ${styles.btn}`}>
                 <Plus className="w-3 h-3" /> {v.label}
               </button>
             ))}
@@ -267,10 +267,10 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
           <div key={s.id} className={`p-4 rounded-xl border ${styles.innerBg} ${s.enabled === false ? 'opacity-60' : ''}`}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
-                <span className={`text-[11px] font-bold ${SLIDE_TYPES[s.type]?.color || ''}`}>{i + 1}. {SLIDE_TYPES[s.type]?.label || s.type}</span>
+                <span className={`text-[0.6875rem] font-bold ${SLIDE_TYPES[s.type]?.color || ''}`}>{i + 1}. {SLIDE_TYPES[s.type]?.label || s.type}</span>
               </div>
               <div className="flex items-center gap-2">
-                <label className={`flex items-center gap-1.5 text-[11px] ${styles.textSub} cursor-pointer`}>
+                <label className={`flex items-center gap-1.5 text-[0.6875rem] ${styles.textSub} cursor-pointer`}>
                   <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-500" checked={s.enabled !== false} onChange={(e) => updateSlide(s.id, { enabled: e.target.checked })} /> Aktif
                 </label>
                 <button type="button" onClick={() => moveSlide(s.id, -1)} disabled={i === 0} className={`p-1.5 rounded-lg ${styles.btn} disabled:opacity-30`}><ArrowUp className="w-3.5 h-3.5" /></button>
@@ -281,22 +281,22 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-3">
               <div className="sm:col-span-3">
-                <label className={`block text-[11px] ${styles.textSub} mb-1`}>Judul slide</label>
+                <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Judul slide</label>
                 <input className={input} value={s.title || ''} onChange={(e) => updateSlide(s.id, { title: e.target.value })} />
               </div>
               <div>
-                <label className={`block text-[11px] ${styles.textSub} mb-1`}>Durasi (detik)</label>
+                <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Durasi (detik)</label>
                 <input type="number" min="3" className={input} value={s.seconds ?? ''} onChange={(e) => updateSlide(s.id, { seconds: e.target.value })} />
               </div>
 
               {s.type === 'packages' && (
                 <>
                   <div>
-                    <label className={`block text-[11px] ${styles.textSub} mb-1`}>Jumlah paket ditampilkan</label>
+                    <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Jumlah paket ditampilkan</label>
                     <input type="number" min="1" max="12" className={input} value={s.maxItems ?? 6} onChange={(e) => updateSlide(s.id, { maxItems: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className={`block text-[11px] ${styles.textSub} mb-1`}>Tampilan</label>
+                    <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Tampilan</label>
                     <select className={input} value={s.layout === 'cards' ? 'cards' : 'flyer'} onChange={(e) => updateSlide(s.id, { layout: e.target.value })}>
                       <option value="flyer">Flyer (gambar besar, 4 paket per halaman)</option>
                       <option value="cards">Kartu teks (tanpa gambar)</option>
@@ -306,54 +306,54 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
               )}
             </div>
 
-            {s.type === 'packages' && <p className={`text-[11px] ${styles.textSub} mt-2`}>Otomatis dari paket aktif yang berangkat paling dekat: flyer, tanggal, harga mulai, dan sisa seat terbaru. Flyer diambil dari Flyer Promosi Paket di menu Paket Travel. Paket tanpa flyer tampil dengan nama saja. Kalau paketnya lebih dari 4, halaman berganti tiap slide ini muncul lagi.</p>}
-            {s.type === 'testimonials' && <p className={`text-[11px] ${styles.textSub} mt-2`}>Otomatis dari ulasan jamaah bintang 4 sampai 5 yang ada ceritanya. Nama yang tampil cuma nama depan.</p>}
+            {s.type === 'packages' && <p className={`text-[0.6875rem] ${styles.textSub} mt-2`}>Otomatis dari paket aktif yang berangkat paling dekat: flyer, tanggal, harga mulai, dan sisa seat terbaru. Flyer diambil dari Flyer Promosi Paket di menu Paket Travel. Paket tanpa flyer tampil dengan nama saja. Kalau paketnya lebih dari 4, halaman berganti tiap slide ini muncul lagi.</p>}
+            {s.type === 'testimonials' && <p className={`text-[0.6875rem] ${styles.textSub} mt-2`}>Otomatis dari ulasan jamaah bintang 4 sampai 5 yang ada ceritanya. Nama yang tampil cuma nama depan.</p>}
 
             {s.type === 'video' && (
               <div className="mt-3 space-y-2">
                 <div>
-                  <label className={`block text-[11px] ${styles.textSub} mb-1`}>Link video</label>
+                  <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Link video</label>
                   <input className={input} value={s.videoUrl || ''} onChange={(e) => updateSlide(s.id, { videoUrl: e.target.value.trim() })} placeholder="https://www.youtube.com/watch?v=...  atau link langsung file .mp4" />
                 </div>
                 {/youtube\.com\/shorts\//i.test(s.videoUrl || '') && (
                   <div className="space-y-2 p-2 rounded-lg border border-emerald-500/30">
-                    <p className={`text-[11px] ${styles.textSub}`}>Terdeteksi YouTube Shorts. Layar otomatis dibagi dua: video di kiri, jadwal terdekat dan QR code di kanan.</p>
+                    <p className={`text-[0.6875rem] ${styles.textSub}`}>Terdeteksi YouTube Shorts. Layar otomatis dibagi dua: video di kiri, jadwal terdekat dan QR code di kanan.</p>
                     <div>
-                      <label className={`block text-[11px] ${styles.textSub} mb-1`}>Link tujuan QR code (kosong = halaman katalog)</label>
+                      <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Link tujuan QR code (kosong = halaman katalog)</label>
                       <input className={input} value={s.qrUrl || ''} onChange={(e) => updateSlide(s.id, { qrUrl: e.target.value.trim() })} placeholder="https://wa.me/62... atau link katalog" />
                     </div>
                     <div>
-                      <label className={`block text-[11px] ${styles.textSub} mb-1`}>Tulisan di samping QR</label>
+                      <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Tulisan di samping QR</label>
                       <input className={input} value={s.qrLabel || ''} onChange={(e) => updateSlide(s.id, { qrLabel: e.target.value })} placeholder="Scan untuk lihat katalog dan hitung harga paket" />
                     </div>
                   </div>
                 )}
                 {!/(youtube\.com|youtu\.be)/i.test(s.videoUrl || '') && (
-                  <label className={`flex items-center gap-2 text-[11px] ${styles.textSub} cursor-pointer`}>
+                  <label className={`flex items-center gap-2 text-[0.6875rem] ${styles.textSub} cursor-pointer`}>
                     <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-500" checked={!!s.untilEnd} onChange={(e) => updateSlide(s.id, { untilEnd: e.target.checked })} />
                     Tampil sampai video selesai (abaikan durasi di atas)
                   </label>
                 )}
-                <label className={`flex items-center gap-2 text-[11px] ${styles.textSub} cursor-pointer`}>
+                <label className={`flex items-center gap-2 text-[0.6875rem] ${styles.textSub} cursor-pointer`}>
                   <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-500" checked={!!s.sound} onChange={(e) => updateSlide(s.id, { sound: e.target.checked })} />
                   Suara aktif (butuh izin autoplay di perangkat TV, lihat petunjuk di bawah daftar slide)
                 </label>
-                <p className={`text-[11px] ${styles.textSub}`}>Video diputar otomatis dan diulang selama durasi slide. Tanpa "Suara aktif", video bisu. YouTube: tempel link biasa (pastikan video boleh disematkan). File: harus link langsung berakhiran .mp4 atau .webm yang bisa dibuka publik. Link Google Drive biasanya tidak bisa dipakai di sini.</p>
+                <p className={`text-[0.6875rem] ${styles.textSub}`}>Video diputar otomatis dan diulang selama durasi slide. Tanpa "Suara aktif", video bisu. YouTube: tempel link biasa (pastikan video boleh disematkan). File: harus link langsung berakhiran .mp4 atau .webm yang bisa dibuka publik. Link Google Drive biasanya tidak bisa dipakai di sini.</p>
               </div>
             )}
 
             {s.type === 'announcement' && (
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className={`block text-[11px] ${styles.textSub} mb-1`}>Teks pengumuman</label>
+                  <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Teks pengumuman</label>
                   <textarea rows={4} className={input} value={s.text || ''} onChange={(e) => updateSlide(s.id, { text: e.target.value })} placeholder="Isi promo, info, atau ucapan..." />
                 </div>
                 <div>
-                  <label className={`block text-[11px] ${styles.textSub} mb-1`}>Gambar / flyer (opsional)</label>
+                  <label className={`block text-[0.6875rem] ${styles.textSub} mb-1`}>Gambar / flyer (opsional)</label>
                   {s.imageUrl ? (
                     <div className="space-y-2">
                       <img src={s.imageUrl} alt="" className="max-h-28 rounded-lg border border-slate-700" />
-                      <button type="button" onClick={() => updateSlide(s.id, { imageUrl: '' })} className="text-[11px] text-rose-500 hover:underline">Hapus gambar</button>
+                      <button type="button" onClick={() => updateSlide(s.id, { imageUrl: '' })} className="text-[0.6875rem] text-rose-500 hover:underline">Hapus gambar</button>
                     </div>
                   ) : (
                     <label className={`flex items-center justify-center gap-2 p-4 rounded-lg border border-dashed cursor-pointer text-xs ${styles.textSub} hover:border-emerald-500`}>
@@ -361,7 +361,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => { handleImage(s.id, e.target.files?.[0]); e.target.value = ''; }} />
                     </label>
                   )}
-                  <p className={`text-[10px] ${styles.textSub} mt-1`}>Gambar dikecilkan otomatis. Kalau cuma gambar tanpa teks, gambar tampil penuh seperti flyer.</p>
+                  <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>Gambar dikecilkan otomatis. Kalau cuma gambar tanpa teks, gambar tampil penuh seperti flyer.</p>
                 </div>
               </div>
             )}
@@ -370,7 +370,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
 
         <details className={`p-4 rounded-xl border ${styles.innerBg}`}>
           <summary className={`text-xs font-semibold ${styles.textTitle} cursor-pointer`}>Petunjuk: supaya video bersuara otomatis tanpa klik (Chrome/Edge di PC TV)</summary>
-          <div className={`mt-3 space-y-2 text-[11px] ${styles.textSub} leading-relaxed`}>
+          <div className={`mt-3 space-y-2 text-[0.6875rem] ${styles.textSub} leading-relaxed`}>
             <p>Browser melarang suara otomatis kecuali diizinkan. Izinkan hanya untuk alamat sistem ini lewat kebijakan browser di komputer yang tersambung ke TV (sekali saja):</p>
             <p><strong className={styles.textTitle}>Chrome (Windows)</strong>: buka Registry Editor, buat key <span className="font-mono">HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\AutoplayAllowlist</span>. Di dalamnya buat String Value bernama <span className="font-mono">1</span> dengan isi <span className="font-mono">{origin || 'https://alamat-sistem-anda'}</span>.</p>
             <p><strong className={styles.textTitle}>Edge (Windows)</strong>: sama, tapi key-nya <span className="font-mono">HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\AutoplayAllowlist</span>.</p>
@@ -379,7 +379,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
           </div>
         </details>
 
-        <p className={`text-[11px] ${styles.textSub}`}>Ukuran data slide sekarang sekitar {sizeKb} KB (batas sekitar 900 KB). Perubahan baru tampil di TV setelah klik Simpan, paling lama 5 menit karena TV refresh sendiri.</p>
+        <p className={`text-[0.6875rem] ${styles.textSub}`}>Ukuran data slide sekarang sekitar {sizeKb} KB (batas sekitar 900 KB). Perubahan baru tampil di TV setelah klik Simpan, paling lama 5 menit karena TV refresh sendiri.</p>
       </div>
     </div>
   );
