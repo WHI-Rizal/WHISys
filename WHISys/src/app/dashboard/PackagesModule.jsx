@@ -1195,6 +1195,15 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         // supaya jumlah seat yang udah kepake (booking existing) tetap
         // konsisten, bukan malah ke-reset balik penuh.
         const originalPkg = packagesList.find(p => p.id === editingPackageId);
+        // 7 Des 2026: harga paket yang omzetnya sudah "Diakui" nggak boleh
+        // diubah (perubahan harga otomatis ngubah tagihan semua booking aktif,
+        // padahal jurnal pengakuannya udah dibekukan). Data lain tetap boleh.
+        if (originalPkg?.revenueRecognized && ['priceMain', 'priceQuad', 'priceTriple', 'priceDouble'].some(
+          k => Number(originalPkg?.[k] || 0) !== Number(payload[k] || 0)
+        )) {
+          alert(`Harga paket "${originalPkg.name}" tidak bisa diubah karena omzet & HPP-nya sudah "Diakui" dan sudah masuk Laporan Laba Rugi (perubahan harga ikut mengubah tagihan semua booking aktif).\n\nBatalkan dulu pengakuan pendapatan paket ini (Laporan Keuangan → Laba Rugi → "Batalkan Pengakuan"), ubah harganya, lalu klik "Akui Pendapatan" lagi. Data paket selain harga tetap bisa disimpan tanpa perlu itu.`);
+          return;
+        }
         if (originalPkg) {
           const oldTotal = Number(originalPkg.quotaTotal || 0);
           const oldRemaining = Number(originalPkg.quotaRemaining ?? originalPkg.quotaTotal ?? 0);
