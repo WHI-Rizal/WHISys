@@ -2233,10 +2233,24 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
     // masuk), TAPI saldo Deposit Pemesan yang udah kepotong pas setoran ini
     // dicatat SENGAJA nggak otomatis dibalikin di sini (lihat komentar di
     // bawah) — staff gampang lupa itu kalau nggak diingetin di titik ini.
+    // Perbaikan audit 7 Des 2026 (#2): bagian yang dibayar pakai Saldo Deposit
+    // sekarang DIKEMBALIKAN otomatis ke Saldo Deposit Pemesan masing-masing
+    // (dulu cuma diperingatkan & harus dikoreksi manual, sering kelupaan).
     const depositDocs = row.docs.filter(d => d.paymentMethod === 'Saldo Deposit');
+    const depositRestoreByOrderer = new Map();
+    for (const d of depositDocs) {
+      const bk = bookingsList.find(b => b.id === d.bookingId);
+      if (!bk?.ordererId) {
+        alert(`Sebagian setoran ini dibayar pakai Saldo Deposit, tapi booking ${d.bookingCode || bk?.bookingCode || '-'} nggak punya data Pemesan — saldo deposit nggak bisa dikembalikan otomatis. Isi dulu Pemesan di Edit Booking, atau hubungi tim IT/Finance.`);
+        return;
+      }
+      const prev = depositRestoreByOrderer.get(bk.ordererId) || { name: bk.ordererName, amount: 0, code: bk.groupBookingCode || bk.bookingCode || d.bookingCode || '' };
+      prev.amount += Number(d.amount) || 0;
+      depositRestoreByOrderer.set(bk.ordererId, prev);
+    }
     if (depositDocs.length > 0) {
       const depositTotal = depositDocs.reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
-      confirmMsg += `\n\nPERHATIAN: Rp ${depositTotal.toLocaleString('id-ID')} dari transaksi ini dibayar pakai Saldo Deposit — saldo Deposit Pemesan yang udah kepotong TIDAK akan otomatis dikembalikan. Kalau setoran ini dihapus karena salah catat, koreksi saldo Deposit Pemesan-nya secara manual lewat modul Data Master Jamaah/Booking.`;
+      confirmMsg += `\n\nRp ${depositTotal.toLocaleString('id-ID')} dari transaksi ini dibayar pakai Saldo Deposit — nominal itu akan dikembalikan otomatis ke Saldo Deposit Pemesan.`;
     }
     if (!confirm(confirmMsg)) return;
     try {
@@ -2246,6 +2260,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       const netOfDoc = (d) => d.settlementStatus === 'pending' ? 0 : (Number(d.amount) || 0) - (Number(d.mdrAmount) || 0);
       const rowNetAmount = row.docs.reduce((acc, d) => acc + netOfDoc(d), 0);
       await Promise.all(row.docs.map(d => deleteDoc(doc(db, 'payments_income', d.id))));
+      for (const [ordererId, info] of depositRestoreByOrderer.entries()) {
+        await adjustDepositBalance(ordererId, info.name, Math.round(info.amount), 'usage_reversal',
+          `Setoran ${info.code} (dibayar pakai Saldo Deposit) dihapus — saldo dikembalikan`, info.code);
+      }
       await Promise.all(row.docs.map(d => deleteJournalEntriesBySource('income_payment', d.id)));
       // Uang yang beneran masuk ke Kas/Bank dicatat SATU baris mutasi per
       // transaksi setoran asli (lihat handleIncomeSubmit) — jadi pas
@@ -4262,6 +4280,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             topup: { label: 'Titip Deposit', cls: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
             withdrawal: { label: 'Pengembalian', cls: 'bg-amber-500/10 text-amber-500 border-amber-500/20' },
             usage: { label: 'Dipakai Bayar Setoran', cls: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
+            usage_reversal: { label: 'Batal Pakai (Hapus/Koreksi Setoran)', cls: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
             refund_conversion: { label: 'Konversi Refund Batal', cls: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' },
             excess_conversion: { label: 'Kelebihan (Tagihan Turun)', cls: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' },
           };
