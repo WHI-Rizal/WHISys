@@ -102,6 +102,9 @@ export default function DashboardPage() {
   // State untuk navigasi antar modul
   const [selectedBookingForModal, setSelectedBookingForModal] = useState(null);
   const [selectedJamaahForModal, setSelectedJamaahForModal] = useState(null);
+  // Diklik dari kartu "Paspor < 6 Bulan Expired" → buka Data Master Jamaah
+  // yang langsung kefilter ke paspor bermasalah.
+  const [jamaahPassportFilter, setJamaahPassportFilter] = useState(false);
 
   // Sidebar bisa di-collapse jadi rail ikon doang, biar area konten utama
   // (tabel-tabel yang lebar kayak Booking & Manifest) dapet ruang lebih luas.
@@ -883,15 +886,21 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className={`${currentTheme.card} p-5 rounded-xl flex items-center justify-between border transition-colors`}>
+              <button
+                type="button"
+                onClick={() => { setJamaahPassportFilter(true); changeMenu('jamaah'); }}
+                title="Lihat daftar jamaah yang paspornya expired / kurang dari 6 bulan"
+                className={`${currentTheme.card} p-5 rounded-xl flex items-center justify-between border transition-colors text-left w-full cursor-pointer hover:border-amber-500/60 hover:shadow-lg`}
+              >
                 <div>
                   <p className={`text-xs font-medium ${currentTheme.subText} mb-1`}>Paspor &lt; 6 Bulan Expired</p>
                   <h3 className="text-2xl font-bold text-amber-400">{realStats.expiringPassportsCount} Paspor</h3>
+                  <p className="text-[0.6875rem] text-amber-500 mt-1 font-medium">Klik untuk lihat daftar →</p>
                 </div>
                 <div className="p-3 rounded-lg bg-amber-500/10 text-amber-400">
                   <AlertCircle className="w-6 h-6" />
                 </div>
-              </div>
+              </button>
 
               <div className={`${currentTheme.card} p-5 rounded-xl flex items-center justify-between border transition-colors`}>
                 <div>
@@ -991,7 +1000,7 @@ export default function DashboardPage() {
         {activeMenu === 'packages' && <PackagesModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} />}
 
         {/* MODUL MASTER DATA JAMAAH */}
-        {activeMenu === 'jamaah' && <JamaahModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} targetJamaahId={selectedJamaahForModal} onTargetHandled={() => setSelectedJamaahForModal(null)} />}
+        {activeMenu === 'jamaah' && <JamaahModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} targetJamaahId={selectedJamaahForModal} onTargetHandled={() => setSelectedJamaahForModal(null)} initialPassportFilter={jamaahPassportFilter} onPassportFilterHandled={() => setJamaahPassportFilter(false)} />}
 
         {/* MODUL BOOKING & MANIFEST */}
         {activeMenu === 'bookings' && (
