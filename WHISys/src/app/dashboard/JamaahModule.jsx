@@ -9,6 +9,27 @@ import { logActivity } from '../../lib/activityLog';
 import { getNextCustomerCode as getNextCustomerCodeAtomic } from '../../lib/customerCode';
 import { parseNikBirthInfo } from '../../lib/nik';
 
+// Paspor dianggap "bermasalah" kalau expired-nya kurang dari 6 bulan dari
+// hari ini (termasuk yang udah lewat). Logikanya SAMA PERSIS dengan hitungan
+// kartu "Paspor < 6 Bulan Expired" di Dashboard Utama (page.js), biar angka
+// di kartu & jumlah baris hasil filter di sini selalu cocok.
+const isPassportExpiringSoon = (expiry) => {
+  if (!expiry) return false;
+  const d = new Date(expiry);
+  if (isNaN(d.getTime())) return false;
+  const limit = new Date();
+  limit.setMonth(limit.getMonth() + 6);
+  return d < limit;
+};
+const isPassportExpired = (expiry) => {
+  if (!expiry) return false;
+  const d = new Date(expiry);
+  if (isNaN(d.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return d < today;
+};
+
 const formatDateDDMMYYYY = (dateString) => {
   if (!dateString || dateString === '-') return '-';
   const date = new Date(dateString);
@@ -19,7 +40,7 @@ const formatDateDDMMYYYY = (dateString) => {
   return `${day}/${month}/${year}`;
 };
 
-export default function JamaahModule({ theme = 'dark', currentUser = null, userRole = '', targetJamaahId = null, onTargetHandled = null }) {
+export default function JamaahModule({ theme = 'dark', currentUser = null, userRole = '', targetJamaahId = null, onTargetHandled = null, initialPassportFilter = false, onPassportFilterHandled = null }) {
   // Audit 2 Des 2026: hapus data jamaah cuma Finance & Super Admin
   // (sinkron dengan firestore.rules match /jamaah — allow delete).
   const roleLc = String(userRole || currentUser?.role || '').toLowerCase();
@@ -45,6 +66,9 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
   const [jamaahList, setJamaahList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  // Filter "cuma paspor < 6 bulan expired" — bisa dinyalain dari kartu di
+  // Dashboard Utama (initialPassportFilter) atau tombol di toolbar modul ini.
+  const [passportFilter, setPassportFilter] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [isSavingJamaah, setIsSavingJamaah] = useState(false);
@@ -216,6 +240,19 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     if (onTargetHandled) onTargetHandled();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetJamaahId, jamaahList]);
+
+  // Dibuka dari kartu "Paspor < 6 Bulan Expired" di Dashboard Utama:
+  // langsung tampilkan jamaah yang paspornya bermasalah, urut dari yang
+  // paling cepat/paling lama expired.
+  useEffect(() => {
+    if (!initialPassportFilter) return;
+    setActiveTab('jamaah');
+    setPassportFilter(true);
+    setSortField('passportExpiry');
+    setSortDir('asc');
+    if (onPassportFilterHandled) onPassportFilterHandled();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPassportFilter]);
 
   // Kode unik customer (CSTxxxxxx) sekarang dijamin unik & atomik lewat
   // helper terpusat di lib/customerCode.js (transaksi Firestore atas
@@ -440,7 +477,9 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     }
   };
 
-  const filteredList = jamaahList.filter(
+  const passportProblemCount = jamaahList.filter((j) => isPassportExpiringSoon(j.passportExpiry)).length;
+
+  const filteredList = jamaahList.filter((j) => !passportFilter || isPassportExpiringSoon(j.passportExpiry)).filter(
     (j) =>
       (j.customerCode && j.customerCode.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (j.fullName && j.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -521,6 +560,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
           >
             <option value="customerCode">Urutkan: Kode CST</option>
             <option value="fullName">Urutkan: Nama Jamaah</option>
+            <option value="passportExpiry">Urutkan: Tgl Expired Paspor</option>
           </select>
           <button
             type="button"
@@ -530,8 +570,32 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
           >
             {sortDir === 'asc' ? '↑ A-Z' : '↓ Z-A'}
           </button>
+          <button
+            type="button"
+            onClick={() => setPassportFilter((prev) => !prev)}
+            className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors ${passportFilter ? 'bg-amber-500 text-white' : `${styles.inputBg} text-amber-500 hover:bg-amber-500/10`}`}
+            title="Tampilkan cuma jamaah yang paspornya expired atau kurang dari 6 bulan lagi expired"
+          >
+            <AlertCircle className="w-3.5 h-3.5" /> Paspor &lt; 6 Bln ({passportProblemCount})
+          </button>
         </div>
       </div>
+
+      {passportFilter && (
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-500 p-3 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 font-medium">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            Menampilkan {filteredList.length} jamaah dengan paspor expired / kurang dari 6 bulan lagi expired. Merah = sudah expired.
+          </span>
+          <button
+            type="button"
+            onClick={() => setPassportFilter(false)}
+            className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-amber-500 text-white font-medium hover:bg-amber-600 transition-colors"
+          >
+            Tampilkan Semua Jamaah
+          </button>
+        </div>
+      )}
 
       <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
         <div className="hidden md:block overflow-x-auto">
@@ -569,11 +633,12 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                 </tr>
               ) : sortedList.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className={`p-8 text-center ${styles.textSub}`}>Belum ada data jamaah.</td>
+                  <td colSpan="6" className={`p-8 text-center ${styles.textSub}`}>{passportFilter ? 'Tidak ada jamaah dengan paspor expired / kurang dari 6 bulan.' : 'Belum ada data jamaah.'}</td>
                 </tr>
               ) : (
                 sortedList.map((item) => {
-                  const isExpiringSoon = item.passportExpiry && new Date(item.passportExpiry) < new Date(Date.now() + 180 * 24 * 60 * 60 * 1000);
+                  const isExpiringSoon = isPassportExpiringSoon(item.passportExpiry);
+                  const isExpired = isPassportExpired(item.passportExpiry);
                   return (
                     <tr key={item.id} className={`${isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'} transition-colors`}>
                       <td className="p-4 font-mono font-bold text-emerald-500">
@@ -595,9 +660,9 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                       <td className="p-4">
                         <span className="font-semibold text-emerald-500 font-mono block">{item.passportNumber || 'Belum Ada'}</span>
                         {item.passportExpiry && (
-                          <span className={`text-[0.6875rem] flex items-center gap-1 ${isExpiringSoon ? 'text-amber-500 font-bold' : styles.textSub}`}>
+                          <span className={`text-[0.6875rem] flex items-center gap-1 ${isExpired ? 'text-red-500 font-bold' : isExpiringSoon ? 'text-amber-500 font-bold' : styles.textSub}`}>
                             {isExpiringSoon && <AlertCircle className="w-3 h-3" />}
-                            Exp: {formatDateDDMMYYYY(item.passportExpiry)}
+                            Exp: {formatDateDDMMYYYY(item.passportExpiry)}{isExpired && ' (sudah expired)'}
                           </span>
                         )}
                       </td>
@@ -634,10 +699,11 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
           {loading ? (
             <div className={`p-8 text-center ${styles.textSub}`}>Memuat data jamaah...</div>
           ) : sortedList.length === 0 ? (
-            <div className={`p-8 text-center ${styles.textSub}`}>Belum ada data jamaah.</div>
+            <div className={`p-8 text-center ${styles.textSub}`}>{passportFilter ? 'Tidak ada jamaah dengan paspor expired / kurang dari 6 bulan.' : 'Belum ada data jamaah.'}</div>
           ) : (
             sortedList.map((item) => {
-              const isExpiringSoon = item.passportExpiry && new Date(item.passportExpiry) < new Date(Date.now() + 180 * 24 * 60 * 60 * 1000);
+              const isExpiringSoon = isPassportExpiringSoon(item.passportExpiry);
+                  const isExpired = isPassportExpired(item.passportExpiry);
               return (
                 <div key={item.id} className={`${styles.innerBg} border rounded-xl p-4 space-y-2`}>
                   <div className="flex items-start justify-between gap-2">
@@ -660,9 +726,9 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
                       Paspor: <span className="font-semibold text-emerald-500 font-mono">{item.passportNumber || 'Belum Ada'}</span>
                     </div>
                     {item.passportExpiry && (
-                      <div className={`flex items-center gap-1 ${isExpiringSoon ? 'text-amber-500 font-bold' : ''}`}>
+                      <div className={`flex items-center gap-1 ${isExpired ? 'text-red-500 font-bold' : isExpiringSoon ? 'text-amber-500 font-bold' : ''}`}>
                         {isExpiringSoon && <AlertCircle className="w-3 h-3" />}
-                        Exp: {formatDateDDMMYYYY(item.passportExpiry)}
+                        Exp: {formatDateDDMMYYYY(item.passportExpiry)}{isExpired && ' (sudah expired)'}
                       </div>
                     )}
                     <div>Alamat: {item.address || '-'}</div>
