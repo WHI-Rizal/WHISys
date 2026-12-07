@@ -344,6 +344,20 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
     return true;
   };
 
+  // 7 Des 2026: cek status "Diakui" paket LANGSUNG dari database (bukan state
+  // lokal yang bisa basi kalau pengakuannya baru diubah di Laporan Keuangan).
+  // Balik objek paketnya kalau sudah diakui, null kalau belum / nggak ada.
+  const getRecognizedPackageFresh = async (packageIds) => {
+    const ids = Array.from(new Set((Array.isArray(packageIds) ? packageIds : [packageIds]).filter(Boolean)));
+    for (const id of ids) {
+      const snap = await getDoc(doc(db, 'packages', id));
+      if (snap.exists() && snap.data().revenueRecognized) return { id, ...snap.data() };
+    }
+    return null;
+  };
+  const recognizedBlockMsg = (pkgName, actionLabel) =>
+    `${actionLabel} tidak bisa dilakukan karena omzet & HPP paket "${pkgName}" sudah "Diakui" dan sudah masuk Laporan Laba Rugi.\n\nBatalkan dulu pengakuan pendapatan paket ini (Laporan Keuangan → Laba Rugi → "Batalkan Pengakuan"), lakukan perubahannya, lalu klik "Akui Pendapatan" lagi — tanggal pengakuannya otomatis kembali ke tanggal sebelumnya, jadi semuanya tetap masuk bulan itu.`;
+
   const styles = {
     cardBg: isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-sm',
     innerBg: isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200',
@@ -2066,6 +2080,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
           return 0;
         });
       if (groupItems.length === 0) return;
+      {
+        const recognized = await getRecognizedPackageFresh(groupItems.map(b => b.packageId));
+        if (recognized) { alert(recognizedBlockMsg(recognized.name || recognized.id, 'Mencatat setoran')); return; }
+      }
 
       const amountVal = Number(incomeForm.amount);
       const paxCount = groupItems.length;
@@ -2358,6 +2376,13 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
         return;
       }
       const selectedPkg = packagesList.find(p => p.id === vendorBillForm.packageId);
+      // 7 Des 2026 (sisa audit #2): tagihan ke paket yang sudah "Diakui" dulu
+      // lolos — nominalnya nyangkut di Biaya Dibayar Dimuka & nggak pernah
+      // jadi HPP. Sekarang diblok, sama kayak pembayaran vendor.
+      {
+        const recognized = await getRecognizedPackageFresh(selectedPkg?.id);
+        if (recognized) { alert(recognizedBlockMsg(recognized.name || selectedPkg?.name, 'Mencatat tagihan vendor ke paket ini')); return; }
+      }
       const billAmountVal = Number(vendorBillForm.amount);
       if (!billAmountVal || billAmountVal <= 0) {
         alert("Isi nominal tagihan yang valid.");
@@ -2483,6 +2508,13 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
     // dikosongkan paketnya (metode itu wajib punya paket).
     const oldPkgId = bill.packageId || '';
     const newPkgId = selectedPkg?.id || '';
+    // 7 Des 2026: nominal atau paket tagihan nggak boleh diubah kalau paket
+    // lama/barunya sudah "Diakui" (data lain seperti no. tagihan, jatuh tempo,
+    // catatan tetap boleh).
+    if (newAmount !== Number(bill.amount) || oldPkgId !== newPkgId) {
+      const recognized = await getRecognizedPackageFresh([oldPkgId, newPkgId]);
+      if (recognized) { alert(recognizedBlockMsg(recognized.name || recognized.id, 'Mengubah nominal/paket tagihan vendor ini')); return false; }
+    }
     let paymentsToFill = [];
     let paymentsToChange = [];
     let paymentsKeptDeposit = 0;
