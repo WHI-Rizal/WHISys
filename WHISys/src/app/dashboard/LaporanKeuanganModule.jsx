@@ -13,6 +13,7 @@ import autoTable from 'jspdf-autotable';
 import DateFieldID from '@/components/DateFieldID';
 import { logActivity } from '../../lib/activityLog';
 import { calculatePPN } from '../../lib/ppn';
+import { buildRevenueTransactions, refundBookingIdsHittingRevenue, latestRecognitionEntry } from '../../lib/revenueAdjustments';
 import {
   COA, ACC, seedChartOfAccounts, fetchAllJournalEntries, fetchChartOfAccounts,
   runInitialJournalMigration, postJournalEntry, postRevenueRecognition, postRevenueUnrecognition,
@@ -462,6 +463,14 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
   // ---- Koreksi per booking dari popup Rekonsiliasi Piutang ----
   // Total uang yang BENERAN tercatat di Riwayat Setoran (payments_income)
   // buat satu booking. Ini sumber kebenaran buat "Total Dibayar".
+  // Perbaikan audit 7 Des 2026 (#1): Laba Rugi & Akui Pendapatan pakai
+  // setoran + baris koreksi refund batal / pindah reschedule (lihat
+  // src/lib/revenueAdjustments.js), bukan payments_income mentah.
+  const revenueTransactions = useMemo(
+    () => buildRevenueTransactions(paymentsIncome, bookingsList),
+    [paymentsIncome, bookingsList]
+  );
+
   const arPaidFromPayments = (bookingId) => (paymentsIncome || [])
     .filter(p => p.bookingId === bookingId)
     .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
@@ -1270,7 +1279,8 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
       {activeTab === 'profit_loss' && (
         <ProfitLossTab
           styles={styles} isDark={isDark} currentUser={currentUser}
-          transactions={paymentsIncome} vendorPayments={paymentsVendor}
+          transactions={revenueTransactions} vendorPayments={paymentsVendor}
+          journalEntries={journalEntries}
           operationalExpenses={operationalExpenses} packagesList={packagesList}
           commissionPayments={commissionPayments}
           onRefresh={fetchData}
@@ -2173,7 +2183,7 @@ function ArApTab({ styles, isDark, bookingsList, vendorBills, vendorsList }) {
 // =====================================================================
 // TAB 6: LABA RUGI (P&L) — dipindah dari FinanceModule.jsx tab "Laporan"
 // =====================================================================
-function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPayments: allVendorPayments, operationalExpenses, packagesList, commissionPayments = [], onRefresh }) {
+function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPayments: allVendorPayments, operationalExpenses, packagesList, commissionPayments = [], journalEntries = [], onRefresh }) {
   // Komisi mitra/agen yang alokasinya ketaut ke paket tertentu (lihat
   // `allocations` di partner_commission_payments, diisi AgentsModule.jsx
   // pas staf pilih pemesanan mana yang dibayar) — di-flatten sekali di sini
@@ -2417,8 +2427,13 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
     if (!pkgToRecognize) return;
     try {
       const isoDate = new Date(recognizeDateInput).toISOString();
+      // Koreksi refund/reschedule yang jurnal batalnya UDAH langsung ngurangin
+      // akun Pendapatan (batal waktu paket masih berstatus diakui) nggak
+      // dikurangkan lagi di sini, biar nggak kepotong dua kali.
+      const refundAlreadyInRevenue = refundBookingIdsHittingRevenue(journalEntries);
       const incomeTotal = transactions
         .filter(tx => (tx.packageId ? tx.packageId === pkgToRecognize.id : tx.packageName === pkgToRecognize.name))
+        .filter(tx => !(tx.isRevenueAdjustment && refundAlreadyInRevenue.has(tx.bookingId)))
         .reduce((acc, tx) => acc + (Number(tx.amount) || 0), 0);
       // HPP paket ini = biaya vendor + komisi mitra/agen yang udah dibayar &
       // dialokasikan ke paket ini (lihat getCommissionTotalForPackage di
@@ -2455,10 +2470,30 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
         + getCommissionTotalForPackage(pkg.id);
 
       await updateDoc(doc(db, 'packages', pkg.id), { revenueRecognized: false, recognizedAt: null });
-      await postRevenueUnrecognition({
-        packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
-        date: new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
-      }).catch(err => console.error('Gagal posting jurnal batal pengakuan pendapatan:', err));
+      // Perbaikan audit 7 Des 2026 (#1): balik PERSIS jurnal "Akui Pendapatan"
+      // terakhir paket ini (debit<->kredit), bukan hitung ulang dari data
+      // sekarang — nominal hitungan ulang bisa beda dari yang dulu diposting
+      // (misal jurnal lama masih ikut ngitung setoran booking batal/
+      // reschedule), dan selisihnya bakal nyangkut selamanya di Neraca.
+      // Ini juga jalan buat MEMBETULKAN paket lama: Batalkan Pengakuan lalu
+      // Akui Pendapatan lagi -> jurnal lama dibalik utuh, jurnal baru pakai
+      // angka yang sudah dikoreksi.
+      const lastRecognition = latestRecognitionEntry(journalEntries, pkg.id);
+      if (lastRecognition && (lastRecognition.lines || []).length > 0) {
+        await postJournalEntry({
+          date: new Date().toISOString(),
+          description: `Batalkan Pengakuan Pendapatan - ${pkg.name || pkg.id}`,
+          source: 'revenue_unrecognition', sourceDocId: pkg.id, reference: pkg.name || '',
+          lines: lastRecognition.lines.map(l => ({ ...l, debit: Number(l.credit) || 0, credit: Number(l.debit) || 0 })),
+          isReversal: true,
+          createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
+        }).catch(err => console.error('Gagal posting jurnal batal pengakuan pendapatan:', err));
+      } else {
+        await postRevenueUnrecognition({
+          packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
+          date: new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
+        }).catch(err => console.error('Gagal posting jurnal batal pengakuan pendapatan:', err));
+      }
       await onRefresh();
       setSelectedPackageForDetail(prev => prev && prev.id === pkg.id ? { ...prev, revenueRecognized: false, recognizedAt: null } : prev);
     } catch (err) {
