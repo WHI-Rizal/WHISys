@@ -2414,7 +2414,15 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
   const openRecognizeModal = (pkg) => {
     const parsedDeparture = pkg.departureDate ? new Date(pkg.departureDate) : null;
-    const defaultDate = parsedDeparture && !isNaN(parsedDeparture.getTime())
+    // 7 Des 2026: kalau paket ini PERNAH diakui (lalu dibatalkan pengakuannya,
+    // misal buat nyatet pelunasan vendor yang mundur), default tanggalnya =
+    // tanggal pengakuan sebelumnya. Jadi pelunasan vendor bulan Oktober untuk
+    // paket yang diakui September tetap masuk HPP September.
+    const prevRecognition = latestRecognitionEntry(journalEntries, pkg.id);
+    const prevRecognitionDate = prevRecognition?.date ? new Date(prevRecognition.date) : null;
+    const defaultDate = prevRecognitionDate && !isNaN(prevRecognitionDate.getTime())
+      ? prevRecognitionDate.toISOString().slice(0, 10)
+      : parsedDeparture && !isNaN(parsedDeparture.getTime())
       ? parsedDeparture.toISOString().slice(0, 10)
       : todayISODate();
     setPkgToRecognize(pkg);
@@ -2481,7 +2489,12 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       const lastRecognition = latestRecognitionEntry(journalEntries, pkg.id);
       if (lastRecognition && (lastRecognition.lines || []).length > 0) {
         await postJournalEntry({
-          date: new Date().toISOString(),
+          // Dated SAMA dengan jurnal pengakuan yang dibalik (bukan hari ini),
+          // biar di bulan pengakuan itu jurnal lama & pembaliknya saling hapus,
+          // lalu jurnal pengakuan baru (dengan HPP vendor lengkap) yang tersisa.
+          // Kalau pembaliknya dated hari ini, bulan pengakuan kebaca dobel &
+          // bulan sekarang kebaca minus.
+          date: lastRecognition.date || pkg.recognizedAt || new Date().toISOString(),
           description: `Batalkan Pengakuan Pendapatan - ${pkg.name || pkg.id}`,
           source: 'revenue_unrecognition', sourceDocId: pkg.id, reference: pkg.name || '',
           lines: lastRecognition.lines.map(l => ({ ...l, debit: Number(l.credit) || 0, credit: Number(l.debit) || 0 })),
@@ -2491,7 +2504,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       } else {
         await postRevenueUnrecognition({
           packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
-          date: new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
+          date: pkg.recognizedAt || new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
         }).catch(err => console.error('Gagal posting jurnal batal pengakuan pendapatan:', err));
       }
       await onRefresh();
