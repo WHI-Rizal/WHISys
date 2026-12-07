@@ -1298,10 +1298,16 @@ Terimakasih🙏`;
       alert(RECON_BLOCK_MSG);
       return;
     }
-    if (!confirm("Apakah Anda yakin ingin menghapus catatan pembayaran ini?")) return;
+    const payIsDeposit = oldPayForRecon?.paymentMethod === 'Saldo Deposit';
+    if (payIsDeposit && !(await validateDepositPaymentChange(selectedBookingForHistory, 0))) return;
+    if (!confirm(`Apakah Anda yakin ingin menghapus catatan pembayaran ini?${payIsDeposit ? `\n\nSetoran ini dibayar pakai Saldo Deposit — Rp ${(Number(oldPayForRecon?.amount) || 0).toLocaleString('id-ID')} akan dikembalikan ke Saldo Deposit ${selectedBookingForHistory?.ordererName || 'Pemesan'}.` : ''}`)) return;
     try {
       const oldPay = paymentHistory.find(p => p.id === payId);
       await deleteDoc(doc(db, 'payments_income', payId));
+      if (oldPay?.paymentMethod === 'Saldo Deposit') {
+        await restoreDepositForPayment(selectedBookingForHistory, Number(oldPay.amount) || 0,
+          `Setoran booking ${selectedBookingForHistory?.bookingCode || ''} (dibayar pakai Saldo Deposit) dihapus — saldo dikembalikan`);
+      }
       // Balikin lagi saldo akun Kas/Bank asalnya (kalau bukan dibayar pakai
       // Saldo Deposit — itu nggak nyentuh akun sama sekali). Kalau doc ini
       // porsi dari setoran grup yang digabung jadi 1 baris mutasi
@@ -1417,6 +1423,10 @@ Terimakasih🙏`;
       alert(RECON_BLOCK_MSG);
       return;
     }
+    const depositDelta = oldPay?.paymentMethod === 'Saldo Deposit'
+      ? Math.round(Number(paymentEditForm.amount) - (Number(oldPay.amount) || 0))
+      : 0;
+    if (depositDelta !== 0 && !(await validateDepositPaymentChange(selectedBookingForHistory, depositDelta))) return;
     setSavingPaymentEdit(true);
     try {
       const editMdr = resolveEditMdr(oldPay, paymentEditForm.paymentMethod, paymentEditForm.amount);
@@ -1443,6 +1453,10 @@ Terimakasih🙏`;
         // sengaja ganti tanggalnya.
         ...(paymentEditForm.date ? { createdAt: resolvePaymentCreatedAt(paymentEditForm.date) } : {})
       });
+      if (depositDelta !== 0) {
+        await restoreDepositForPayment(selectedBookingForHistory, -depositDelta,
+          `Koreksi nominal setoran booking ${selectedBookingForHistory?.bookingCode || ''} (Saldo Deposit): Rp ${(Number(oldPay.amount) || 0).toLocaleString('id-ID')} -> Rp ${Number(paymentEditForm.amount).toLocaleString('id-ID')}`);
+      }
 
       // Kalau akun Kas/Bank-nya DIGANTI (bukan cuma nominal), uangnya harus
       // dipindah PENUH dari akun lama ke akun baru — bukan cuma nyesuain
@@ -2077,6 +2091,64 @@ Terimakasih🙏`;
   // default tetap "sekarang" kalau nggak dikasih, jadi semua pemanggil
   // lain (batal/refund, pemakaian saldo deposit buat bayar setoran, dst)
   // nggak berubah behaviornya sama sekali.
+  // Perbaikan audit 7 Des 2026 (#3): kode booking/grup DIJAMIN unik.
+  // Dulu kodenya cuma `BK-`/`GRP-` + 6 digit terakhir jam sistem (ms), yang
+  // berulang tiap ~16,7 menit — makin banyak booking makin besar peluang
+  // kembar (±39% di 1.000 booking, ±86% di 2.000). Kode grup yang kembar
+  // bikin dua rombongan beda kebaca jadi SATU grup (Batalkan/Reschedule/
+  // Bayar Grup bisa ikut kena ke rombongan orang lain). Sekarang tiap kode
+  // dicek dulu ke database (bookingCode & groupBookingCode), kalau udah
+  // dipakai dibikin ulang. Format tetap PREFIX-6 digit biar tampilannya sama.
+  const generateUniqueBookingCode = async (prefix) => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const digits = attempt === 0
+        ? Date.now().toString().slice(-6)
+        : String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+      const code = `${prefix}-${digits}`;
+      const [byCode, byGroup] = await Promise.all([
+        getDocs(query(collection(db, 'bookings'), where('bookingCode', '==', code))),
+        getDocs(query(collection(db, 'bookings'), where('groupBookingCode', '==', code))),
+      ]);
+      if (byCode.empty && byGroup.empty) return code;
+    }
+    throw new Error('Gagal membuat kode booking unik setelah 10 kali percobaan, coba simpan ulang.');
+  };
+
+  // Perbaikan audit 7 Des 2026 (#2): setoran yang dibayar pakai "Saldo
+  // Deposit" dihapus / nominalnya diedit -> Saldo Deposit Pemesan ikut
+  // dikembalikan / disesuaikan. Sebelumnya saldo yang udah kepotong hilang
+  // begitu aja, padahal jurnalnya (Utang Deposit Jamaah) ikut dihapus/diubah,
+  // jadi saldo deposit customer & akun 2101 di Neraca nggak cocok lagi.
+  // amount positif = saldo dikembalikan ke customer, negatif = dipotong lagi.
+  const restoreDepositForPayment = async (booking, amount, notes) => {
+    const amt = Math.round(Number(amount) || 0);
+    if (amt === 0 || !booking?.ordererId) return;
+    await adjustDepositBalance(
+      booking.ordererId, booking.ordererName, amt,
+      amt > 0 ? 'usage_reversal' : 'usage', notes,
+      booking.groupBookingCode || booking.bookingCode || ''
+    );
+  };
+  // Cek sebelum nulis apapun: setoran Saldo Deposit wajib punya Pemesan (biar
+  // saldonya bisa dikembalikan), dan kalau nominalnya NAIK saldo pemesan harus
+  // cukup. Balik false (+ alert) kalau nggak lolos.
+  const validateDepositPaymentChange = async (booking, extraDeduction) => {
+    if (!booking?.ordererId) {
+      alert('Setoran ini dibayar pakai Saldo Deposit, tapi booking-nya nggak punya data Pemesan — saldo deposit nggak bisa disesuaikan otomatis. Isi dulu Pemesan di Edit Booking, atau hubungi tim IT/Finance.');
+      return false;
+    }
+    const need = Math.round(Number(extraDeduction) || 0);
+    if (need > 0) {
+      const snap = await getDoc(doc(db, 'jamaah', booking.ordererId));
+      const balance = Number(snap.exists() ? snap.data().depositBalance || 0 : 0);
+      if (need > balance) {
+        alert(`Saldo Deposit Pemesan tidak cukup buat menaikkan nominal setoran ini. Saldo saat ini: Rp ${balance.toLocaleString('id-ID')}, tambahan yang dibutuhkan: Rp ${need.toLocaleString('id-ID')}.`);
+        return false;
+      }
+    }
+    return true;
+  };
+
   const adjustDepositBalance = async (customerId, customerName, delta, type, notes, bookingCode, date) => {
     if (!customerId || !delta) return;
     await updateDoc(doc(db, 'jamaah', customerId), { depositBalance: increment(delta) });
@@ -2726,7 +2798,7 @@ Terimakasih🙏`;
       newPrice = addPPN(newPrice).total; // + PPN 1,1% di atas harga paket tujuan reschedule
 
       const carryOverAmount = Number(oldBooking.totalPaid || 0);
-      const newBookingCode = `BK-${Date.now().toString().slice(-6)}`;
+      const newBookingCode = await generateUniqueBookingCode('BK');
 
       // 1. Buat booking baru di paket tujuan
       const newBookingRef = await addDoc(collection(db, 'bookings'), {
@@ -3190,9 +3262,16 @@ Terimakasih🙏`;
       alert(RECON_BLOCK_MSG);
       return;
     }
-    if (!confirm("Apakah Anda yakin ingin menghapus catatan pembayaran ini?")) return;
+    const groupPayBooking = groupHistoryItems.find(b => b.id === pay.bookingId);
+    const groupPayIsDeposit = pay.paymentMethod === 'Saldo Deposit';
+    if (groupPayIsDeposit && !(await validateDepositPaymentChange(groupPayBooking, 0))) return;
+    if (!confirm(`Apakah Anda yakin ingin menghapus catatan pembayaran ini?${groupPayIsDeposit ? `\n\nSetoran ini dibayar pakai Saldo Deposit — Rp ${(Number(pay.amount) || 0).toLocaleString('id-ID')} akan dikembalikan ke Saldo Deposit ${groupPayBooking?.ordererName || 'Pemesan'}.` : ''}`)) return;
     try {
       await deleteDoc(doc(db, 'payments_income', pay.id));
+      if (groupPayIsDeposit) {
+        await restoreDepositForPayment(groupPayBooking, Number(pay.amount) || 0,
+          `Setoran booking ${groupPayBooking?.bookingCode || pay.bookingCode || ''} (dibayar pakai Saldo Deposit) dihapus — saldo dikembalikan`);
+      }
       if (pay.accountId && !pay.settlementStatus) {
         if (pay.groupTransactionId) {
           // Porsi dari setoran grup gabungan: baris mutasinya milik bersama
@@ -3279,6 +3358,10 @@ Terimakasih🙏`;
       alert(RECON_BLOCK_MSG);
       return;
     }
+    const groupDepositDelta = pay?.paymentMethod === 'Saldo Deposit'
+      ? Math.round(Number(paymentEditForm.amount) - (Number(pay.amount) || 0))
+      : 0;
+    if (groupDepositDelta !== 0 && !(await validateDepositPaymentChange(bookingItemForDate, groupDepositDelta))) return;
     setSavingPaymentEdit(true);
     try {
       // EDC: "dulunya EDC" dideteksi dari data tersimpan (mdrAmount > 0) selain
@@ -3306,6 +3389,10 @@ Terimakasih🙏`;
         estimatedMdrAmount: newPendingEdc ? editMdr.mdrAmount : deleteField(),
         ...(paymentEditForm.date ? { createdAt: resolvePaymentCreatedAt(paymentEditForm.date) } : {})
       });
+      if (groupDepositDelta !== 0) {
+        await restoreDepositForPayment(bookingItemForDate, -groupDepositDelta,
+          `Koreksi nominal setoran booking ${bookingItemForDate?.bookingCode || pay.bookingCode || ''} (Saldo Deposit): Rp ${(Number(pay.amount) || 0).toLocaleString('id-ID')} -> Rp ${Number(paymentEditForm.amount).toLocaleString('id-ID')}`);
+      }
 
       // Sama kayak handleSavePaymentEdit — kalau akunnya diganti, uangnya
       // dipindah PENUH ke akun baru (bukan cuma nyesuain selisih nominal di
@@ -4083,7 +4170,7 @@ Terimakasih🙏`;
       if (groupRescheduleForm.roomType === 'Double') newPrice = Number(newPkg.priceDouble || newPrice);
       newPrice = addPPN(newPrice).total; // + PPN 1,1% di atas harga paket tujuan reschedule
 
-      const newGroupBookingCode = `GRP-${Date.now().toString().slice(-6)}`;
+      const newGroupBookingCode = await generateUniqueBookingCode('GRP');
       const nowIso = new Date().toISOString();
 
       for (let i = 0; i < sortedActive.length; i++) {
@@ -5851,7 +5938,7 @@ Terimakasih🙏`;
 
         if (paxCount === 1) {
           // ===== REGISTRASI 1 PAX (alur normal, tidak berubah) =====
-          const bookingCode = `BK-${Date.now().toString().slice(-6)}`;
+          const bookingCode = await generateUniqueBookingCode('BK');
           const singleTotalAmount = addPPN(price + chargesTotalInput - discountsTotalInput).total; // + PPN 1,1%
 
           // Booking + jurnal `booking_created` (+ setoran DP awal + jurnal
@@ -5985,7 +6072,7 @@ Terimakasih🙏`;
           // ===== REGISTRASI GROUP / MULTI-PAX (jadi 1 manifest, kode grup sama) =====
           // paxList udah lengkap & final dari hasil resolusi Daftar Peserta di
           // atas (semua entry, termasuk Pax 1) — nggak perlu disusun ulang di sini.
-          const groupBookingCode = `GRP-${Date.now().toString().slice(-6)}`;
+          const groupBookingCode = await generateUniqueBookingCode('GRP');
 
           // Bagi rata setoran awal ke semua pax (sisa pembagian masuk ke pax pertama)
           const baseShare = Math.floor(paymentVal / paxCount);
