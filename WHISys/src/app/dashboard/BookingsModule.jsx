@@ -1291,6 +1291,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh menghapus riwayat pembayaran.");
       return;
     }
+    if (await blockIfPackageRecognized(selectedBookingForHistory?.packageId, 'Menghapus setoran')) return;
     const oldPayForRecon = paymentHistory.find(p => p.id === payId);
     if (oldPayForRecon?.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
     if (oldPayForRecon?.isDepositConversion) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
@@ -1386,6 +1387,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh mengedit riwayat pembayaran.");
       return;
     }
+    if (await blockIfPackageRecognized(selectedBookingForHistory?.packageId, 'Mengedit setoran')) return;
     const oldPay = paymentHistory.find(p => p.id === payId);
     if (oldPay?.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
     if (oldPay?.isDepositConversion) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
@@ -2091,6 +2093,30 @@ Terimakasih🙏`;
   // default tetap "sekarang" kalau nggak dikasih, jadi semua pemanggil
   // lain (batal/refund, pemakaian saldo deposit buat bayar setoran, dst)
   // nggak berubah behaviornya sama sekali.
+  // 7 Des 2026: penjagaan paket yang omzet & HPP-nya sudah "Diakui".
+  // Jurnal "Akui Pendapatan" memindahkan nominal paket dari Pendapatan
+  // Diterima Dimuka ke Pendapatan (+ PPN Keluaran) SEKALI di tanggal
+  // pengakuan. Perubahan angka sesudahnya (batal/refund, reschedule, ubah
+  // tagihan, setoran baru/edit/hapus, peserta baru) nggak ikut kepindah, jadi
+  // Laba Rugi, PPN Keluaran & Neraca selisih. Sama kayak pembayaran vendor di
+  // modul Keuangan: wajib Batalkan Pengakuan dulu, lakukan perubahannya, lalu
+  // Akui Pendapatan lagi (tanggal pengakuannya otomatis kembali ke tanggal
+  // sebelumnya, jadi semuanya tetap masuk bulan pengakuan itu).
+  // Status paketnya dibaca LANGSUNG dari database (bukan state lokal) biar
+  // nggak salah blok/lolos kalau pengakuannya baru diubah di tab lain.
+  const blockIfPackageRecognized = async (packageIds, actionLabel) => {
+    const ids = Array.from(new Set((Array.isArray(packageIds) ? packageIds : [packageIds]).filter(Boolean)));
+    for (const id of ids) {
+      const snap = await getDoc(doc(db, 'packages', id));
+      const pkg = snap.exists() ? snap.data() : null;
+      if (pkg?.revenueRecognized) {
+        alert(`${actionLabel} tidak bisa dilakukan karena omzet & HPP paket "${pkg.name || id}" sudah "Diakui" dan sudah masuk Laporan Laba Rugi.\n\nBatalkan dulu pengakuan pendapatan paket ini (Laporan Keuangan → Laba Rugi → "Batalkan Pengakuan"), lakukan perubahannya, lalu klik "Akui Pendapatan" lagi — tanggal pengakuannya otomatis kembali ke tanggal sebelumnya.`);
+        return true;
+      }
+    }
+    return false;
+  };
+
   // Perbaikan audit 7 Des 2026 (#3): kode booking/grup DIJAMIN unik.
   // Dulu kodenya cuma `BK-`/`GRP-` + 6 digit terakhir jam sistem (ms), yang
   // berulang tiap ~16,7 menit — makin banyak booking makin besar peluang
@@ -2641,6 +2667,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh memproses pembatalan/refund.");
       return;
     }
+    if (await blockIfPackageRecognized(selectedBookingForAction?.packageId, 'Pembatalan/refund booking')) return;
 
     const isNoRefund = cancelForm.refundMethod === 'No Refund';
     // "No Refund" = seluruh setoran customer dihanguskan, nggak ada duit keluar sama sekali.
@@ -2761,6 +2788,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh memproses reschedule.");
       return;
     }
+    if (await blockIfPackageRecognized([selectedBookingForAction?.packageId, rescheduleForm.newPackageId], 'Reschedule booking')) return;
     if (!rescheduleForm.newPackageId) {
       alert("Pilih paket/keberangkatan tujuan reschedule.");
       return;
@@ -3026,6 +3054,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh mencatat setoran tambahan lewat sini.");
       return;
     }
+    if (await blockIfPackageRecognized(groupPaymentTarget?.primary?.packageId, 'Mencatat setoran')) return;
 
     const amount = Number(groupPaymentForm.amount || 0);
     if (amount <= 0) {
@@ -3256,6 +3285,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh menghapus riwayat pembayaran.");
       return;
     }
+    if (await blockIfPackageRecognized(groupHistoryItems.find(b => b.id === pay.bookingId)?.packageId || pay.packageId, 'Menghapus setoran')) return;
     if (pay.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
     if (pay.isDepositConversion) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
     if (pay.accountId && await isAccountMutationReconciled(pay.accountId, [pay.id, pay.groupTransactionId])) {
@@ -3324,6 +3354,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh mengedit riwayat pembayaran.");
       return;
     }
+    if (await blockIfPackageRecognized(groupHistoryItems.find(b => b.id === pay.bookingId)?.packageId || pay.packageId, 'Mengedit setoran')) return;
     if (pay.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
     if (pay.isDepositConversion) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
     if ((pay.paymentMethod === 'Saldo Deposit') !== (paymentEditForm.paymentMethod === 'Saldo Deposit')) {
@@ -3506,6 +3537,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh menghapus riwayat pembayaran.");
       return;
     }
+    if (await blockIfPackageRecognized((docs || []).map(d => d.packageId), 'Menghapus setoran')) return;
     if (docs.some(d => d.settlementStatus === 'settled')) { alert(SETTLED_BLOCK_MSG); return; }
     if (docs.some(d => d.isDepositConversion)) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
     {
@@ -3638,6 +3670,7 @@ Terimakasih🙏`;
       alert("Cuma Finance, Super Admin, TC, atau Sales yang boleh menambah peserta.");
       return;
     }
+    if (await blockIfPackageRecognized(groupEditTarget?.primary?.packageId, 'Menambah peserta')) return;
     if (!addPaxForm.jamaahId) {
       alert("Pilih Data Master Jamaah untuk peserta baru ini, atau tambah jamaah baru.");
       return;
@@ -3912,6 +3945,12 @@ Terimakasih🙏`;
       // identitas peserta (jamaahId/jamaahName/dst) SENGAJA nggak disentuh.
       // totalAmount tiap pax = harga paket + porsi biaya tambahan/diskon
       // hasil bagi rata di atas.
+      {
+        const groupAmountsChanged = packageChanged
+          || Number(groupEditForm.addPaymentAmount || 0) > 0
+          || perPaxExtras.some((x, i) => Number(x.totalAmount || 0) !== Number(sortedActiveForExtra[i]?.totalAmount || 0));
+        if (groupAmountsChanged && await blockIfPackageRecognized([oldPackageId, newPkg.id], 'Mengubah tagihan / paket / setoran grup ini')) return;
+      }
       await Promise.all(sortedActiveForExtra.map((item, i) => updateDoc(doc(db, 'bookings', item.id), {
         packageId: newPkg.id,
         packageName: newPkg.name,
@@ -4133,6 +4172,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh memproses reschedule.");
       return;
     }
+    if (await blockIfPackageRecognized([groupRescheduleTarget?.primary?.packageId, groupRescheduleForm.newPackageId], 'Reschedule grup')) return;
     if (!groupRescheduleForm.newPackageId) {
       alert("Pilih paket/keberangkatan tujuan reschedule.");
       return;
@@ -4368,6 +4408,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh memproses pembatalan/refund.");
       return;
     }
+    if (await blockIfPackageRecognized(groupCancelTarget?.primary?.packageId, 'Pembatalan/refund grup')) return;
 
     const isNoRefund = groupCancelForm.refundMethod === 'No Refund';
     const totalRefund = isNoRefund ? 0 : Number(groupCancelForm.refundAmount || 0);
@@ -5555,6 +5596,7 @@ Terimakasih🙏`;
 
     try {
       const selectedPkg = packagesList.find(p => p.id === formData.packageId);
+      if (!editingBookingId && selectedPkg && await blockIfPackageRecognized(selectedPkg.id, 'Registrasi booking baru ke paket ini')) return;
 
       // Salinan kerja data jamaah — dipakai buat generate kode customer baru
       // (utk Pemesan maupun tiap entry Daftar Peserta) tanpa tabrakan kode
@@ -5742,6 +5784,8 @@ Terimakasih🙏`;
         if (!editOver.ok) return;
         const payApplied = editOver.applied;
         const payExcess = editOver.excess;
+        if ((editedTotalAmount !== Number(currentBooking?.totalAmount || 0) || paymentVal > 0)
+          && await blockIfPackageRecognized(currentBooking?.packageId, 'Mengubah tagihan / menambah setoran booking ini')) return;
 
         // Dihitung duluan (bukan inline di updateDoc) karena nilainya juga
         // dipakai buat nyamain tanggal jurnal `booking_created` di bawah —
