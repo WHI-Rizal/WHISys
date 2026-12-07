@@ -2635,7 +2635,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       // bikin Laporan P&L dan Neraca selisih. Konsisten sama blok hapus
       // pembayaran/setoran di paket yang sudah diakui.
       if (selectedPkg && selectedPkg.revenueRecognized) {
-        alert(`Pembayaran vendor tidak bisa dicatat ke paket "${selectedPkg.name}" karena omzet & HPP-nya sudah "Diakui" dan sudah masuk Laporan P&L.\n\nBatalkan dulu pengakuan pendapatan paket ini lewat tombol "Batalkan Pengakuan" di Laporan Keuangan, catat pembayarannya, lalu akui pendapatannya lagi.`);
+        alert(`Pembayaran vendor tidak bisa dicatat ke paket "${selectedPkg.name}" karena omzet & HPP-nya sudah "Diakui" dan sudah masuk Laporan P&L.\n\nBatalkan dulu pengakuan pendapatan paket ini lewat tombol "Batalkan Pengakuan" di Laporan Keuangan, catat pembayarannya, lalu akui pendapatannya lagi — tanggal pengakuannya otomatis kembali ke tanggal pengakuan sebelumnya, jadi seluruh biaya vendor tetap masuk HPP bulan itu.`);
         return;
       }
       const selectedVendor = vendorsList.find(v => v.id === vendorForm.vendorId);
