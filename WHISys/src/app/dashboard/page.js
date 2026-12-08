@@ -360,6 +360,16 @@ export default function DashboardPage() {
   });
   const [upcomingPackages, setUpcomingPackages] = useState([]);
 
+  // 8 Des 2026: buka langsung tab Manifest paket tertentu di modul Booking
+  // (dipakai rekap Tour Leader). BookingsModule membaca pilihan Rooming List
+  // dari localStorage 'whisys_rooming_state' saat dibuka.
+  const openManifestForPackage = (pkgId) => {
+    try {
+      localStorage.setItem('whisys_rooming_state', JSON.stringify({ open: true, pkgId, tab: 'manifest' }));
+    } catch (e) { /* abaikan */ }
+    changeMenu('bookings');
+  };
+
   const changeMenu = (menuKey) => {
     setActiveMenu(menuKey);
     window.location.hash = menuKey;
@@ -997,10 +1007,10 @@ export default function DashboardPage() {
         )}
 
         {/* MODUL PAKET TRAVEL & LA */}
-        {activeMenu === 'packages' && <PackagesModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} />}
+        {activeMenu === 'packages' && <PackagesModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} onOpenManifest={openManifestForPackage} onOpenJamaah={(id) => { setSelectedJamaahForModal(id); changeMenu('jamaah'); }} />}
 
         {/* MODUL MASTER DATA JAMAAH */}
-        {activeMenu === 'jamaah' && <JamaahModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} targetJamaahId={selectedJamaahForModal} onTargetHandled={() => setSelectedJamaahForModal(null)} initialPassportFilter={jamaahPassportFilter} onPassportFilterHandled={() => setJamaahPassportFilter(false)} />}
+        {activeMenu === 'jamaah' && <JamaahModule theme={theme} userRole={userProfile?.role} currentUser={userProfile} targetJamaahId={selectedJamaahForModal} onTargetHandled={() => setSelectedJamaahForModal(null)} initialPassportFilter={jamaahPassportFilter} onPassportFilterHandled={() => setJamaahPassportFilter(false)} onOpenManifest={openManifestForPackage} />}
 
         {/* MODUL BOOKING & MANIFEST */}
         {activeMenu === 'bookings' && (
