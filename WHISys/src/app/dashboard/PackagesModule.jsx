@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, query, where } from 'firebase/firestore';
-import { Package, Plus, Search, Calendar, Edit, Trash2, Filter, Plane, MapPin, Globe, RefreshCw, X, ListOrdered, ChevronUp, ChevronDown, Printer, MessageSquare, Utensils, BedDouble, ArrowUpDown, Settings, List, LayoutGrid, CalendarRange, Eye, EyeOff, ExternalLink, Copy, Upload } from 'lucide-react';
+import { Package, Plus, Search, Calendar, Edit, Trash2, Filter, Plane, MapPin, Globe, RefreshCw, X, ListOrdered, ChevronUp, ChevronDown, Printer, MessageSquare, Utensils, BedDouble, ArrowUpDown, Settings, List, LayoutGrid, CalendarRange, Eye, EyeOff, ExternalLink, Copy, Upload, UserCheck } from 'lucide-react';
 import DateFieldID from '@/components/DateFieldID';
+import TourLeaderRecap from '@/components/TourLeaderRecap';
 import { logActivity } from '../../lib/activityLog';
 import { postJournalEntry, ACC } from '../../lib/journal';
 import { addPPN } from '../../lib/ppn';
@@ -147,7 +148,7 @@ const DEFAULT_FLIGHT_SEGMENTS = [
   { flightNumber: '', date: '', route: '', depTime: '', arrTime: '' }
 ];
 
-export default function PackagesModule({ theme = 'dark', userRole = '', currentUser = null }) {
+export default function PackagesModule({ theme = 'dark', userRole = '', currentUser = null, onOpenManifest = null, onOpenJamaah = null }) {
   const isDark = theme === 'dark';
 
   // Cuma Super Admin & Operational yang boleh kelola katalog paket (buat,
@@ -186,6 +187,9 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   // gampang mencocokkan paket yang udah dibuat di sistem sama daftar
   // rencana di sheet "Cek Seat" yang juga disusun per bulan.
   const [viewMode, setViewMode] = useState('list');
+  // Tab halaman: 'catalog' (Katalog Paket, tampilan lama) | 'tourleader'
+  // (rekap Tour Leader per paket, 8 Des 2026).
+  const [pkgPageTab, setPkgPageTab] = useState('catalog');
 
   const [showModal, setShowModal] = useState(false);
   const [editingPackageId, setEditingPackageId] = useState(null);
@@ -1506,8 +1510,35 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   // Visa Only: jual jasa pengurusan visa saja, tanpa flight/hotel. Pakai field Cakupan Layanan (laScope).
   const isVisaOnly = formData.type === 'Visa Only';
 
+  const pkgPageTabBar = (
+    <div className={`flex gap-2 ${styles.cardBg} p-2 rounded-xl border w-fit`}>
+      <button
+        onClick={() => setPkgPageTab('catalog')}
+        className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${pkgPageTab === 'catalog' ? 'bg-emerald-600 text-white' : styles.textSub}`}
+      >
+        <Package className="w-3.5 h-3.5" /> Katalog Paket
+      </button>
+      <button
+        onClick={() => setPkgPageTab('tourleader')}
+        className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${pkgPageTab === 'tourleader' ? 'bg-emerald-600 text-white' : styles.textSub}`}
+      >
+        <UserCheck className="w-3.5 h-3.5" /> Tour Leader
+      </button>
+    </div>
+  );
+
+  if (pkgPageTab === 'tourleader') {
+    return (
+      <div className="space-y-6">
+        {pkgPageTabBar}
+        <TourLeaderRecap mode="package" isDark={isDark} styles={styles} onOpenManifest={onOpenManifest} onOpenJamaah={onOpenJamaah} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {pkgPageTabBar}
       {/* Header */}
       <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 ${styles.cardBg} p-6 rounded-xl border`}>
         <div>
