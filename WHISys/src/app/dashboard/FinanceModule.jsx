@@ -502,7 +502,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
   const [showIncomeModal, setShowIncomeModal] = useState(false);
   const [showVendorModal, setShowVendorModal] = useState(false);
   // Pencarian & filter Riwayat Bayar Vendor (buat ngecek input lama)
-  const emptyVpFilter = { q: '', vendor: '', category: '', pkg: '', from: '', to: '' };
+  const emptyVpFilter = { q: '', vendor: '', category: '', pkg: '', account: '', from: '', to: '' };
+  // Pencarian & filter Tagihan Vendor (8 Des 2026, request Finance)
+  const emptyBillFilter = { q: '', status: '' };
+  const [billFilter, setBillFilter] = useState(emptyBillFilter);
   const [vpFilter, setVpFilter] = useState(emptyVpFilter);
   const [showOperationalModal, setShowOperationalModal] = useState(false);
   const [showDepositModal, setShowDepositModal] = useState(false);
@@ -3086,8 +3089,32 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
     return Array.from(map.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   })();
   const vpFilterActive = Object.values(vpFilter).some(Boolean);
+  // 8 Des 2026 (request Finance): "Dibayar Lewat" — rekening Kas/Bank / Saldo
+  // Deposit Vendor yang dipakai bayar. Nama rekening diambil dari data akun
+  // TERKINI (kalau rekeningnya pernah di-rename), fallback ke nama yang
+  // tersimpan di dokumen pembayaran.
+  const vendorPaidVia = (vp) => {
+    const bill = vp.billId ? vendorBills.find(b => b.id === vp.billId) : null;
+    const billLabel = vp.billId ? `Tagihan ${bill?.billNumber ? `No. ${bill.billNumber}` : '(tanpa no.)'}` : '';
+    if (vp.payMethod === 'Saldo Deposit Vendor') {
+      return { key: '__deposit__', label: 'Saldo Deposit Vendor', method: '', billLabel, missing: false };
+    }
+    const accName = financialAccounts.find(a => a.id === vp.accountId)?.name || vp.accountName || '';
+    return {
+      key: vp.accountId || '__none__',
+      label: accName || 'Rekening tidak tercatat',
+      method: vp.payMethod && vp.payMethod !== accName ? vp.payMethod : '',
+      billLabel,
+      missing: !accName,
+    };
+  };
+  const vpAccountOptions = Array.from(new Map(
+    vendorPayments.map(vp => { const v = vendorPaidVia(vp); return [v.key, v.label]; })
+  ).entries()).sort((a, b) => a[1].localeCompare(b[1], 'id'));
+
   const filteredVendorPayments = sortedVendorPayments.filter(vp => {
     if (vpFilter.vendor && vp.vendorName !== vpFilter.vendor) return false;
+    if (vpFilter.account && vendorPaidVia(vp).key !== vpFilter.account) return false;
     if (vpFilter.category && vp.category !== vpFilter.category) return false;
     if (vpFilter.pkg === '__none__') { if (vp.packageId && vp.packageId !== 'GLOBAL') return false; }
     else if (vpFilter.pkg && vp.packageId !== vpFilter.pkg) return false;
@@ -3102,12 +3129,32 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       const amt = Number(vp.amount) || 0;
       const hay = [
         vp.vendorName, vp.category, vp.packageName, vp.notes, vp.payMethod, vp.accountName,
+        vendorPaidVia(vp).label, vendorPaidVia(vp).billLabel,
         String(amt), amt.toLocaleString('id-ID'), formatDateDDMMYYYY(vp.createdAt)
       ].join(' ').toLowerCase();
       if (!kata.split(/\s+/).every(w => hay.includes(w) || hay.includes(w.replace(/[.,]/g, '')))) return false;
     }
     return true;
   });
+
+  // Tagihan Vendor: pencarian (vendor, no. tagihan, kategori, paket, catatan,
+  // nominal, tanggal) + filter status. Urutan tetap terbaru dulu.
+  const filteredVendorBills = vendorBills
+    .filter(bill => {
+      if (billFilter.status && (bill.status || 'unpaid') !== billFilter.status) return false;
+      const kata = billFilter.q.trim().toLowerCase();
+      if (!kata) return true;
+      const amt = Number(bill.amount) || 0;
+      const sisa = amt - (Number(bill.amountPaid) || 0);
+      const hay = [
+        bill.vendorName, bill.billNumber, bill.category, bill.packageName, bill.notes,
+        String(amt), amt.toLocaleString('id-ID'), String(sisa), sisa.toLocaleString('id-ID'),
+        formatDateDDMMYYYY(bill.billDate), formatDateDDMMYYYY(bill.dueDate),
+      ].join(' ').toLowerCase();
+      return kata.split(/\s+/).every(w => hay.includes(w) || hay.includes(w.replace(/[.,]/g, '')));
+    })
+    .sort((a, b) => new Date(b.billDate || b.createdAt || 0) - new Date(a.billDate || a.createdAt || 0));
+  const billFilterActive = !!(billFilter.q || billFilter.status);
 
   // Paket terkait suatu setoran/pembayaran vendor, dipakai buat cek status pengakuan pendapatan.
   // Prioritas cari lewat packageId (akurat, nggak ambigu). packageName cuma
@@ -3794,7 +3841,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               placeholder="Cari vendor, kategori, paket, catatan, nominal, atau tanggal..."
               className={`w-full ${styles.inputBg} border rounded-lg px-3 py-2 text-xs`}
             />
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
               <select
                 value={vpFilter.vendor}
                 onChange={e => setVpFilter({ ...vpFilter, vendor: e.target.value })}
@@ -3810,6 +3857,14 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               >
                 <option value="">Semua kategori</option>
                 {vpCategoryOptions.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <select
+                value={vpFilter.account}
+                onChange={e => setVpFilter({ ...vpFilter, account: e.target.value })}
+                className={`${styles.inputBg} border rounded-lg px-3 h-10 text-xs w-full`}
+              >
+                <option value="">Semua rekening / metode</option>
+                {vpAccountOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
               <SearchableSelect
                 isDark={isDark}
@@ -3844,6 +3899,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   <th className="p-4">Nama Vendor / Supplier</th>
                   <th className="p-4">Kategori Layanan</th>
                   <th className="p-4">Paket Terkait</th>
+                  <th className="p-4">Dibayar Lewat</th>
                   <th className="p-4">Catatan & Tanggal</th>
                   <th className="p-4 text-right">Nominal Dibayar</th>
                   <th className="p-4 text-center">Aksi</th>
@@ -3852,7 +3908,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               <tbody className={`divide-y ${styles.tableRowBorder}`}>
                 {filteredVendorPayments.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className={`p-8 text-center ${styles.textSub}`}>
+                    <td colSpan="7" className={`p-8 text-center ${styles.textSub}`}>
                       {vendorPayments.length === 0 ? 'Belum ada riwayat pembayaran vendor.' : 'Nggak ada pembayaran yang cocok dengan pencarian atau filter ini.'}
                     </td>
                   </tr>
@@ -3872,6 +3928,18 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                             ⚠ Data lama tanpa paket — review manual
                           </span>
                         )}
+                      </td>
+                      <td className="p-4">
+                        {(() => {
+                          const via = vendorPaidVia(vp);
+                          return (
+                            <>
+                              <span className={`font-semibold ${via.missing ? 'text-amber-500' : via.key === '__deposit__' ? 'text-emerald-500' : styles.textTitle}`}>{via.label}</span>
+                              {via.method && <span className={`block text-[0.6875rem] ${styles.textSub}`}>{via.method}</span>}
+                              {via.billLabel && <span className="block text-[0.6875rem] text-orange-500">{via.billLabel}</span>}
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className={`p-4 ${styles.textSub}`}>
                         {vp.notes}
@@ -3967,6 +4035,19 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     </div>
                   </div>
                   <div>
+                    <span className="text-[0.6875rem] opacity-60 uppercase">Dibayar Lewat</span>
+                    {(() => {
+                      const via = vendorPaidVia(vp);
+                      return (
+                        <div>
+                          <span className={`font-semibold ${via.missing ? 'text-amber-500' : via.key === '__deposit__' ? 'text-emerald-500' : styles.textTitle}`}>{via.label}</span>
+                          {via.method && <span className={`ml-1 ${styles.textSub}`}>· {via.method}</span>}
+                          {via.billLabel && <span className="block text-[0.6875rem] text-orange-500">{via.billLabel}</span>}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  <div>
                     <span className="text-[0.6875rem] opacity-60 uppercase">Catatan & Tanggal</span>
                     <div className={styles.textSub}>
                       {vp.notes}
@@ -4036,7 +4117,29 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
 
       {activeTab === 'vendor_bills' && (
         <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
-          <div className="p-4 flex justify-end">
+          <div className={`p-4 flex flex-col md:flex-row gap-2 md:items-center border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+            <input
+              type="search"
+              value={billFilter.q}
+              onChange={e => setBillFilter({ ...billFilter, q: e.target.value })}
+              placeholder="Cari vendor, no. tagihan, kategori, paket, catatan, nominal, atau tanggal..."
+              className={`flex-1 ${styles.inputBg} border rounded-lg px-3 py-2 text-xs`}
+            />
+            <select
+              value={billFilter.status}
+              onChange={e => setBillFilter({ ...billFilter, status: e.target.value })}
+              className={`${styles.inputBg} border rounded-lg px-3 h-9 text-xs md:w-44`}
+            >
+              <option value="">Semua status</option>
+              <option value="unpaid">Belum Dibayar</option>
+              <option value="partial">Sebagian</option>
+              <option value="paid">Lunas</option>
+            </select>
+            {billFilterActive && (
+              <button type="button" onClick={() => setBillFilter(emptyBillFilter)} className="text-[0.6875rem] font-semibold text-blue-500 hover:underline whitespace-nowrap">
+                Reset
+              </button>
+            )}
             <button
               onClick={handleOpenNewVendorBill}
               className="flex items-center gap-1.5 px-3 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-medium"
@@ -4058,12 +4161,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 </tr>
               </thead>
               <tbody className={`divide-y ${styles.tableRowBorder}`}>
-                {vendorBills.length === 0 ? (
-                  <tr><td colSpan="7" className={`p-8 text-center ${styles.textSub}`}>Belum ada tagihan vendor tercatat.</td></tr>
+                {filteredVendorBills.length === 0 ? (
+                  <tr><td colSpan="7" className={`p-8 text-center ${styles.textSub}`}>{vendorBills.length === 0 ? 'Belum ada tagihan vendor tercatat.' : 'Nggak ada tagihan yang cocok dengan pencarian atau filter ini.'}</td></tr>
                 ) : (
-                  vendorBills
-                    .slice()
-                    .sort((a, b) => new Date(b.billDate || b.createdAt || 0) - new Date(a.billDate || a.createdAt || 0))
+                  filteredVendorBills
                     .map((bill) => {
                       const sisa = Number(bill.amount) - Number(bill.amountPaid || 0);
                       const statusStyle = bill.status === 'paid'
@@ -4128,12 +4229,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             </table>
           </div>
           <div className="md:hidden space-y-3 p-3">
-            {vendorBills.length === 0 ? (
-              <p className={`p-8 text-center text-xs ${styles.textSub}`}>Belum ada tagihan vendor tercatat.</p>
+            {filteredVendorBills.length === 0 ? (
+              <p className={`p-8 text-center text-xs ${styles.textSub}`}>{vendorBills.length === 0 ? 'Belum ada tagihan vendor tercatat.' : 'Nggak ada tagihan yang cocok dengan pencarian atau filter ini.'}</p>
             ) : (
-              vendorBills
-                .slice()
-                .sort((a, b) => new Date(b.billDate || b.createdAt || 0) - new Date(a.billDate || a.createdAt || 0))
+              filteredVendorBills
                 .map((bill) => {
                   const sisa = Number(bill.amount) - Number(bill.amountPaid || 0);
                   const statusStyle = bill.status === 'paid'
