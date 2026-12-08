@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, where, writeBatch } from 'firebase/firestore';
-import { Users, Plus, Search, Edit, Trash2, X, AlertCircle, UserCheck } from 'lucide-react';
+import { Users, Plus, Search, Edit, Trash2, X, AlertCircle, UserCheck, Plane } from 'lucide-react';
 import DateFieldID from '@/components/DateFieldID';
+import TourLeaderRecap from '@/components/TourLeaderRecap';
 import { logActivity } from '../../lib/activityLog';
 import { getNextCustomerCode as getNextCustomerCodeAtomic } from '../../lib/customerCode';
 import { parseNikBirthInfo } from '../../lib/nik';
@@ -40,7 +41,7 @@ const formatDateDDMMYYYY = (dateString) => {
   return `${day}/${month}/${year}`;
 };
 
-export default function JamaahModule({ theme = 'dark', currentUser = null, userRole = '', targetJamaahId = null, onTargetHandled = null, initialPassportFilter = false, onPassportFilterHandled = null }) {
+export default function JamaahModule({ theme = 'dark', currentUser = null, userRole = '', targetJamaahId = null, onTargetHandled = null, initialPassportFilter = false, onPassportFilterHandled = null, onOpenManifest = null }) {
   // Audit 2 Des 2026: hapus data jamaah cuma Finance & Super Admin
   // (sinkron dengan firestore.rules match /jamaah — allow delete).
   const roleLc = String(userRole || currentUser?.role || '').toLowerCase();
@@ -517,6 +518,12 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
         >
           <UserCheck className="w-3.5 h-3.5" /> TC / Sales
         </button>
+        <button
+          onClick={() => setActiveTab('tourleader')}
+          className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${activeTab === 'tourleader' ? styles.tabActive || 'bg-emerald-600 text-white' : styles.textSub}`}
+        >
+          <Plane className="w-3.5 h-3.5" /> Tour Leader
+        </button>
       </div>
 
       {activeTab === 'jamaah' && (
@@ -912,6 +919,21 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
         </div>
       )}
       </>
+      )}
+
+      {activeTab === 'tourleader' && (
+        <TourLeaderRecap
+          mode="person"
+          isDark={isDark}
+          styles={styles}
+          onOpenManifest={onOpenManifest}
+          onOpenJamaah={(id) => {
+            const found = jamaahList.find(j => j.id === id);
+            if (!found) { alert('Data jamaah ini tidak ditemukan (mungkin sudah dihapus).'); return; }
+            setActiveTab('jamaah');
+            handleOpenEdit(found);
+          }}
+        />
       )}
 
       {activeTab === 'tc' && (
