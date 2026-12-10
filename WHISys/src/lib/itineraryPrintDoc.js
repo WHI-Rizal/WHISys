@@ -172,7 +172,7 @@ export function buildItineraryPrintHtml(pkg, days, options = {}) {
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Detail Paket - ${pkg.name}</title>
+        <title>${printFileTitle(pkg)}</title>
         <style>
           body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color:#1e293b; margin:0; padding:0; }
           .doc-page { padding:26px 35px; }
@@ -230,6 +230,15 @@ export function buildItineraryPrintHtml(pkg, days, options = {}) {
   `;
 }
 
+// 10 Des 2026 (request Tim TC): nama file PDF saat "Simpan sebagai PDF" =
+// NAMA PAKET persis. Browser mengambil nama file dari judul dokumen, jadi
+// judulnya dibuat = nama paket (karakter yang dilarang di nama file Windows
+// \ / : * ? " < > | dibuang).
+export function printFileTitle(pkg) {
+  const raw = String(pkg?.name || pkg?.code || 'Detail Paket').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return (raw || 'Detail Paket').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 // Bangun dokumen + langsung cetak lewat iframe tersembunyi (satu-satunya
 // bagian yang nyentuh DOM/`window`, jadi cuma boleh dipanggil di client).
 export function printItineraryDocument(pkg, days, options = {}) {
@@ -250,8 +259,21 @@ export function printItineraryDocument(pkg, days, options = {}) {
   doc2.close();
 
   iframe.contentWindow.focus();
+  // Sebagian browser (Chrome) memberi nama file PDF dari judul HALAMAN UTAMA,
+  // bukan judul iframe — jadi judul halaman ikut diganti sementara selama
+  // dialog cetak terbuka, lalu dikembalikan lagi.
+  const fileTitle = printFileTitle(pkg).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const prevTitle = document.title;
+  const restoreTitle = () => { document.title = prevTitle; };
   setTimeout(() => {
-    iframe.contentWindow.print();
-    document.body.removeChild(iframe);
+    document.title = fileTitle;
+    try {
+      iframe.contentWindow.print();
+    } finally {
+      // print() menahan eksekusi sampai dialog ditutup di kebanyakan browser;
+      // jeda kecil buat browser yang dialognya asinkron.
+      setTimeout(restoreTitle, 1000);
+      document.body.removeChild(iframe);
+    }
   }, 500);
 }
