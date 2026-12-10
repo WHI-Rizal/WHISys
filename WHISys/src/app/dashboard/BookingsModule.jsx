@@ -1292,6 +1292,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh menghapus riwayat pembayaran.");
       return;
     }
+    if (blockIfBookingClosed(selectedBookingForHistory, 'Menghapus setoran')) return;
     if (await blockIfPackageRecognized(selectedBookingForHistory?.packageId, 'Menghapus setoran')) return;
     const oldPayForRecon = paymentHistory.find(p => p.id === payId);
     if (oldPayForRecon?.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
@@ -1388,6 +1389,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh mengedit riwayat pembayaran.");
       return;
     }
+    if (blockIfBookingClosed(selectedBookingForHistory, 'Mengedit setoran')) return;
     if (await blockIfPackageRecognized(selectedBookingForHistory?.packageId, 'Mengedit setoran')) return;
     const oldPay = paymentHistory.find(p => p.id === payId);
     if (oldPay?.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
@@ -2662,6 +2664,18 @@ Terimakasih🙏`;
     }
   };
 
+  // 9 Des 2026: booking yang sudah DIBATALKAN / DI-RESCHEDULE uangnya sudah
+  // "ditutup" (refund / hangus / dialihkan / pindah ke paket baru) lewat jurnal
+  // batal. Menambah, mengubah, atau menghapus setoran booking itu sesudahnya
+  // bikin piutang & omset selisih (terbukti di simulasi jurnal), jadi diblok.
+  const blockIfBookingClosed = (bks, actionLabel) => {
+    const closed = (Array.isArray(bks) ? bks : [bks]).filter(Boolean).find(b => (b.status || 'active') !== 'active');
+    if (!closed) return false;
+    const st = closed.status === 'cancelled' ? 'dibatalkan' : 'di-reschedule';
+    alert(`${actionLabel} tidak bisa dilakukan karena booking ${closed.bookingCode || ''}${closed.jamaahName ? ` (${closed.jamaahName})` : ''} sudah ${st}.\n\nUang booking ini sudah diselesaikan saat proses ${st === 'dibatalkan' ? 'pembatalan (refund / hangus / dialihkan ke peserta lain)' : 'reschedule (dipindah ke booking baru)'}, jadi setorannya tidak boleh ditambah, diubah, atau dihapus lagi — piutang dan laporan omset akan selisih. Kalau ada yang salah catat, hubungi tim Finance/IT untuk koreksi lewat jurnal.`);
+    return true;
+  };
+
   // 9 Des 2026 (masukan Finance): peserta AKTIF lain di grup yang sama —
   // penerima pengalihan setoran & Cancellation Fee kalau satu peserta batal.
   const getGroupMatesForCancel = (bk) => {
@@ -3178,6 +3192,14 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh mencatat setoran tambahan lewat sini.");
       return;
     }
+    // 9 Des 2026: setoran grup cuma dibagi ke peserta AKTIF (peserta batal/
+    // reschedule ikut kebagi kalau filter tampilan lagi "Semua").
+    const activeGroupItems = (group?.items || []).filter(b => (b.status || 'active') === 'active');
+    if (activeGroupItems.length === 0) {
+      blockIfBookingClosed(group?.items || [], 'Mencatat setoran');
+      return;
+    }
+    group = { ...group, items: activeGroupItems, primary: activeGroupItems[0], paxCount: activeGroupItems.length };
     setGroupPaymentTarget(group);
     setGroupPaymentForm({
       amount: '', paymentMethod: 'Transfer Bank',
@@ -3430,6 +3452,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh menghapus riwayat pembayaran.");
       return;
     }
+    if (blockIfBookingClosed(groupHistoryItems.find(b => b.id === pay.bookingId), 'Menghapus setoran')) return;
     if (await blockIfPackageRecognized(groupHistoryItems.find(b => b.id === pay.bookingId)?.packageId || pay.packageId, 'Menghapus setoran')) return;
     if (pay.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
     if (pay.isDepositConversion) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
@@ -3499,6 +3522,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh mengedit riwayat pembayaran.");
       return;
     }
+    if (blockIfBookingClosed(groupHistoryItems.find(b => b.id === pay.bookingId), 'Mengedit setoran')) return;
     if (await blockIfPackageRecognized(groupHistoryItems.find(b => b.id === pay.bookingId)?.packageId || pay.packageId, 'Mengedit setoran')) return;
     if (pay.settlementStatus === 'settled') { alert(SETTLED_BLOCK_MSG); return; }
     if (pay.isDepositConversion) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
@@ -3682,6 +3706,7 @@ Terimakasih🙏`;
       alert("Cuma Finance & Super Admin yang boleh menghapus riwayat pembayaran.");
       return;
     }
+    if (blockIfBookingClosed((docs || []).map(d => bookings.find(b => b.id === d.bookingId)), 'Menghapus setoran')) return;
     if (await blockIfPackageRecognized((docs || []).map(d => d.packageId), 'Menghapus setoran')) return;
     if (docs.some(d => d.settlementStatus === 'settled')) { alert(SETTLED_BLOCK_MSG); return; }
     if (docs.some(d => d.isDepositConversion)) { alert(DEPOSIT_CONV_BLOCK_MSG); return; }
@@ -3789,8 +3814,10 @@ Terimakasih🙏`;
       addAccountId: '',
       addPaymentNotes: 'Setoran Tambahan',
       addPaymentDate: todayDateStr(),
-      extraCharges: mergeExtraLists(group.items || [], 'extraCharges'),
-      extraDiscounts: mergeExtraLists(group.items || [], 'extraDiscounts')
+      // 9 Des 2026: cuma dari peserta AKTIF — biaya/diskon milik peserta yang
+      // sudah batal/reschedule jangan ikut kebagi lagi ke peserta tersisa.
+      extraCharges: mergeExtraLists((group.items || []).filter(b => (b.status || 'active') === 'active'), 'extraCharges'),
+      extraDiscounts: mergeExtraLists((group.items || []).filter(b => (b.status || 'active') === 'active'), 'extraDiscounts')
     });
     setGroupChargeDraft({ name: '', amount: '', notes: '' });
     setEditingGroupChargeId(null);
@@ -4893,8 +4920,9 @@ Terimakasih🙏`;
       const toDate = (v) => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? '' : d; };
       const title = `${pkg?.name || ''} ${formatDateDDMMYYYY(pkg?.departureDate)}`.toUpperCase().trim();
       // Kolom: 0 No, 1 Name, 2 Kode Booking, 3 Paspor, 4 F/M, 5 Place of Birth, 6 DOB, 7 AGE,
-      // 8 Date of Issue, 9 Date of Expiry, 10 Issuing Office, 11 Room, 12 NUMBER, 13 Note
-      const header = ['No', 'Name', 'Kode Booking', 'Paspor No.', 'F/M', 'Place of Birth', 'Date of Birth', 'AGE', 'Date of Issue', 'Date of Expiry', 'Issuing Office', 'Room', 'NUMBER', 'Note'];
+      // 8 Date of Issue, 9 Date of Expiry, 10 Issuing Office, 11 Room, 12 NUMBER, 13 Note, 14 TC
+      // (kolom TC ditambah 10 Des 2026 — isinya sama dengan kolom TC di tab Manifest, lihat manifestTcName)
+      const header = ['No', 'Name', 'Kode Booking', 'Paspor No.', 'F/M', 'Place of Birth', 'Date of Birth', 'AGE', 'Date of Issue', 'Date of Expiry', 'Issuing Office', 'Room', 'NUMBER', 'Note', 'TC'];
       const COLS = header.length;
       const rows = roomingBookings.map((b, i) => {
         const j = jamaahList.find(x => x.id === b.jamaahId || x.fullName === b.jamaahName) || {};
@@ -4912,7 +4940,8 @@ Terimakasih🙏`;
           String(j.passportIssuingOffice || '').toUpperCase(),
           ROOM_CAPACITY[b.roomType] ? String(b.roomType).toUpperCase() : '',
           b.roomLabel || '',
-          (b.isTL ? b.note : b.manifestNote) || ''
+          (b.isTL ? b.note : b.manifestNote) || '',
+          manifestTcName(b) || ''
         ];
       });
       const countBy = (arr) => arr.reduce((m, k) => { if (k) m[k] = (m[k] || 0) + 1; return m; }, {});
@@ -4928,7 +4957,7 @@ Terimakasih🙏`;
       aoa.push(['', '', '', 'Grand Total', rows.length, '', 'Grand Total', Object.values(rCount).reduce((a, b) => a + b, 0)]);
       const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS - 1 } }];
-      ws['!cols'] = [6, 30, 18, 14, 6, 18, 14, 7, 14, 14, 16, 12, 10, 28].map(w => ({ wch: w }));
+      ws['!cols'] = [6, 30, 18, 14, 6, 18, 14, 7, 14, 14, 16, 12, 10, 28, 22].map(w => ({ wch: w }));
       Object.keys(ws).forEach(addr => {
         if (addr[0] === '!') return;
         if (ws[addr].t === 'd') ws[addr].z = 'dd-mmm-yyyy';
@@ -5934,6 +5963,8 @@ Terimakasih🙏`;
         if (!editOver.ok) return;
         const payApplied = editOver.applied;
         const payExcess = editOver.excess;
+        if ((editedTotalAmount !== Number(currentBooking?.totalAmount || 0) || paymentVal > 0)
+          && blockIfBookingClosed(currentBooking, 'Mengubah tagihan / menambah setoran')) return;
         if ((editedTotalAmount !== Number(currentBooking?.totalAmount || 0) || paymentVal > 0)
           && await blockIfPackageRecognized(currentBooking?.packageId, 'Mengubah tagihan / menambah setoran booking ini')) return;
 
