@@ -7,7 +7,7 @@ import { BookOpen, Plus, Search, CheckCircle, Clock, X, Edit, Trash2, Wallet, Hi
 import { validateUploadFile, uploadDocumentFile, ALLOWED_UPLOAD_TYPES } from '@/lib/documentUpload';
 import { logActivity } from '../../lib/activityLog';
 import { calculatePPN, addPPN } from '../../lib/ppn';
-import { TRANSFER_TO_GROUP_METHOD, planGroupCancelTransfer } from '../../lib/groupCancelTransfer';
+import { TRANSFER_TO_GROUP_METHOD, planGroupCancelTransfer, splitRefundByPaid } from '../../lib/groupCancelTransfer';
 import { getNextCustomerCode } from '../../lib/customerCode';
 import { postBookingCreated, postIncomePayment, postDepositTopup, postExcessToDeposit, postBookingCancelRefund, postJournalEntry, deleteJournalEntriesBySource, deleteAllJournalEntriesForBooking, resyncBookingCreatedJournalDate, ACC } from '../../lib/journal';
 import SearchableSelect from '@/components/SearchableSelect';
@@ -2036,7 +2036,8 @@ Terimakasih🙏`;
       refundMethod: 'Transfer Bank',
       refundAccountId: '',
       reason: '',
-      cancellationFee: ''
+      cancellationFee: '',
+      extraIds: []
     });
     setRescheduleForm({
       newPackageId: '',
@@ -2694,16 +2695,37 @@ Terimakasih🙏`;
   // Deposit & Riwayat Pembayaran, saldo deposit balik 0 (kecuali ada sisa
   // karena semua peserta lain udah lunas), jurnalnya balance, dan laporan
   // omset paket tetap benar (lihat src/lib/revenueAdjustments.js).
+  // 10 Des 2026: peserta yang dibatalkan dalam SATU proses = peserta yang
+  // diklik + peserta lain di grup yang dicentang di form (cancelForm.extraIds).
+  const getCancelSelection = () => {
+    const bk = selectedBookingForAction;
+    if (!bk) return [];
+    const extra = getGroupMatesForCancel(bk).filter(m => (cancelForm.extraIds || []).includes(m.id));
+    return [bk, ...extra];
+  };
+
+  // Batal 1 ATAU BEBERAPA peserta grup sekaligus + setorannya DIALIHKAN rata ke
+  // peserta lain yang tersisa (+ Cancellation Fee opsional, dibagi rata ke
+  // peserta tersisa sebagai Biaya Tambahan). Cancellation Fee dari pembatalan
+  // SEBELUMNYA yang nempel di peserta yang sekarang batal ikut dipindah ke
+  // peserta tersisa, biar nilai fee di invoice nggak bergeser/hilang.
+  // Pencatatannya lewat jalur Saldo Deposit yang udah ada: setoran peserta
+  // batal -> Saldo Deposit pemesan (refund_conversion) -> langsung dipakai
+  // bayar peserta lain (usage). Jurnalnya balance & omset paket tetap benar
+  // (lihat src/lib/revenueAdjustments.js).
   const handleCancelTransferToGroup = async () => {
     const bk = selectedBookingForAction;
-    const mates = getGroupMatesForCancel(bk);
-    if (mates.length === 0) { alert('Nggak ada peserta aktif lain di grup ini untuk menerima pengalihan setoran.'); return; }
+    const list = getCancelSelection();
+    const mates = getGroupMatesForCancel(bk).filter(m => !list.some(x => x.id === m.id));
+    if (mates.length === 0) { alert('Nggak ada peserta aktif yang tersisa di grup ini untuk menerima pengalihan setoran. Kalau semua peserta batal, pakai Batalkan Grup.'); return; }
     if (!bk.ordererId) { alert('Booking ini belum punya data Pemesan. Pengalihan setoran dicatat lewat Saldo Deposit pemesan, jadi isi dulu Pemesan di Edit Booking.'); return; }
     if (!String(cancelForm.reason || '').trim()) { alert('Isi alasan pembatalan.'); return; }
-    const plan = planGroupCancelTransfer({ cancelled: bk, mates, cancellationFee: cancelForm.cancellationFee });
-    const summary = plan.rows.map(r => `- ${r.booking.jamaahName || r.booking.bookingCode}: setoran +Rp ${r.transfer.toLocaleString('id-ID')}${r.feeShare > 0 ? `, tagihan +Rp ${(r.newTotal - r.oldTotal).toLocaleString('id-ID')}` : ''}`).join('\n');
+    const plan = planGroupCancelTransfer({ cancelledList: list, mates, cancellationFee: cancelForm.cancellationFee });
+    const names = list.map(x => x.jamaahName || x.bookingCode).join(', ');
+    const summary = plan.rows.map(r => `- ${r.booking.jamaahName || r.booking.bookingCode}: setoran +Rp ${r.transfer.toLocaleString('id-ID')}${r.newTotal !== r.oldTotal ? `, tagihan +Rp ${(r.newTotal - r.oldTotal).toLocaleString('id-ID')}` : ''}`).join('\n');
     if (!confirm(
-      `Batalkan ${bk.jamaahName || bk.bookingCode} dan alihkan setorannya (Rp ${plan.paid.toLocaleString('id-ID')}) ke ${mates.length} peserta lain di grup ${bk.groupBookingCode}?\n\n${summary}` +
+      `Batalkan ${list.length} peserta (${names}) dan alihkan setorannya (Rp ${plan.paid.toLocaleString('id-ID')}) ke ${mates.length} peserta lain di grup ${bk.groupBookingCode}?\n\n${summary}` +
+      `${plan.carriedFee > 0 ? `\n\nCancellation Fee dari pembatalan sebelumnya (Rp ${plan.carriedFee.toLocaleString('id-ID')}) yang ikut di peserta ini dipindah ke peserta tersisa.` : ''}` +
       `${plan.leftover > 0 ? `\n\nSisa Rp ${plan.leftover.toLocaleString('id-ID')} tidak bisa dialihkan (peserta lain sudah lunas) dan tetap di Saldo Deposit ${bk.ordererName || 'pemesan'}.` : ''}`
     )) return;
 
@@ -2711,48 +2733,59 @@ Terimakasih🙏`;
     const groupCode = bk.groupBookingCode;
     const by = { createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email };
     try {
-      // 1. Peserta yang batal
-      await updateDoc(doc(db, 'bookings', bk.id), {
-        status: 'cancelled',
-        cancelReason: cancelForm.reason || '-',
-        refundAmount: plan.paid,
-        refundMethod: TRANSFER_TO_GROUP_METHOD,
-        forfeitedAmount: 0,
-        cancellationFee: plan.fee,
-        transferredToGroupCode: groupCode,
-        cancelledAt: nowIso
-      });
-      if (plan.paid > 0) {
-        await adjustDepositBalance(bk.ordererId, bk.ordererName, plan.paid, 'refund_conversion',
-          `Setoran ${bk.bookingCode} (${bk.jamaahName || '-'}) batal, dialihkan ke peserta grup ${groupCode}`, bk.bookingCode);
-      }
-      await postBookingCancelRefund({
-        bookingId: bk.id, bookingCode: bk.bookingCode,
-        writeOffAmount: Math.max(0, Number(bk.totalAmount || 0) - Number(bk.totalPaid || 0)),
-        refundAmount: plan.paid, isRecognized: false, refundToDeposit: true,
-        date: nowIso, ...by
-      }).catch(err => {
-        console.error('Gagal posting jurnal batal (alihkan ke grup):', err);
-        alert(`Pembatalan tersimpan, TAPI jurnal batalnya GAGAL diposting (${err.message}). Laporan Keuangan belum akurat sampai dikoreksi — lapor ke tim IT/Finance.`);
-      });
-      await releaseQuotaToPackage(bk.packageId);
-      await restoreEquipmentStockForBookings([bk.id]);
-
-      // 2. Cancellation Fee -> Biaya Tambahan peserta tersisa (masuk DPP)
-      const feeId = `cxl_${bk.id}`;
-      for (const r of plan.rows) {
-        if (r.feeShare <= 0) continue;
-        const m = r.booking;
-        await updateDoc(doc(db, 'bookings', m.id), {
-          extraCharges: [...(m.extraCharges || []), { id: feeId, name: `Cancellation Fee - ${bk.jamaahName || bk.bookingCode}`, notes: `Pembatalan ${bk.bookingCode}`, amount: r.feeShare }],
-          totalAmount: r.newTotal,
-          updatedAt: nowIso
+      // 1. Peserta yang batal (masing-masing: refund = setorannya sendiri, ke Saldo Deposit)
+      for (let ci = 0; ci < list.length; ci++) {
+        const x = list[ci];
+        const xPaid = plan.paidPer[ci];
+        await updateDoc(doc(db, 'bookings', x.id), {
+          status: 'cancelled',
+          cancelReason: cancelForm.reason || '-',
+          refundAmount: xPaid,
+          refundMethod: TRANSFER_TO_GROUP_METHOD,
+          forfeitedAmount: 0,
+          cancellationFee: plan.fee,
+          cancelBatchNames: names,
+          transferredToGroupCode: groupCode,
+          cancelledAt: nowIso
         });
+        if (xPaid > 0) {
+          await adjustDepositBalance(bk.ordererId, bk.ordererName, xPaid, 'refund_conversion',
+            `Setoran ${x.bookingCode} (${x.jamaahName || '-'}) batal, dialihkan ke peserta grup ${groupCode}`, x.bookingCode);
+        }
+        await postBookingCancelRefund({
+          bookingId: x.id, bookingCode: x.bookingCode,
+          writeOffAmount: Math.max(0, Number(x.totalAmount || 0) - Number(x.totalPaid || 0)),
+          refundAmount: xPaid, isRecognized: false, refundToDeposit: true,
+          date: nowIso, ...by
+        }).catch(err => {
+          console.error('Gagal posting jurnal batal (alihkan ke grup):', err);
+          alert(`Pembatalan ${x.bookingCode} tersimpan, TAPI jurnal batalnya GAGAL diposting (${err.message}). Laporan Keuangan belum akurat sampai dikoreksi — lapor ke tim IT/Finance.`);
+        });
+        await releaseQuotaToPackage(x.packageId);
+      }
+      await restoreEquipmentStockForBookings(list.map(x => x.id));
+
+      // 2. Cancellation Fee baru + fee lama yang kebawa -> Biaya Tambahan peserta tersisa
+      const feeId = `cxl_${Date.now()}`;
+      for (const r of plan.rows) {
+        const m = r.booking;
+        const addEntries = [
+          ...(r.feeShare > 0 ? [{ id: feeId, name: `Cancellation Fee - ${names}`, notes: `Pembatalan ${list.map(x => x.bookingCode).join(', ')}`, amount: r.feeShare }] : []),
+          ...r.carriedEntries,
+        ];
+        if (addEntries.length === 0) continue;
+        const charges = [...(m.extraCharges || [])].map(c => ({ ...c }));
+        addEntries.forEach(e => {
+          const ex = charges.find(c => c.id === e.id);
+          if (ex) ex.amount = (Number(ex.amount) || 0) + e.amount;
+          else charges.push({ id: e.id, name: e.name, notes: e.notes || '', amount: e.amount });
+        });
+        await updateDoc(doc(db, 'bookings', m.id), { extraCharges: charges, totalAmount: r.newTotal, updatedAt: nowIso });
         const delta = r.newTotal - r.oldTotal;
         if (delta !== 0) {
           await postJournalEntry({
             date: nowIso,
-            description: `Koreksi Total Booking ${m.bookingCode} (Cancellation Fee ${bk.bookingCode})`,
+            description: `Koreksi Total Booking ${m.bookingCode} (Cancellation Fee ${list.map(x => x.bookingCode).join(', ')})`,
             source: 'booking_edit_adjustment', sourceDocId: m.id, reference: m.bookingCode,
             lines: [
               { accountCode: ACC.PIUTANG_JAMAAH, accountName: 'Piutang Jamaah', debit: delta, credit: 0 },
@@ -2779,8 +2812,8 @@ Terimakasih🙏`;
             amount: r.transfer,
             paymentMethod: 'Saldo Deposit',
             paymentStage: suggestPaymentStage({ totalAmount: r.newTotal, totalPaid: r.paidBefore, dp2Paid: m.dp2Paid, amount: r.transfer }),
-            notes: `Pengalihan setoran dari ${bk.jamaahName || '-'} (${bk.bookingCode}, batal)`,
-            transferFromBookingId: bk.id,
+            notes: `Pengalihan setoran dari ${names} (batal)`,
+            transferFromBookingIds: list.map(x => x.id),
             createdAt: nowIso
           });
           await postIncomePayment({
@@ -2791,12 +2824,12 @@ Terimakasih🙏`;
             alert(`Pengalihan setoran ke ${m.bookingCode} tersimpan, TAPI jurnalnya GAGAL diposting (${err.message}). Lapor ke tim IT/Finance.`);
           });
           await adjustDepositBalance(bk.ordererId, bk.ordererName, -r.transfer, 'usage',
-            `Pengalihan setoran ${bk.bookingCode} (batal) ke ${m.bookingCode}`, m.bookingCode);
+            `Pengalihan setoran ${list.map(x => x.bookingCode).join(', ')} (batal) ke ${m.bookingCode}`, m.bookingCode);
         }
-        if (r.transfer > 0 || r.feeShare > 0) await syncBookingTotalPaid(m.id, r.newTotal);
+        if (r.transfer > 0 || r.newTotal !== r.oldTotal) await syncBookingTotalPaid(m.id, r.newTotal);
       }
 
-      await warnIfPartnerLinked(groupCode, 'dibatalkan sebagian (1 peserta)');
+      await warnIfPartnerLinked(groupCode, `dibatalkan sebagian (${list.length} peserta)`);
 
       setShowActionModal(false);
       fetchData();
@@ -2806,8 +2839,8 @@ Terimakasih🙏`;
         userRole: currentUser?.role,
         action: 'update',
         module: 'Booking',
-        targetLabel: bk.jamaahName || bk.bookingCode,
-        details: `Membatalkan ${bk.bookingCode} an. ${bk.jamaahName || '-'} — setoran Rp ${plan.paid.toLocaleString('id-ID')} dialihkan ke ${mates.length} peserta grup ${groupCode}${plan.fee > 0 ? `, Cancellation Fee Rp ${plan.fee.toLocaleString('id-ID')}` : ''}${plan.leftover > 0 ? `, sisa Rp ${plan.leftover.toLocaleString('id-ID')} di Saldo Deposit` : ''}. Alasan: ${cancelForm.reason || '-'}`
+        targetLabel: names,
+        details: `Membatalkan ${list.length} peserta (${list.map(x => x.bookingCode).join(', ')}) — setoran Rp ${plan.paid.toLocaleString('id-ID')} dialihkan ke ${mates.length} peserta grup ${groupCode}${plan.fee > 0 ? `, Cancellation Fee Rp ${plan.fee.toLocaleString('id-ID')}` : ''}${plan.carriedFee > 0 ? `, fee lama Rp ${plan.carriedFee.toLocaleString('id-ID')} dipindah ke peserta tersisa` : ''}${plan.leftover > 0 ? `, sisa Rp ${plan.leftover.toLocaleString('id-ID')} di Saldo Deposit` : ''}. Alasan: ${cancelForm.reason || '-'}`
       });
       if (plan.leftover > 0) alert(`Selesai. Sisa Rp ${plan.leftover.toLocaleString('id-ID')} tetap di Saldo Deposit ${bk.ordererName || 'pemesan'} karena peserta lain sudah lunas.`);
     } catch (err) {
@@ -2843,76 +2876,90 @@ Terimakasih🙏`;
     // jamaah ini — kalau nggak dicek, saldo Kas/Bank (atau Saldo Deposit
     // Pemesan) bisa dikurangi/ditambah lebih dari uang yang sebenarnya
     // pernah diterima, tanpa peringatan apapun.
-    const totalPaidForRefund = Number(selectedBookingForAction.totalPaid || 0);
+    const cancelList = getCancelSelection();
+    const totalPaidForRefund = cancelList.reduce((acc, x) => acc + (Number(x.totalPaid) || 0), 0);
     if (refundAmountVal > totalPaidForRefund) {
       alert(`Nominal refund (Rp ${refundAmountVal.toLocaleString('id-ID')}) tidak boleh lebih besar dari total setoran yang sudah diterima booking ini (Rp ${totalPaidForRefund.toLocaleString('id-ID')}).`);
       return;
     }
 
+    // 10 Des 2026: bisa beberapa peserta sekaligus — refund total dibagi
+    // PROPORSIONAL terhadap setoran tiap peserta (splitRefundByPaid).
+    const refundShares = splitRefundByPaid(refundAmountVal, cancelList.map(x => x.totalPaid));
+    if (cancelList.length > 1 && !confirm(
+      `Batalkan ${cancelList.length} peserta sekaligus?\n\n` +
+      cancelList.map((x, i) => `- ${x.jamaahName || x.bookingCode}: setoran Rp ${(Number(x.totalPaid) || 0).toLocaleString('id-ID')}, refund Rp ${refundShares[i].toLocaleString('id-ID')}`).join('\n') +
+      `\n\nMetode: ${cancelForm.refundMethod}`
+    )) return;
+
     try {
-      await updateDoc(doc(db, 'bookings', selectedBookingForAction.id), {
-        status: 'cancelled',
-        cancelReason: cancelForm.reason || '-',
-        refundAmount: refundAmountVal,
-        refundMethod: cancelForm.refundMethod,
-        forfeitedAmount: Math.max(0, totalPaidForRefund - refundAmountVal),
-        ...(cancelForm.refundMethod !== 'Deposit / Saldo Akun' && !isNoRefund ? { refundAccountId: cancelForm.refundAccountId, refundAccountName: financialAccounts.find(a => a.id === cancelForm.refundAccountId)?.name || '' } : {}),
-        cancelledAt: new Date().toISOString()
-      });
-
-      // Kalau refund-nya dipindah jadi Saldo Deposit (bukan ditransfer balik
-      // ke rekening customer), saldo Pemesan booking ini ditambah otomatis.
-      if (cancelForm.refundMethod === 'Deposit / Saldo Akun' && refundAmountVal > 0 && selectedBookingForAction.ordererId) {
-        await adjustDepositBalance(
-          selectedBookingForAction.ordererId,
-          selectedBookingForAction.ordererName,
-          refundAmountVal,
-          'refund_conversion',
-          `Konversi refund pembatalan booking ${selectedBookingForAction.bookingCode}`,
-          selectedBookingForAction.bookingCode
-        );
-      } else if (refundAmountVal > 0 && cancelForm.refundAccountId) {
-        // Refund Transfer Bank/Cash beneran keluar dari akun Kas/Bank —
-        // dicatat sebagai mutasi KELUAR biar Riwayat Mutasi-nya kepakai buat
-        // rekonsiliasi (sebelumnya nggak kecatat sama sekali di sini).
-        await adjustAccountBalance(cancelForm.refundAccountId, -refundAmountVal, {
-          description: `Refund pembatalan booking ${selectedBookingForAction.bookingCode} (${cancelForm.refundMethod})`,
-          reference: selectedBookingForAction.bookingCode,
-          source: 'booking_cancel_refund',
-          date: new Date().toISOString(),
-          sourceDocId: `refund_${selectedBookingForAction.id}`
+      for (let ci = 0; ci < cancelList.length; ci++) {
+        const item = cancelList[ci];
+        const itemRefund = refundShares[ci];
+        await updateDoc(doc(db, 'bookings', item.id), {
+          status: 'cancelled',
+          cancelReason: cancelForm.reason || '-',
+          refundAmount: itemRefund,
+          refundMethod: cancelForm.refundMethod,
+          forfeitedAmount: Math.max(0, Number(item.totalPaid || 0) - itemRefund),
+          ...(cancelForm.refundMethod !== 'Deposit / Saldo Akun' && !isNoRefund ? { refundAccountId: cancelForm.refundAccountId, refundAccountName: financialAccounts.find(a => a.id === cancelForm.refundAccountId)?.name || '' } : {}),
+          cancelledAt: new Date().toISOString()
         });
+
+        // Kalau refund-nya dipindah jadi Saldo Deposit (bukan ditransfer balik
+        // ke rekening customer), saldo Pemesan booking ini ditambah otomatis.
+        if (cancelForm.refundMethod === 'Deposit / Saldo Akun' && itemRefund > 0 && item.ordererId) {
+          await adjustDepositBalance(
+            item.ordererId,
+            item.ordererName,
+            itemRefund,
+            'refund_conversion',
+            `Konversi refund pembatalan booking ${item.bookingCode}`,
+            item.bookingCode
+          );
+        } else if (itemRefund > 0 && cancelForm.refundAccountId) {
+          // Refund Transfer Bank/Cash beneran keluar dari akun Kas/Bank —
+          // dicatat sebagai mutasi KELUAR biar Riwayat Mutasi-nya kepakai buat
+          // rekonsiliasi (sebelumnya nggak kecatat sama sekali di sini).
+          await adjustAccountBalance(cancelForm.refundAccountId, -itemRefund, {
+            description: `Refund pembatalan booking ${item.bookingCode} (${cancelForm.refundMethod})`,
+            reference: item.bookingCode,
+            source: 'booking_cancel_refund',
+            date: new Date().toISOString(),
+            sourceDocId: `refund_${item.id}`
+          });
+        }
+
+        // Jurnal batal/refund — sisa piutang yang nggak akan ketagih di-write
+        // off, refund (kalau ada) dikreditkan dari Pendapatan Diterima Dimuka/
+        // Pendapatan (tergantung status pengakuan pendapatan paketnya). Selisih
+        // antara totalPaid dan refundAmount (kalau ada DP yang dihanguskan)
+        // otomatis nempel jadi pendapatan perusahaan — lihat penjelasan di journal.js.
+        {
+          const cancelPkg = packagesList.find(p => p.id === item.packageId);
+          const cancelWriteOff = Math.max(0, Number(item.totalAmount || 0) - Number(item.totalPaid || 0));
+          await postBookingCancelRefund({
+            bookingId: item.id, bookingCode: item.bookingCode,
+            writeOffAmount: cancelWriteOff, refundAmount: itemRefund,
+            isRecognized: !!(cancelPkg && cancelPkg.revenueRecognized),
+            refundToDeposit: cancelForm.refundMethod === 'Deposit / Saldo Akun',
+            accountId: cancelForm.refundAccountId,
+            accountName: financialAccounts.find(a => a.id === cancelForm.refundAccountId)?.name || '',
+            date: new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
+          }).catch(err => {
+            console.error('Gagal posting jurnal batal/refund booking:', err);
+            alert(`Pembatalan booking tersimpan, TAPI jurnal batal/refund-nya GAGAL diposting (${err.message}). Laporan Keuangan untuk pembatalan ini belum akurat sampai dikoreksi — segera lapor ke tim IT/Finance.`);
+          });
+        }
+
+        // Kuota seat yang dibatalkan dikembalikan ke paket
+        await releaseQuotaToPackage(item.packageId);
+
+        // Balikin juga stok perlengkapan yang udah kepotong buat booking ini.
+        await restoreEquipmentStockForBookings([item.id]);
       }
 
-      // Jurnal batal/refund — sisa piutang yang nggak akan ketagih di-write
-      // off, refund (kalau ada) dikreditkan dari Pendapatan Diterima Dimuka/
-      // Pendapatan (tergantung status pengakuan pendapatan paketnya). Selisih
-      // antara totalPaid dan refundAmount (kalau ada DP yang dihanguskan)
-      // otomatis nempel jadi pendapatan perusahaan — lihat penjelasan di journal.js.
-      {
-        const cancelPkg = packagesList.find(p => p.id === selectedBookingForAction.packageId);
-        const cancelWriteOff = Math.max(0, Number(selectedBookingForAction.totalAmount || 0) - Number(selectedBookingForAction.totalPaid || 0));
-        await postBookingCancelRefund({
-          bookingId: selectedBookingForAction.id, bookingCode: selectedBookingForAction.bookingCode,
-          writeOffAmount: cancelWriteOff, refundAmount: refundAmountVal,
-          isRecognized: !!(cancelPkg && cancelPkg.revenueRecognized),
-          refundToDeposit: cancelForm.refundMethod === 'Deposit / Saldo Akun',
-          accountId: cancelForm.refundAccountId,
-          accountName: financialAccounts.find(a => a.id === cancelForm.refundAccountId)?.name || '',
-          date: new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
-        }).catch(err => {
-          console.error('Gagal posting jurnal batal/refund booking:', err);
-          alert(`Pembatalan booking tersimpan, TAPI jurnal batal/refund-nya GAGAL diposting (${err.message}). Laporan Keuangan untuk pembatalan ini belum akurat sampai dikoreksi — segera lapor ke tim IT/Finance.`);
-        });
-      }
-
-      // Kuota seat yang dibatalkan dikembalikan ke paket
-      await releaseQuotaToPackage(selectedBookingForAction.packageId);
-
-      // Balikin juga stok perlengkapan yang udah kepotong buat booking ini.
-      await restoreEquipmentStockForBookings([selectedBookingForAction.id]);
-
-      await warnIfPartnerLinked(selectedBookingForAction.groupBookingCode || selectedBookingForAction.bookingCode, 'dibatalkan');
+      await warnIfPartnerLinked(selectedBookingForAction.groupBookingCode || selectedBookingForAction.bookingCode, cancelList.length > 1 ? `dibatalkan (${cancelList.length} peserta)` : 'dibatalkan');
 
       setShowActionModal(false);
       fetchData();
@@ -2922,8 +2969,8 @@ Terimakasih🙏`;
         userRole: currentUser?.role,
         action: 'update',
         module: 'Booking',
-        targetLabel: selectedBookingForAction.jamaahName || selectedBookingForAction.bookingCode,
-        details: `Membatalkan booking ${selectedBookingForAction.bookingCode} an. ${selectedBookingForAction.jamaahName || '-'} (refund Rp ${refundAmountVal.toLocaleString('id-ID')}).`
+        targetLabel: cancelList.map(x => x.jamaahName || x.bookingCode).join(', '),
+        details: `Membatalkan ${cancelList.length > 1 ? `${cancelList.length} peserta ` : 'booking '}${cancelList.map(x => `${x.bookingCode} an. ${x.jamaahName || '-'}`).join(', ')} (refund total Rp ${refundAmountVal.toLocaleString('id-ID')}, ${cancelForm.refundMethod}). Alasan: ${cancelForm.reason || '-'}`
       });
     } catch (err) {
       alert("Gagal memproses pembatalan: " + err.message);
@@ -6574,6 +6621,21 @@ Terimakasih🙏`;
     return src.closingSourceName + (src.closingSourceType === 'partner' ? ' (Mitra)' : '');
   };
 
+  // Form Batalkan: peserta yang dicentang ikut dibatalkan dalam satu proses.
+  const cancelSelection = (showActionModal && selectedBookingForAction) ? getCancelSelection() : [];
+  const cancelSelectionPaid = cancelSelection.reduce((acc, x) => acc + (Number(x.totalPaid) || 0), 0);
+  const cancelAllMates = selectedBookingForAction ? getGroupMatesForCancel(selectedBookingForAction) : [];
+  const cancelRemainingMates = cancelAllMates.filter(m => !(cancelForm.extraIds || []).includes(m.id));
+  const toggleCancelExtra = (id) => {
+    const cur = cancelForm.extraIds || [];
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    const sel = [selectedBookingForAction, ...cancelAllMates.filter(m => next.includes(m.id))];
+    const paid = sel.reduce((acc, x) => acc + (Number(x?.totalPaid) || 0), 0);
+    const remaining = cancelAllMates.length - next.length;
+    const method = cancelForm.refundMethod === TRANSFER_TO_GROUP_METHOD && remaining === 0 ? 'Transfer Bank' : cancelForm.refundMethod;
+    setCancelForm({ ...cancelForm, extraIds: next, refundMethod: method, refundAmount: method === 'No Refund' ? 0 : paid });
+  };
+
   // Baris manifest: Tour Leader selalu paling atas, lalu jamaah (urut rombongan).
   const manifestRows = [
     ...((roomingPackage?.tourLeaders || []).map(t => {
@@ -8493,8 +8555,26 @@ Terimakasih🙏`;
 
             {actionMode === 'cancel' ? (
               <form onSubmit={handleCancelSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
+                {cancelAllMates.length > 0 && (
+                  <div className={`${styles.innerBg} p-3 rounded-lg border space-y-1.5`}>
+                    <p className={`text-[0.6875rem] font-semibold ${styles.textTitle}`}>Peserta yang dibatalkan (grup {selectedBookingForAction.groupBookingCode})</p>
+                    <label className="flex items-center gap-2 text-[0.6875rem] opacity-80">
+                      <input type="checkbox" checked disabled />
+                      <span className={styles.textTitle}>{selectedBookingForAction.jamaahName || selectedBookingForAction.bookingCode}</span>
+                      <span className="ml-auto">Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')}</span>
+                    </label>
+                    {cancelAllMates.map(m => (
+                      <label key={m.id} className="flex items-center gap-2 text-[0.6875rem] cursor-pointer">
+                        <input type="checkbox" checked={(cancelForm.extraIds || []).includes(m.id)} onChange={() => toggleCancelExtra(m.id)} />
+                        <span>{m.jamaahName || m.bookingCode}</span>
+                        <span className="ml-auto">Rp {Number(m.totalPaid || 0).toLocaleString('id-ID')}</span>
+                      </label>
+                    ))}
+                    <p className="text-[0.6875rem] opacity-70">Centang peserta lain yang ikut batal supaya diproses sekaligus (Cancellation Fee tetap utuh di invoice).</p>
+                  </div>
+                )}
                 <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
-                  Total sudah disetor: <strong className={styles.textTitle}>Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')}</strong>
+                  Total sudah disetor{cancelSelection.length > 1 ? ` (${cancelSelection.length} peserta)` : ''}: <strong className={styles.textTitle}>Rp {cancelSelectionPaid.toLocaleString('id-ID')}</strong>
                 </div>
                 {cancelForm.refundMethod !== TRANSFER_TO_GROUP_METHOD && (
                 <div>
@@ -8515,9 +8595,9 @@ Terimakasih🙏`;
                     <input
                       type="number" min="0"
                       className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={Math.max(0, Number(selectedBookingForAction.totalPaid || 0) - Number(cancelForm.refundAmount || 0))}
+                      value={Math.max(0, cancelSelectionPaid - Number(cancelForm.refundAmount || 0))}
                       onChange={e => {
-                        const paid = Number(selectedBookingForAction.totalPaid || 0);
+                        const paid = cancelSelectionPaid;
                         const h = Math.min(paid, Math.max(0, Number(e.target.value || 0)));
                         setCancelForm({ ...cancelForm, refundAmount: paid - h });
                       }}
@@ -8535,7 +8615,7 @@ Terimakasih🙏`;
                       setCancelForm({
                         ...cancelForm,
                         refundMethod: m,
-                        refundAmount: m === 'No Refund' ? 0 : (cancelForm.refundMethod === 'No Refund' ? Number(selectedBookingForAction.totalPaid || 0) : cancelForm.refundAmount),
+                        refundAmount: m === 'No Refund' ? 0 : (cancelForm.refundMethod === 'No Refund' ? cancelSelectionPaid : cancelForm.refundAmount),
                         refundAccountId: m === 'No Refund' ? '' : cancelForm.refundAccountId
                       });
                     }}
@@ -8544,17 +8624,17 @@ Terimakasih🙏`;
                     <option value="Cash / Tunai">Cash / Tunai</option>
                     <option value="Deposit / Saldo Akun">Deposit / Saldo Akun</option>
                     <option value="No Refund">No Refund (setoran hangus)</option>
-                    {getGroupMatesForCancel(selectedBookingForAction).length > 0 && (
+                    {cancelRemainingMates.length > 0 && (
                       <option value={TRANSFER_TO_GROUP_METHOD}>Alihkan ke peserta lain di grup (bagi rata)</option>
                     )}
                   </select>
                   {cancelForm.refundMethod === 'No Refund' && (
-                    <p className="text-[0.6875rem] mt-1.5 text-amber-500">Uang customer Rp {Number(selectedBookingForAction.totalPaid || 0).toLocaleString('id-ID')} nggak dikembalikan. Nggak ada mutasi Kas/Bank, dan nominalnya otomatis jadi pendapatan perusahaan (lewat Pendapatan Diterima Dimuka sampai paketnya diakui).</p>
+                    <p className="text-[0.6875rem] mt-1.5 text-amber-500">Uang customer Rp {cancelSelectionPaid.toLocaleString('id-ID')} nggak dikembalikan. Nggak ada mutasi Kas/Bank, dan nominalnya otomatis jadi pendapatan perusahaan (lewat Pendapatan Diterima Dimuka sampai paketnya diakui).</p>
                   )}
                 </div>
                 {cancelForm.refundMethod === TRANSFER_TO_GROUP_METHOD && (() => {
-                  const mates = getGroupMatesForCancel(selectedBookingForAction);
-                  const plan = planGroupCancelTransfer({ cancelled: selectedBookingForAction, mates, cancellationFee: cancelForm.cancellationFee });
+                  const mates = cancelRemainingMates;
+                  const plan = planGroupCancelTransfer({ cancelledList: cancelSelection, mates, cancellationFee: cancelForm.cancellationFee });
                   return (
                     <div className="space-y-3">
                       <div>
@@ -8585,6 +8665,9 @@ Terimakasih🙏`;
                             ))}
                           </tbody>
                         </table>
+                        {plan.carriedFee > 0 && (
+                          <p className="px-3 py-2 text-[0.6875rem] text-blue-500">Termasuk Cancellation Fee dari pembatalan sebelumnya Rp {plan.carriedFee.toLocaleString('id-ID')} yang ikut di peserta ini — dipindah ke peserta tersisa supaya nilai fee di invoice tetap utuh.</p>
+                        )}
                         {plan.leftover > 0 && (
                           <p className="px-3 py-2 text-[0.6875rem] text-amber-500">Rp {plan.leftover.toLocaleString('id-ID')} tidak bisa dialihkan (peserta lain sudah lunas) — tetap di Saldo Deposit pemesan.</p>
                         )}
