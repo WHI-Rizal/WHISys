@@ -2076,13 +2076,19 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
     incomeLockRef.current = true;
     setSavingIncome(true);
     try {
+      // 9 Des 2026: setoran cuma dibagi ke peserta AKTIF — peserta yang sudah
+      // batal / reschedule uangnya sudah diselesaikan lewat jurnal batal.
       const groupItems = bookingsList
         .filter(b => (b.groupBookingCode || b.bookingCode) === incomeForm.groupCode)
+        .filter(b => (b.status || 'active') === 'active')
         .sort((a, b) => {
           if (a.groupPaxIndex != null && b.groupPaxIndex != null) return a.groupPaxIndex - b.groupPaxIndex;
           return 0;
         });
-      if (groupItems.length === 0) return;
+      if (groupItems.length === 0) {
+        alert(`Nggak ada peserta aktif di kode booking ${incomeForm.groupCode} (semua sudah batal / reschedule), jadi setoran nggak bisa dicatat ke sini.`);
+        return;
+      }
       {
         const recognized = await getRecognizedPackageFresh(groupItems.map(b => b.packageId));
         if (recognized) { alert(recognizedBlockMsg(recognized.name || recognized.id, 'Mencatat setoran')); return; }
