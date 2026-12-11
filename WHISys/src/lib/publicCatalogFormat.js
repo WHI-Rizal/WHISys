@@ -82,3 +82,20 @@ export function isSoldOut(pkg) {
     && typeof pkg?.quotaRemaining === 'number'
     && pkg.quotaRemaining <= 0;
 }
+
+// Urutan katalog: tanggal berangkat terdekat dulu. Paket tanpa tanggal valid ditaruh paling bawah,
+// lalu urut nama biar hasilnya stabil. (Sebelumnya diimpor route katalog tapi belum diekspor,
+// sehingga .sort(undefined) jalan tanpa mengurutkan berdasarkan tanggal.)
+export function compareByDeparture(a, b) {
+  const da = parseDeparture(a?.departureDate);
+  const db = parseDeparture(b?.departureDate);
+  if (da && db) {
+    const diff = da.getTime() - db.getTime();
+    if (diff !== 0) return diff;
+  } else if (da) {
+    return -1;
+  } else if (db) {
+    return 1;
+  }
+  return String(a?.name || '').localeCompare(String(b?.name || ''), 'id');
+}

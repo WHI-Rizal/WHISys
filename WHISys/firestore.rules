@@ -1,0 +1,622 @@
+rules_version = '2';
+// =====================================================================
+// WHISys — Firestore Security Rules
+// =====================================================================
+// Paste isi file ini ke: Firebase Console → Firestore Database → Rules
+// (Rules Storage-nya file TERPISAH, lihat storage.rules — jangan digabung
+// jadi satu paste, dua-duanya nolak kalau ada blok "service" yang salah
+// tempat.)
+//
+// Matriks akses (sesuai kesepakatan):
+//  - jamaah, feedback (baca/kelola internal): semua staf yang login
+//    (Operational, Sales, Finance, Super Admin). PENGECUALIAN sejak
+//    21 Sep 2026: field depositBalance (saldo deposit customer, duit
+//    beneran) dipisah aturannya — lihat blok jamaah di bawah & catatan
+//    "Perbaikan 21 Sep 2026".
+//  - packages: semua staf login boleh lihat (buat proses booking), tapi
+//    buat/ubah/hapus paket (termasuk itinerary) cuma Super Admin &
+//    Operational. Update KHUSUS field quotaRemaining dibuka ke semua
+//    staf login (dipakai otomatis di proses booking baru/batal/reschedule).
+//    Update KHUSUS field revenueRecognized/recognizedAt (Pengakuan
+//    Pendapatan di modul Keuangan) dibuka ke Finance & Super Admin — ini
+//    murni kerjaan Finance, bukan Operational.
+//  - bookings: semua staf login boleh lihat, registrasi baru (termasuk
+//    TC/Sales nambah peserta baru ke grup lewat CREATE dokumen baru), dan
+//    atur rooming list (field roomLabel). Update field groupTotalPax
+//    (sinkron badge "Grup X/Y" pas ada peserta nyusul) dibuka ke semua
+//    staf login — cuma angka hitungan, bukan data uang/harga. Update PENUH
+//    (edit data booking: harga, paket, biaya tambahan/diskon, identitas,
+//    dst): Finance, Super Admin, DAN TC/Sales (Operational/Sales) — dibuka
+//    lagi sejak 23 Sep 2026. Ubah status MASUK ATAU KELUAR dari
+//    'cancelled'/'rescheduled' (Batalkan/Refund, Reschedule) dan Hapus
+//    Booking: EKSKLUSIF Finance & Super Admin (lihat blok bookings).
+//    Portal Customer (tanpa login) mengakses & mengubah data booking (baca,
+//    upload dokumen) EKSKLUSIF lewat API route server (src/app/api/portal/**,
+//    Firebase Admin SDK) yang MELEWATI rules ini sama sekali — BUKAN lewat
+//    akses client langsung, jadi rules collection ini tetap staf-only murni.
+//  - payments_income: semua staf login boleh lihat & catat setoran DP baru
+//    (dipakai Operational/Sales pas registrasi booking di lapangan).
+//    Edit/hapus setoran yang sudah tercatat: cuma Finance & Super Admin.
+//  - payments_vendor, expenses_operational (modul Keuangan penuh):
+//    cuma Finance & Super Admin.
+//  - financial_accounts (saldo Kas/Bank): semua staf boleh baca & NAIKIN
+//    saldo doang (uang masuk, misal nyatet setoran DP baru — dipakai
+//    Sales/Operational). Saldo TURUN (uang keluar/koreksi) & field lain:
+//    cuma Finance & Super Admin. Lihat catatan "Perbaikan 21 Sep 2026".
+//  - deposit_ledger (riwayat mutasi saldo deposit CUSTOMER): semua staf
+//    boleh baca & catat entri "usage" (amount negatif, dipakai bayar
+//    booking pakai saldo deposit). Entri top-up (amount positif) & semua
+//    hapus: cuma Finance & Super Admin. Lihat catatan "Perbaikan 21 Sep
+//    2026".
+//  - vendor_deposit_ledger, vendors, vendor_bills: modul Keuangan penuh,
+//    cuma Finance & Super Admin baca maupun tulis.
+//  - settings/company_profile: semua staf login boleh BACA (dipakai buat kop
+//    surat/invoice di banyak modul), tapi cuma Super Admin yang boleh UBAH
+//    (termasuk rekening bank & token WA — ini rawan disalahgunakan kalau
+//    sembarang staf bisa ganti nomor rekening tujuan transfer jamaah).
+//  - users (data staf & role): user cuma boleh baca dokumennya sendiri;
+//    hanya Super Admin yang boleh lihat semua staf, tambah, ubah, atau
+//    hapus akun staf.
+//  - feedback dari jamaah (form publik tanpa login) tetap boleh dibuat
+//    tanpa auth, tapi bentuk datanya divalidasi ketat.
+//  - public_catalog (READ doang): SATU-SATUNYA collection yang beneran
+//    kebuka publik tanpa auth sama sekali — buat Katalog Produk publik
+//    (/katalog). Write cuma Super Admin & Operational (sama kayak modul Paket).
+//  - portalLoginAttempts: sengaja DITOLAK total dari akses client (lihat
+//    blok di bawah) — rate-limit login Portal Customer sekarang dihitung
+//    di server (Admin SDK), bukan lewat rules ini.
+//
+// PERBAIKAN 21 Sep 2026 (tindak lanjut Audit Sistem 17 Sep 2026, item
+// "Firestore Rules belum diverifikasi ulang ke Console"):
+// Ditemukan waktu verifikasi manual: field `jamaah.depositBalance` dan
+// `financial_accounts.balance` — DUA-DUANYA data uang beneran — sebelumnya
+// ikut kebuka lewat rule generik `allow update: if isLoggedIn()` yang
+// berlaku ke SELURUH field di collection masing-masing. Artinya staf
+// manapun (Sales/Operational, bukan cuma Finance) bisa ubah saldo deposit
+// customer ATAU saldo akun Kas/Bank manapun langsung lewat Firestore SDK
+// di browser console (DevTools) — guard "Finance-only" yang dipasang di
+// kode JS (blockIfNotFinanceRole, FinanceModule.jsx, 18 Sep 2026) CUMA
+// nahan di level tombol UI, nggak nyampe ke database.
+//
+// Fix-nya BUKAN blanket-restrict ke Finance-only (itu bakal MERUSAK fitur
+// yang sah: Sales/Operational tetap perlu bisa (a) NGURANGIN saldo deposit
+// customer pas bayar booking pakai saldo deposit, dan (b) NAIKIN saldo
+// Kas/Bank pas nyatet setoran DP baru — dua-duanya alur normal harian,
+// bukan cuma kerjaan Finance). Jadi dipisah berdasarkan ARAH perubahan:
+//  - jamaah.depositBalance TURUN, ATAU financial_accounts.balance NAIK:
+//    tetap dibuka semua staf login (ini "uang masuk"/"pakai saldo buat
+//    bayar", low-risk & memang perlu luas).
+//  - jamaah.depositBalance NAIK (top up), ATAU financial_accounts.balance
+//    TURUN (uang keluar/koreksi): CUMA Finance & Super Admin.
+//  - deposit_ledger: entri CREATE dgn amount negatif (usage) tetap dibuka
+//    semua staf (ngikutin depositBalance turun di atas); entri amount
+//    positif (top up) & semua DELETE cuma Finance & Super Admin.
+// Divalidasi dulu terhadap SEMUA pemanggil fungsi terkait di
+// BookingsModule.jsx & FinanceModule.jsx sebelum di-deploy, supaya nggak
+// ada fitur sah yang ke-block gara-gara perbaikan ini.
+//
+// PENTING SEBELUM PUBLISH RULES INI:
+// Pastikan akun kamu sendiri sudah punya dokumen di collection `users`
+// dengan field role: "Super Admin" (document ID-nya HARUS sama persis
+// dengan UID akun kamu di Firebase Authentication). Kalau belum ada,
+// begitu rules ini di-publish kamu bisa langsung terkunci dari modul
+// Keuangan & manajemen user punya sendiri. Cara ceknya ada di pesan chat.
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isLoggedIn() {
+      return request.auth != null;
+    }
+    function myUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function hasUserDoc() {
+      return isLoggedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function myRole() {
+      return hasUserDoc() ? myUserDoc().data.get('role', '') : '';
+    }
+    function isSuperAdmin() {
+      return isLoggedIn() && hasUserDoc() &&
+        (myRole().lower() in ['admin', 'super admin', 'superadmin', 'super_admin']);
+    }
+    function isFinanceOrAdmin() {
+      return isLoggedIn() && hasUserDoc() &&
+        (isSuperAdmin() || myRole().lower() == 'finance');
+    }
+    function isOperationalRole() {
+      return isLoggedIn() && hasUserDoc() && myRole().lower() == 'operational';
+    }
+    // Perbaikan audit 2 Des 2026 (#1): "staf" = akun Firebase Auth yang
+    // PUNYA dokumen di koleksi users (dibuat Super Admin lewat Settings).
+    // Sebelumnya banyak aturan cuma pakai isLoggedIn(), jadi akun hasil
+    // daftar sendiri lewat REST API Firebase (tanpa dokumen users) ikut
+    // bisa baca semua data jamaah/booking/keuangan.
+    function isStaff() {
+      return hasUserDoc();
+    }
+    function isSalesRole() {
+      return isLoggedIn() && hasUserDoc() && myRole().lower() == 'sales';
+    }
+    // Perbaikan 4 Des 2026 (prioritas #4): status booking yang boleh
+    // diubah TC/Sales. Status `cancelled`/`rescheduled` itu keputusan
+    // finansial — TC/Sales nggak boleh MASUK ke status itu, dan juga nggak
+    // boleh KELUAR dari status itu (sebelumnya bisa "membatalkan
+    // pembatalan" dengan ngubah status cancelled balik ke aktif).
+    function tcStatusChangeAllowed() {
+      let locked = ['cancelled', 'rescheduled'];
+      let oldS = resource.data.get('status', null);
+      let newS = request.resource.data.get('status', null);
+      return oldS == newS || (!(oldS in locked) && !(newS in locked));
+    }
+    // ---------------------------------------------------------------
+    // Booking — semua staf login boleh lihat, registrasi booking baru
+    // (termasuk TC/Sales nambah peserta baru ke grup lewat CREATE dokumen
+    // baru), dan atur rooming list (field roomLabel doang). Update field
+    // groupTotalPax (sinkron badge "Grup X/Y" pas ada peserta nyusul)
+    // dibuka ke semua staf login — cuma angka hitungan jumlah pax, bukan
+    // data uang/harga, resikonya rendah.
+    //
+    // Update PENUH (edit data booking: identitas jamaah, room/bus, biaya
+    // tambahan/diskon, closing source, dst) SEKARANG dibuka juga buat
+    // TC/Sales (Operational & Sales), bukan eksklusif Finance/Super Admin
+    // lagi (23 Sep 2026 — sebelumnya dibatasin dari 11 Sep 2026, sekarang
+    // dibalik lagi atas permintaan user, sekalian gantiin fitur "Tambah
+    // Peserta" yang terpisah karena sekarang bisa langsung lewat Edit
+    // Booking). TAPI ubah field `status` jadi 'cancelled' (Batalkan/Refund)
+    // atau 'rescheduled' (Reschedule) TETAP eksklusif Finance & Super Admin
+    // — itu keputusan finansial/nggak bisa dibalik, sinkron sama
+    // canManagePayments di BookingsModule.jsx (client-side) yang masih
+    // ngunci tombol Reschedule/Batalkan/Hapus ke Finance/Super Admin doang.
+    // Hapus Booking: tetap EKSKLUSIF Finance & Super Admin.
+    // ---------------------------------------------------------------
+    match /bookings/{bookingId} {
+      allow read, create: if isStaff();
+      // Rooming list (field roomLabel doang) — semua staf login boleh.
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['roomLabel']);
+      // Sinkron badge "Grup X/Y" (field groupTotalPax doang) pas ada
+      // peserta baru ditambahkan ke grup — dipakai fitur "Tambah Peserta"
+      // (TC/Sales maupun Finance/Super Admin). Dibuka ke semua staf login
+      // karena cuma field hitungan jumlah doang, bukan data uang/harga.
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupTotalPax']);
+      // Checklist Dokumen Jamaah + Upload Dokumen oleh Staf (field
+      // documents & documentFiles doang, plus updatedAt) — dibuka ke
+      // SEMUA staf yang login (21 Sep 2026). Ini bukan data uang/harga,
+      // dan fitur "OP bantu upload dokumen buat jamaah lansia" di
+      // Dashboard (BookingsModule.jsx handleStaffUploadDocument /
+      // handleSaveDocChecklist) memang didesain buat dipakai Operational
+      // & Sales juga, bukan cuma Finance — sebelum baris ini ditambahin,
+      // rule di bawah (Finance/Admin-only) diam-diam nolak update ini
+      // buat staf non-Finance walau tombolnya kelihatan & bisa diklik.
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['documents', 'documentFiles', 'updatedAt']);
+      // Update PENUH (edit data booking: identitas, room/bus, biaya
+      // tambahan/diskon, closing source, dst) — dibuka buat Finance, Super
+      // Admin, DAN TC/Sales (Operational/Sales) sekarang, TAPI nggak boleh
+      // sekalian ngubah `status` jadi 'cancelled' atau 'rescheduled' lewat
+      // rule ini — itu keputusan finansial, tetap harus lewat rule khusus
+      // Finance/Super Admin di bawah.
+      // CATATAN PERBAIKAN 24 Sep 2026: pakai `.get('status', null)` (bukan
+      // akses langsung `.status`) — banyak dokumen booking lama nggak
+      // punya field `status` sama sekali, dan akses langsung ke field yang
+      // nggak ada bikin evaluasi rule ini ERROR (ditolak Firestore),
+      // munculnya di client sebagai "Missing or insufficient permissions"
+      // walau harusnya rule ini ngizinin. Ini yang bikin TC/Sales gagal
+      // save edit booking biasa (bukan lagi soal ubah status).
+      allow update: if (isFinanceOrAdmin() || isOperationalRole() || isSalesRole()) &&
+        tcStatusChangeAllowed();
+      // Ubah status jadi 'cancelled' (Batalkan/Refund) atau 'rescheduled'
+      // (Reschedule), plus update PENUH lainnya tanpa batasan di atas —
+      // cuma Finance & Super Admin.
+      allow update: if isFinanceOrAdmin();
+      allow delete: if isFinanceOrAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Katalog paket travel — semua staf login boleh lihat (dibutuhkan buat
+    // proses booking), tapi cuma Super Admin & Operational yang boleh
+    // buat/ubah/hapus paket (termasuk itinerary-nya).
+    // ---------------------------------------------------------------
+    match /packages/{packageId} {
+      allow read: if isStaff();
+      allow create, delete: if isSuperAdmin() || isOperationalRole();
+      // Ubah data paket secara penuh (nama, harga, itinerary, dll):
+      // cuma Super Admin & Operational.
+      allow update: if isSuperAdmin() || isOperationalRole();
+      // Ubah SISA KUOTA aja: dibuka buat semua staf yang login. Ini
+      // dibutuhkan karena proses booking baru, batal, dan reschedule
+      // (yang boleh dilakukan Sales/Finance/siapa aja) otomatis nambah
+      // atau ngurangin quotaRemaining paket terkait di belakang layar.
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quotaRemaining']);
+      // Ubah status PENGAKUAN PENDAPATAN (revenueRecognized/recognizedAt)
+      // doang: dibuka ke Finance & Super Admin — ini fitur "Akui
+      // Pendapatan" / "Batalkan Pengakuan" di Laporan P&L modul Keuangan,
+      // murni kerjaan Finance, bukan Operational.
+      allow update: if isFinanceOrAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revenueRecognized', 'recognizedAt']);
+    }
+    // ---------------------------------------------------------------
+    // Data master jamaah — semua staf login boleh baca/buat/hapus & ubah
+    // field UMUM (nama, telp, paspor, dst) bebas seperti sebelumnya.
+    //
+    // PERBAIKAN 21 Sep 2026: field depositBalance (saldo deposit customer,
+    // duit beneran) DIPISAH aturannya dari field lain — lihat catatan
+    // panjang di komentar atas file ini. Ringkasnya:
+    //  - depositBalance TURUN (bayar booking pakai saldo deposit): semua
+    //    staf login, sama kayak sebelumnya.
+    //  - depositBalance NAIK (top up / "Titip Deposit") ATAU diubah
+    //    bareng field lain dalam satu write: CUMA Finance & Super Admin.
+    // ---------------------------------------------------------------
+    match /jamaah/{jamaahId} {
+      allow read: if isStaff();
+      // Perbaikan 4 Des 2026 (prioritas #1): bikin jamaah baru nggak boleh
+      // sekalian ngisi saldo deposit (sebelumnya Sales bisa bikin jamaah
+      // dengan depositBalance berapa aja). Staf biasa: depositBalance wajib
+      // nggak ada / 0. Finance & Super Admin bebas.
+      allow create: if isFinanceOrAdmin() ||
+        (isStaff() && request.resource.data.get('depositBalance', 0) == 0);
+      // Perbaikan audit 2 Des 2026 (#4): hapus data jamaah cuma Finance &
+      // Super Admin (sebelumnya semua staf, termasuk Sales).
+      allow delete: if isFinanceOrAdmin();
+      // Field APAPUN SELAIN depositBalance — bebas semua staf login,
+      // persis kayak sebelum perbaikan ini.
+      allow update: if isStaff() &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['depositBalance']);
+      // depositBalance TURUN DOANG (satu-satunya field yang berubah) —
+      // dibuka semua staf login (dipakai bayar booking pakai saldo
+      // deposit, lihat BookingsModule.jsx `adjustDepositBalance`).
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['depositBalance']) &&
+        request.resource.data.depositBalance < resource.data.depositBalance &&
+        // Perbaikan 4 Des 2026 (prioritas #2): saldo nggak boleh minus.
+        request.resource.data.depositBalance >= 0;
+      // Sisanya (depositBalance NAIK, atau kombinasi field apapun yang
+      // nyentuh depositBalance selain turun sendirian) — cuma Finance &
+      // Super Admin.
+      allow update: if isFinanceOrAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Setoran pembayaran jamaah (payments_income) — semua staf yang login
+    // boleh LIHAT riwayatnya dan CATAT setoran DP awal (biasanya dicatat
+    // Operational/Sales pas registrasi booking baru di lapangan). Setoran
+    // lanjutan sesudahnya dicatat lewat Edit Booking, yang udah dibatasin
+    // Finance & Super Admin doang. Mengedit/menghapus transaksi yang
+    // sudah tercatat cuma boleh Finance & Super Admin.
+    // ---------------------------------------------------------------
+    match /payments_income/{docId} {
+      allow read, create: if isStaff();
+      allow update, delete: if isFinanceOrAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Biaya vendor & operasional kantor — modul Keuangan penuh, cuma
+    // Finance & Super Admin (baca maupun tulis).
+    // ---------------------------------------------------------------
+    match /payments_vendor/{docId} {
+      allow read, create, update, delete: if isFinanceOrAdmin();
+    }
+    match /expenses_operational/{docId} {
+      allow read, create, update, delete: if isFinanceOrAdmin();
+      // Biaya "Biaya Admin EDC" kebentuk OTOMATIS pas staf MANAPUN (bukan
+      // cuma Finance) nyatet setoran customer via EDC/QRIS di BookingsModule
+      // (lihat syncEdcAdminFeeExpense) — dibuka terbatas ke dokumen yang
+      // source-nya persis 'income_payment_mdr' doang (biaya administratif
+      // otomatis dari sistem, BUKAN entri biaya operasional manual), field
+      // biaya operasional manual lainnya di collection ini tetap Finance-only
+      // lewat rule blanket di atas.
+      // Staf non-Finance cuma boleh BACA (buat query cek dokumen yang sudah
+      // ada) & BUAT dokumen MDR baru dengan bentuk yang persis — kategori
+      // tetap, nominal angka > 0, ada sourceDocId. UBAH/HAPUS dokumen MDR
+      // cuma Finance & Super Admin (lewat rule blanket di atas; alur edit &
+      // hapus setoran memang Finance-only). Pakai .get() biar dokumen lama
+      // tanpa field `source` nggak bikin evaluasi rule error.
+      allow read: if isStaff() && resource.data.get('source', '') == 'income_payment_mdr';
+      allow create: if isStaff() &&
+        request.resource.data.get('source', '') == 'income_payment_mdr' &&
+        request.resource.data.get('category', '') == 'Biaya Admin EDC' &&
+        request.resource.data.get('amount', 0) is number &&
+        request.resource.data.get('amount', 0) > 0 &&
+        request.resource.data.get('sourceDocId', null) is string;
+    }
+    // ---------------------------------------------------------------
+    // Pengaturan EDC/QRIS — daftar metode EDC (nama, akun bank tujuan, MDR
+    // default). Semua staf login boleh baca (dipakai buat dropdown metode
+    // bayar di BookingsModule), cuma Finance & Super Admin boleh kelola
+    // (tambah/ubah/hapus) lewat tab "Pengaturan EDC" di Settings.
+    // ---------------------------------------------------------------
+    // Kategori tipe kamar (Rooming List): semua staf baca, Super Admin & Operational yang kelola.
+    match /room_types/{typeId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isSuperAdmin() || isOperationalRole();
+    }
+    match /edc_methods/{methodId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isFinanceOrAdmin();
+    }
+    // Settlement EDC (batch pencairan uang hasil gesek EDC ke rekening) —
+    // semua staf login boleh lihat, cuma Finance & Super Admin yang
+    // boleh bikin/ubah/hapus.
+    // Pindah dana antar rekening Kas/Bank. Baca: staf login. Buat/ubah/hapus:
+    // Finance & Super Admin.
+    match /fund_transfers/{transferId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isFinanceOrAdmin();
+    }
+    // Hutang piutang antar PT (WHINTER dan WHINDO): data sensitif, baca dan tulis
+    // hanya Finance & Super Admin.
+    match /intercompany_transactions/{txnId} {
+      allow read, create, update, delete: if isFinanceOrAdmin();
+    }
+    match /intercompany_settlements/{settlementId} {
+      allow read, create, update, delete: if isFinanceOrAdmin();
+    }
+    match /edc_settlements/{settlementId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isFinanceOrAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Profil perusahaan / pengaturan — semua staf boleh baca (dipakai buat
+    // kop surat & invoice di berbagai modul), cuma Super Admin boleh ubah.
+    // ---------------------------------------------------------------
+    match /settings/{settingId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isSuperAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Data staf & role — privasi & hak kelola dibatasi ketat.
+    // ---------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isLoggedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Akun Kas & Bank — semua staf login boleh lihat (dipakai buat
+    // pilih akun tujuan pas nyatat setoran/bayar). Bikin akun baru, ubah
+    // data akun (nama/no rekening/dll), atau hapus akun: cuma Finance &
+    // Super Admin.
+    //
+    // PERBAIKAN 21 Sep 2026: field balance (saldo) DIPISAH arahnya — lihat
+    // catatan panjang di komentar atas file ini. Ringkasnya:
+    //  - balance NAIK (uang masuk, misal nyatet setoran DP baru): semua
+    //    staf login, sama kayak sebelumnya.
+    //  - balance TURUN (uang keluar/koreksi) ATAU field lain: CUMA
+    //    Finance & Super Admin.
+    // ---------------------------------------------------------------
+    match /financial_accounts/{accountId} {
+      allow read: if isStaff();
+      // Saldo NAIK doang (satu-satunya field yang berubah) — dibuka semua
+      // staf login (dipakai nyatet setoran DP baru pas registrasi booking).
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance']) &&
+        request.resource.data.balance > resource.data.balance;
+      // Saldo TURUN, atau field lain (nama akun, no rekening, dst) —
+      // cuma Finance & Super Admin.
+      allow update: if isFinanceOrAdmin();
+      allow create, delete: if isFinanceOrAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Riwayat mutasi saldo deposit customer — tercatat otomatis tiap ada
+    // pembayaran pakai deposit, top up manual, atau konversi refund
+    // pembatalan.
+    //
+    // PERBAIKAN 21 Sep 2026: sebelumnya create/delete dibuka ke SEMUA staf
+    // login tanpa syarat — lihat catatan panjang di komentar atas file
+    // ini. Sekarang:
+    //  - CREATE entri "usage" (amount NEGATIF — dipakai bayar booking
+    //    pakai saldo deposit): tetap semua staf login.
+    //  - CREATE entri top-up (amount POSITIF) & semua DELETE (koreksi
+    //    data): cuma Finance & Super Admin.
+    // ---------------------------------------------------------------
+    match /deposit_ledger/{ledgerId} {
+      allow read: if isStaff();
+      allow create: if isStaff() &&
+        request.resource.data.amount is number && request.resource.data.amount < 0;
+      allow create, delete: if isFinanceOrAdmin();
+      allow update: if false;
+    }
+    // ---------------------------------------------------------------
+    // Feedback jamaah — bisa dibuat publik (form tanpa login) tapi bentuk
+    // datanya divalidasi ketat; dibaca/dihapus cuma oleh staf yang login.
+    // ---------------------------------------------------------------
+    match /feedback/{feedbackId} {
+      allow read: if isStaff();
+      // Perbaikan audit 2 Des 2026 (#4): hapus feedback cuma Super Admin &
+      // Operational (sebelumnya semua staf).
+      allow delete: if isSuperAdmin() || isOperationalRole();
+      allow update: if false;
+      allow create: if request.resource.data.keys().hasAll(
+                        ['bookingCode', 'jamaahName', 'packageName', 'rating', 'comment', 'source', 'createdAt']
+                      )
+                      && request.resource.data.bookingCode is string
+                      && request.resource.data.bookingCode.size() > 0
+                      && request.resource.data.bookingCode.size() < 100
+                      && request.resource.data.rating is int
+                      && request.resource.data.rating >= 1
+                      && request.resource.data.rating <= 5
+                      && request.resource.data.comment is string
+                      && request.resource.data.comment.size() < 2000
+                      && request.resource.data.source == 'self';
+      // Feedback manual yang diinput STAF (dari WA/telepon/ketemu langsung,
+      // modul Feedback > Tambah Feedback Manual): wajib login, source 'staff',
+      // bookingCode boleh null karena nggak selalu terkait 1 booking.
+      allow create: if isStaff()
+                      && request.resource.data.source == 'staff'
+                      && request.resource.data.jamaahName is string
+                      && request.resource.data.jamaahName.size() > 0
+                      && request.resource.data.jamaahName.size() < 200
+                      && request.resource.data.rating is int
+                      && request.resource.data.rating >= 1
+                      && request.resource.data.rating <= 5
+                      && request.resource.data.comment is string
+                      && request.resource.data.comment.size() < 2000;
+    }
+    // ---------------------------------------------------------------
+    // Riwayat mutasi tiap akun Kas/Bank — tercatat otomatis tiap ada
+    // transaksi yang menambah/mengurangi saldo akun (setoran, bayar
+    // vendor, biaya operasional, top up deposit, koreksi edit/hapus).
+    // Semua staf login boleh baca & catat; nggak bisa diubah manual.
+    // ---------------------------------------------------------------
+    match /account_mutations/{mutationId} {
+      allow read: if isStaff();
+      // Perbaikan audit 2 Des 2026 (#4): Finance/Admin bebas; staf lain
+      // (TC catat setoran) wajib bentuk wajar: type in/out, nominal >= 0.
+      allow create: if isFinanceOrAdmin();
+      // Perbaikan 4 Des 2026 (prioritas #5): staf non-Finance cuma boleh
+      // catat uang MASUK. Mutasi 'out' selalu berpasangan sama saldo Kas/Bank
+      // turun, yang memang udah khusus Finance/Admin (financial_accounts).
+      allow create: if isStaff() &&
+        request.resource.data.get('type', '') == 'in' &&
+        request.resource.data.get('amount', null) is number &&
+        request.resource.data.amount >= 0 &&
+        request.resource.data.get('accountId', null) is string;
+      allow update: if false;
+      allow delete: if isFinanceOrAdmin();
+    }
+    // ---------------------------------------------------------------
+    // Jurnal Umum (double-entry) — tercatat otomatis tiap ada transaksi
+    // (booking, setoran, bayar vendor, biaya operasional, dst) lewat
+    // src/lib/journal.js. Semua staf login boleh baca & catat (mengikuti
+    // hak akses transaksi asalnya), immutable (nggak bisa diedit), cuma
+    // Finance/Admin yang boleh hapus (dipakai pas transaksi sumbernya
+    // dihapus/dikoreksi).
+    // ---------------------------------------------------------------
+    match /journal_entries/{entryId} {
+      allow read: if isStaff();
+      // Perbaikan audit 2 Des 2026 (#4): Finance/Admin bebas (termasuk
+      // jurnal manual). Staf lain cuma boleh jurnal OTOMATIS yang balance:
+      // bukan manual, ada baris, total debit = total kredit (toleransi Rp1,
+      // sama dengan buildJournalEntryDoc di src/lib/journal.js).
+      allow create: if isFinanceOrAdmin();
+      allow create: if isStaff() &&
+        request.resource.data.get('isManual', false) == false &&
+        request.resource.data.get('lines', null) is list &&
+        request.resource.data.lines.size() > 0 &&
+        request.resource.data.lines.size() <= 50 &&
+        request.resource.data.get('totalDebit', null) is number &&
+        request.resource.data.get('totalCredit', null) is number &&
+        request.resource.data.totalDebit > 0 &&
+        request.resource.data.totalDebit - request.resource.data.totalCredit <= 1 &&
+        request.resource.data.totalCredit - request.resource.data.totalDebit <= 1;
+      allow update: if false;
+      allow delete: if isFinanceOrAdmin();
+    }
+    // Chart of Accounts (daftar akun) — semua staf login boleh baca,
+    // cuma Finance/Admin yang boleh kelola (seeding awal juga lewat sini).
+    match /chart_of_accounts/{code} {
+      allow read: if isStaff();
+      allow create, update, delete: if isFinanceOrAdmin();
+    }
+    // Tagihan Vendor (invoice, belum tentu udah dibayar) — prasyarat buat
+    // Hutang Usaha ke vendor bisa dihitung akurat. Dibatasi Finance/Admin
+    // sama kayak data vendor & pembayaran vendor lainnya.
+    match /vendor_bills/{billId} {
+      allow read, create, update, delete: if isFinanceOrAdmin();
+    }
+    match /vendors/{vendorId} {
+      allow read, create, update, delete: if isFinanceOrAdmin();
+    }
+    match /vendor_deposit_ledger/{ledgerId} {
+      allow read, create: if isFinanceOrAdmin();
+      allow update: if false;
+      allow delete: if isFinanceOrAdmin();
+    }
+    match /equipment_items/{itemId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isStaff();
+    }
+    match /equipment_distribution/{distId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isStaff();
+    }
+    match /equipment_stock_log/{logId} {
+      allow read: if isStaff();
+      allow create: if isSuperAdmin() || isOperationalRole();
+      allow update, delete: if false;
+    }
+    match /partners/{partnerId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isSuperAdmin() || isFinanceOrAdmin();
+    }
+    match /partner_bookings/{linkId} {
+      allow read: if isStaff();
+      allow create, delete: if isSuperAdmin() || isFinanceOrAdmin();
+      // Update dibutuhkan buat nandain status `paid`/`paidPaymentId`/`paidAt`
+      // pas Bayar Komisi (AgentsModule.jsx handlePaySubmit) & buat
+      // ngebalikinnya pas pembayaran itu dihapus (handleDeletePayment) —
+      // sebelumnya nggak ada alur yang perlu update dokumen ini sama
+      // sekali, jadi dikunci `false`. Role-nya sama persis kayak create/delete.
+      allow update: if isSuperAdmin() || isFinanceOrAdmin();
+    }
+    match /partner_commission_payments/{payId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isSuperAdmin() || isFinanceOrAdmin();
+    }
+    match /tc_sales/{id} {
+      allow read: if isStaff();
+      allow create, update, delete: if isSuperAdmin() || isFinanceOrAdmin();
+    }
+    match /activity_logs/{logId} {
+      allow create: if isStaff();
+      allow read: if isSuperAdmin();
+      allow update, delete: if false;
+    }
+    match /counters/{counterId} {
+      // Perbaikan audit 2 Des 2026 (#4): counter Kode Jamaah cuma boleh
+      // MAJU +1 (sesuai advanceCounter di src/lib/customerCode.js), nggak
+      // bisa dimundurin/dihapus yang bikin Kode Jamaah dobel.
+      allow read, create: if isStaff();
+      allow update: if isStaff() &&
+        request.resource.data.get('lastNumber', null) is number &&
+        request.resource.data.lastNumber == resource.data.get('lastNumber', 0) + 1;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // =================================================================
+    // Portal Customer (/portal) — SEJAK perbaikan keamanan 9 Sep 2026,
+    // portal nggak lagi baca/tulis Firestore langsung dari browser sama
+    // sekali. Semua akses (login, ambil booking, upload dokumen, data
+    // kwitansi) sekarang lewat API route server (src/app/api/portal/**)
+    // yang pakai Firebase Admin SDK — SDK itu MELEWATI rules ini sama
+    // sekali, jadi collection jamaah/bookings/payments_income di atas
+    // TETAP staf-only seperti aslinya, dan baris di bawah ini sengaja
+    // nolak semua akses client langsung ke collection rate-limit login
+    // portal (dokumentasi eksplisit niat, bukan cuma andalin fallback
+    // default di paling bawah).
+    // =================================================================
+    match /portalLoginAttempts/{code} {
+      allow read, write: if false;
+    }
+    match /bank_statement_lines/{lineId} {
+      // Semua staf yang login boleh baca.
+      allow read: if isStaff();
+      // Import file (create) & konfirmasi/batalkan/abaikan kecocokan (update
+      // field matchStatus dkk) boleh dari staf yang login.
+      allow create: if isStaff();
+      allow update: if isStaff() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['matchStatus', 'matchedMutationId', 'matchedBy', 'matchedAt']);
+      allow delete: if false;
+    }
+    // Gambar flyer paket (base64) dipisah dari dokumen `packages` supaya
+    // daftar paket ringan. Baca: staf login. Tulis: Super Admin & Operational.
+    match /package_flyers/{packageId} {
+      allow read: if isStaff();
+      allow write: if isSuperAdmin() || isOperationalRole();
+    }
+    match /public_catalog/{packageId} {
+      allow read: if true;
+      // Katalog publik dicerminkan dari modul Paket & LA, yang cuma bisa
+      // diedit Super Admin & Operational (lihat match /packages di atas).
+      // Write ke sini disamain biar akun lain (Sales/Finance, atau akun
+      // Firebase tak dikenal) nggak bisa ngubah tampilan /katalog.
+      allow write: if isSuperAdmin() || isOperationalRole();
+    }
+
+    // Default: apapun yang nggak ada di atas, tolak semua akses.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
