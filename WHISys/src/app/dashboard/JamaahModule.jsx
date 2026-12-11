@@ -1,45 +1,46 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, where, writeBatch } from 'firebase/firestore';
-import { Users, Plus, Search, Edit, Trash2, X, AlertCircle, UserCheck, Plane } from 'lucide-react';
-import DateFieldID from '@/components/DateFieldID';
+import { Users, Plus, Search, Edit, Trash2, X, AlertCircle, UserCheck, Plane, UserPlus, Loader2, RotateCcw, SearchX, CheckCircle2, ChevronDown } from 'lucide-react';
 import TourLeaderRecap from '@/components/TourLeaderRecap';
+import Drawer from '@/components/Drawer';
+import JamaahForm from '@/components/jamaah/JamaahForm';
+import JamaahTable from '@/components/jamaah/JamaahTable';
 import { logActivity } from '../../lib/activityLog';
 import { getNextCustomerCode as getNextCustomerCodeAtomic } from '../../lib/customerCode';
 import { parseNikBirthInfo } from '../../lib/nik';
+import {
+  EMPTY_FORM, FIELD_LABELS, formFromItem, normalizeForm, changedFields, validateJamaah, findDuplicates,
+  matchesSearch, cleanPhone, digitsOnly, cleanPassportNumber, isPassportExpiringSoon,
+} from '../../lib/jamaahUtils';
 
-// Paspor dianggap "bermasalah" kalau expired-nya kurang dari 6 bulan dari
-// hari ini (termasuk yang udah lewat). Logikanya SAMA PERSIS dengan hitungan
-// kartu "Paspor < 6 Bulan Expired" di Dashboard Utama (page.js), biar angka
-// di kartu & jumlah baris hasil filter di sini selalu cocok.
-const isPassportExpiringSoon = (expiry) => {
-  if (!expiry) return false;
-  const d = new Date(expiry);
-  if (isNaN(d.getTime())) return false;
-  const limit = new Date();
-  limit.setMonth(limit.getMonth() + 6);
-  return d < limit;
-};
-const isPassportExpired = (expiry) => {
-  if (!expiry) return false;
-  const d = new Date(expiry);
-  if (isNaN(d.getTime())) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return d < today;
-};
+// Paspor dianggap "bermasalah" kalau expired-nya kurang dari 6 bulan dari hari ini (termasuk yang udah
+// lewat). Logikanya (di lib/jamaahUtils.js) SAMA PERSIS dengan kartu "Paspor < 6 Bulan Expired" di
+// Dashboard Utama (page.js), biar angka di kartu & jumlah baris hasil filter di sini selalu cocok.
 
-const formatDateDDMMYYYY = (dateString) => {
-  if (!dateString || dateString === '-') return '-';
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return dateString;
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
-};
+const FORM_ID = 'jamaah-form';
+const PAGE_SIZE = 60;
+
+// Kartu ringkasan sekaligus tombol filter. Didefinisikan di luar komponen supaya tidak di-mount ulang tiap render.
+function StatTile({ label, value, hint, tone = 'slate', active = false, onClick, isDark, disabled = false }) {
+  const tones = {
+    slate: isDark ? 'text-slate-200' : 'text-slate-800',
+    amber: 'text-amber-500',
+    rose: 'text-rose-500',
+  };
+  return (
+    <button
+      type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
+      className={`rounded-2xl border p-4 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${active ? 'border-brand-500 ring-1 ring-brand-500/40 ' : ''}${isDark ? 'border-slate-800 bg-slate-900 hover:bg-slate-800/60' : 'border-slate-200 bg-white shadow-sm hover:border-slate-300'} ${disabled ? 'cursor-default' : ''}`}
+    >
+      <span className={`block text-[0.6875rem] font-medium uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{label}</span>
+      <span className={`mt-1 block text-2xl font-bold tabular-nums ${tones[tone]}`}>{value}</span>
+      {hint && <span className={`mt-0.5 block text-[0.6875rem] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{hint}</span>}
+    </button>
+  );
+}
 
 export default function JamaahModule({ theme = 'dark', currentUser = null, userRole = '', targetJamaahId = null, onTargetHandled = null, initialPassportFilter = false, onPassportFilterHandled = null, onOpenManifest = null }) {
   // Audit 2 Des 2026: hapus data jamaah cuma Finance & Super Admin
@@ -70,7 +71,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
   // Filter "cuma paspor < 6 bulan expired" — bisa dinyalain dari kartu di
   // Dashboard Utama (initialPassportFilter) atau tombol di toolbar modul ini.
   const [passportFilter, setPassportFilter] = useState(false);
-  const [showModal, setShowModal] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [isSavingJamaah, setIsSavingJamaah] = useState(false);
 
@@ -90,36 +91,65 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     }
   };
 
-  const [formData, setFormData] = useState({
-    customerCode: '',
-    fullName: '',
-    nik: '',
-    gender: 'L',
-    phone: '',
-    passportNumber: '',
-    passportExpiry: '',
-    passportIssueDate: '',
-    passportIssuingOffice: '',
-    birthPlace: '',
-    address: '',
-    birthDate: '',
-  });
+  const [formData, setFormData] = useState({ ...EMPTY_FORM });
+  const [initialForm, setInitialForm] = useState({ ...EMPTY_FORM });
+  const [formKey, setFormKey] = useState(0);
+  const [showAllErrors, setShowAllErrors] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [missingBirthFilter, setMissingBirthFilter] = useState(false);
+  const [missingPhoneFilter, setMissingPhoneFilter] = useState(false);
 
-  // Dipanggil tiap NIK diubah — kalau NIK-nya 16 digit valid, tanggal lahir
-  // langsung "dibaca" dari situ (lihat lib/nik.js), gratis dan instan tanpa
-  // OCR/API luar. Cuma di-autofill kalau field Tanggal Lahir masih kosong,
-  // biar nggak nimpa input manual yang udah dikoreksi staf (misal buat kasus
-  // NIK lama/nggak standar yang datanya nggak akurat). Gender SENGAJA nggak
-  // ikut di-autofill di sini — biar tetap sepenuhnya kendali staf lewat
-  // dropdown yang sudah ada, nggak diam-diam ke-flip pas staf lagi ngetik NIK.
+  const setField = (key, value) => setFormData((prev) => ({ ...prev, [key]: value }));
+
+  // Dipanggil tiap NIK diubah. Kalau NIK 16 digit valid, Tanggal Lahir diisi dari situ HANYA kalau masih
+  // kosong, dan Jenis Kelamin diisi HANYA kalau belum dipilih (isian yang sudah diketik/dipilih staf tidak
+  // pernah ditimpa; kalau beda dengan NIK, form cuma menampilkan saran "Terapkan").
   const handleNikChange = (nikValue) => {
     setFormData((prev) => {
-      if (prev.birthDate) return { ...prev, nik: nikValue };
-      const parsed = parseNikBirthInfo(nikValue);
-      if (!parsed) return { ...prev, nik: nikValue };
-      return { ...prev, nik: nikValue, birthDate: parsed.birthDate };
+      const next = { ...prev, nik: nikValue };
+      const info = parseNikBirthInfo(nikValue);
+      if (info) {
+        if (!prev.birthDate) next.birthDate = info.birthDate;
+        if (!prev.gender) next.gender = info.gender;
+      }
+      return next;
     });
   };
+
+  const showToast = (msg, action = null) => setToast({ msg, action, id: Date.now() });
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => setToast(null), toast.action ? 8000 : 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // ---- Turunan form (validasi, duplikat, perubahan belum disimpan) ----
+  const isEdit = !!editingId;
+  const { errors: baseErrors, warnings } = useMemo(
+    () => validateJamaah(formData, isEdit ? initialForm : null),
+    [formData, initialForm, isEdit]
+  );
+  const duplicates = useMemo(
+    () => (drawerOpen ? findDuplicates(formData, jamaahList, editingId) : { nik: [], passportNumber: [], phone: [], fullName: [] }),
+    [drawerOpen, formData, jamaahList, editingId]
+  );
+  const errors = { ...baseErrors };
+  // NIK / paspor ganda diblokir (kecuali data lama yang nilainya tidak diubah).
+  if (duplicates.nik.length && (!isEdit || digitsOnly(formData.nik) !== digitsOnly(initialForm.nik))) {
+    errors.nik = errors.nik || 'NIK ini sudah terdaftar atas jamaah lain.';
+  }
+  if (duplicates.passportNumber.length && (!isEdit || cleanPassportNumber(formData.passportNumber) !== cleanPassportNumber(initialForm.passportNumber))) {
+    errors.passportNumber = errors.passportNumber || 'Nomor paspor ini sudah terdaftar atas jamaah lain.';
+  }
+  const isDirty = useMemo(() => JSON.stringify(formData) !== JSON.stringify(initialForm), [formData, initialForm]);
+  const nikSuggestion = useMemo(() => {
+    const info = parseNikBirthInfo(formData.nik);
+    if (!info) return null;
+    return formData.gender === info.gender && formData.birthDate === info.birthDate ? null : info;
+  }, [formData.nik, formData.gender, formData.birthDate]);
 
   // ============ DATA MASTER TC / SALES ============
   // Perhitungan & pembayaran komisi TC/Sales SENGAJA ditiadakan di sistem
@@ -218,15 +248,15 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     }
   };
 
-  const fetchJamaah = async () => {
-    setLoading(true);
+  const fetchJamaah = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const snap = await getDocs(collection(db, 'jamaah'));
       setJamaahList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
     } catch (err) {
       console.error('Gagal mengambil data jamaah:', err);
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
@@ -255,55 +285,37 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPassportFilter]);
 
-  // Kode unik customer (CSTxxxxxx) sekarang dijamin unik & atomik lewat
-  // helper terpusat di lib/customerCode.js (transaksi Firestore atas
-  // counters/jamaah_customer_code) — nggak lagi dihitung dari state lokal
-  // jamaahList (rawan dobel kalau ada 2 registrasi bersamaan). Preview di
-  // form registrasi baru sengaja dikosongkan dan cuma diisi beneran pas
-  // handleSubmit, biar nggak ada "preview basi" yang keburu diambil orang
-  // lain sebelum sempat disimpan.
-  const handleOpenAdd = () => {
-    setEditingId(null);
-    setFormData({
-      customerCode: '',
-      fullName: '',
-      nik: '',
-      gender: 'L',
-      phone: '',
-      passportNumber: '',
-      passportExpiry: '',
-      passportIssueDate: '',
-      passportIssuingOffice: '',
-      birthPlace: '',
-      address: '',
-      birthDate: '',
-    });
-    setShowModal(true);
+  // Kode unik customer (CSTxxxxxx) dijamin unik & atomik lewat lib/customerCode.js (transaksi Firestore
+  // atas counters/jamaah_customer_code). Kode HANYA diambil saat benar-benar menyimpan: membuka form
+  // registrasi atau edit tidak lagi menghabiskan nomor (dulu, membuka edit jamaah tanpa kode lalu
+  // membatalkan membuat nomor CST "bolong").
+  const openDrawerWith = (id, form) => {
+    setEditingId(id);
+    setFormData(form);
+    setInitialForm(form);
+    setShowAllErrors(false);
+    setSubmitError('');
+    setConfirmDiscard(false);
+    setFormKey((k) => k + 1);
+    setDrawerOpen(true);
   };
-
-  const handleOpenEdit = async (item) => {
-    setEditingId(item.id);
-    const customerCode = item.customerCode || (await getNextCustomerCodeAtomic());
-    const existingNik = item.nik || '';
-    // Buat jamaah lama yang NIK-nya udah tersimpan tapi belum ada Tanggal
-    // Lahir (kolom ini baru ditambahin belakangan) — coba parse dari NIK yang
-    // udah ada begitu modal Edit dibuka, tanpa nunggu staf ngetik ulang NIK-nya.
-    const parsedFromExistingNik = !item.birthDate ? parseNikBirthInfo(existingNik) : null;
-    setFormData({
-      customerCode,
-      fullName: item.fullName || '',
-      nik: existingNik,
-      gender: item.gender || 'L',
-      phone: item.phone || '',
-      passportNumber: item.passportNumber || '',
-      passportExpiry: item.passportExpiry || '',
-      passportIssueDate: item.passportIssueDate || '',
-      passportIssuingOffice: item.passportIssuingOffice || '',
-      birthPlace: item.birthPlace || '',
-      address: item.address || '',
-      birthDate: item.birthDate || parsedFromExistingNik?.birthDate || '',
-    });
-    setShowModal(true);
+  const handleOpenAdd = () => openDrawerWith(null, { ...EMPTY_FORM });
+  const handleOpenEdit = (item) => openDrawerWith(item.id, formFromItem(item));
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setConfirmDiscard(false);
+    setSubmitError('');
+  };
+  const requestClose = () => {
+    if (isSavingJamaah) return;
+    if (isDirty) { setConfirmDiscard(true); return; }
+    closeDrawer();
+  };
+  const handleOpenExisting = (id) => {
+    const found = jamaahList.find((j) => j.id === id);
+    if (!found) return;
+    if (isDirty && !window.confirm('Isian yang belum disimpan akan dibuang. Buka data yang sudah ada?')) return;
+    handleOpenEdit(found);
   };
 
   const handleDelete = async (item) => {
@@ -363,7 +375,10 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
         targetLabel: name,
         details: 'Menghapus data jamaah',
       });
-      fetchJamaah();
+      setJamaahList((prev) => prev.filter((j) => j.id !== id));
+      if (editingId === id) closeDrawer();
+      showToast(`${name || 'Jamaah'} dihapus.`);
+      fetchJamaah(true);
     } catch (err) {
       alert('Gagal menghapus jamaah: ' + err.message);
     }
@@ -401,8 +416,10 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     byOrdererIdSnap.docs.forEach((d) => setField(d, 'ordererName'));
     // Fallback nama lama: cuma isi jamaahName-nya KALAU booking itu belum
     // kejaring lewat jamaahId (jaga-jaga data lawas yang jamaahId-nya kosong).
+    // PENTING: booking yang jamaahId-nya menunjuk jamaah LAIN (mis. orang berbeda yang kebetulan bernama
+    // sama persis) tidak boleh ikut diubah; fallback ini hanya untuk booking yang jamaahId-nya kosong.
     byOldNameSnap.docs.forEach((d) => {
-      if (!updates.has(d.id)) setField(d, 'jamaahName');
+      if (!updates.has(d.id) && !d.data().jamaahId) setField(d, 'jamaahName');
     });
 
     if (updates.size === 0) return 0;
@@ -418,24 +435,53 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
     return updates.size;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const focusFirstError = (errs) => {
+    const order = ['fullName', 'nik', 'gender', 'birthDate', 'phone', 'passportNumber', 'passportExpiry'];
+    const key = order.find((k) => errs[k]);
+    if (!key) return;
+    setTimeout(() => {
+      const el = document.getElementById(`${FORM_ID}-${key}`);
+      if (el) el.focus();
+      else document.getElementById(`${FORM_ID}-${key}-err`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 30);
+  };
+
+  const clearFilters = () => {
+    setPassportFilter(false);
+    setMissingBirthFilter(false);
+    setMissingPhoneFilter(false);
+  };
+
+  const handleSubmit = async (e, opts = {}) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (isSavingJamaah) return;
+    setShowAllErrors(true);
+    setSubmitError('');
+    if (Object.keys(errors).length > 0) { focusFirstError(errors); return; }
+
+    const clean = normalizeForm(formData, isEdit ? initialForm : null);
     setIsSavingJamaah(true);
     try {
-      if (editingId) {
-        const oldName = jamaahList.find((j) => j.id === editingId)?.fullName || '';
-        await updateDoc(doc(db, 'jamaah', editingId), {
-          ...formData,
-          updatedAt: new Date().toISOString(),
-        });
+      const nowIso = new Date().toISOString();
+      if (isEdit) {
+        // Hanya field yang benar-benar berubah yang dikirim, jadi edit bersamaan oleh 2 staf tidak saling menimpa
+        // field lain, dan simpan tanpa perubahan tidak menulis apa pun.
+        const changes = changedFields(initialForm, clean);
+        if (changes.length === 0) { closeDrawer(); showToast('Tidak ada perubahan untuk disimpan.'); return; }
+        const patch = {};
+        changes.forEach((k) => { patch[k] = clean[k]; });
+        const oldName = jamaahList.find((j) => j.id === editingId)?.fullName || initialForm.fullName || '';
+        await updateDoc(doc(db, 'jamaah', editingId), { ...patch, updatedAt: nowIso });
+        setJamaahList((prev) => prev.map((j) => (j.id === editingId ? { ...j, ...patch, updatedAt: nowIso } : j)));
 
         let syncedCount = 0;
-        try {
-          syncedCount = await syncNameToExistingBookings(editingId, oldName, formData.fullName);
-        } catch (syncErr) {
-          console.error('Gagal menyinkronkan nama ke booking terkait:', syncErr);
-          alert(`Data jamaah tersimpan, TAPI nama di booking (SO) yang sudah ada GAGAL ikut disinkronkan (${syncErr.message}). Nama di booking lama mungkin masih yang lama — coba ulangi edit ini, atau lapor ke tim IT kalau terus gagal.`);
+        if (patch.fullName !== undefined) {
+          try {
+            syncedCount = await syncNameToExistingBookings(editingId, oldName, clean.fullName);
+          } catch (syncErr) {
+            console.error('Gagal menyinkronkan nama ke booking terkait:', syncErr);
+            alert(`Data jamaah tersimpan, TAPI nama di booking (SO) yang sudah ada GAGAL ikut disinkronkan (${syncErr.message}). Nama di booking lama mungkin masih yang lama — coba ulangi edit ini, atau lapor ke tim IT kalau terus gagal.`);
+          }
         }
 
         logActivity({
@@ -444,477 +490,243 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
           userRole: currentUser?.role,
           action: 'update',
           module: 'Data Master Jamaah',
-          targetLabel: formData.fullName,
-          details: syncedCount > 0
-            ? `Mengubah data jamaah, nama disinkronkan ke ${syncedCount} booking terkait.`
-            : 'Mengubah data jamaah',
+          targetLabel: clean.fullName,
+          details: `Mengubah data jamaah (${changes.map((k) => FIELD_LABELS[k] || k).join(', ')})${syncedCount > 0 ? `, nama disinkronkan ke ${syncedCount} booking terkait.` : ''}`,
         });
+        closeDrawer();
+        showToast(`Perubahan ${clean.fullName} tersimpan.`);
       } else {
-        // Selalu generate kode customer yang fresh & atomik pas beneran
-        // nyimpen — nggak boleh percaya nilai formData.customerCode (kosong
-        // atau hasil preview lama) supaya race condition dobel kode kecegah.
+        // Selalu ambil kode customer yang fresh & atomik pas beneran menyimpan (jangan percaya nilai di form).
         const customerCode = await getNextCustomerCodeAtomic();
-        await addDoc(collection(db, 'jamaah'), {
-          ...formData,
-          customerCode,
-          createdAt: new Date().toISOString(),
-        });
+        const payload = { ...clean, customerCode, createdAt: nowIso };
+        const ref = await addDoc(collection(db, 'jamaah'), payload);
+        setJamaahList((prev) => [...prev, { id: ref.id, ...payload }]);
         logActivity({
           userId: currentUser?.uid,
           userName: currentUser?.fullName || currentUser?.email,
           userRole: currentUser?.role,
           action: 'create',
           module: 'Data Master Jamaah',
-          targetLabel: formData.fullName,
+          targetLabel: clean.fullName,
           details: 'Registrasi jamaah baru',
         });
+        if (opts.addAnother) {
+          openDrawerWith(null, { ...EMPTY_FORM });
+          showToast(`${clean.fullName} tersimpan (${customerCode}). Lanjut ke jamaah berikutnya.`);
+          setTimeout(() => document.getElementById(`${FORM_ID}-fullName`)?.focus(), 80);
+        } else {
+          closeDrawer();
+          showToast(`${clean.fullName} tersimpan sebagai ${customerCode}.`, { label: 'Lihat di daftar', run: () => { clearFilters(); setSearchTerm(customerCode); } });
+        }
       }
-      setShowModal(false);
-      fetchJamaah();
+      fetchJamaah(true);
     } catch (err) {
-      alert('Gagal menyimpan jamaah: ' + err.message);
+      // Error ditampilkan di dalam panel (bukan alert) supaya isian tidak hilang dan bisa langsung dicoba lagi.
+      setSubmitError('Gagal menyimpan jamaah: ' + (err?.message || err));
     } finally {
       setIsSavingJamaah(false);
     }
   };
 
-  const passportProblemCount = jamaahList.filter((j) => isPassportExpiringSoon(j.passportExpiry)).length;
+  // ---- Daftar: hitungan ringkasan, filter, urutan ----
+  const passportProblemCount = useMemo(() => jamaahList.filter((j) => isPassportExpiringSoon(j.passportExpiry)).length, [jamaahList]);
+  const missingBirthCount = useMemo(() => jamaahList.filter((j) => !j.birthDate).length, [jamaahList]);
+  const missingPhoneCount = useMemo(() => jamaahList.filter((j) => !cleanPhone(j.phone)).length, [jamaahList]);
+  const hasActiveFilter = passportFilter || missingBirthFilter || missingPhoneFilter || searchTerm.trim() !== '';
 
-  const filteredList = jamaahList.filter((j) => !passportFilter || isPassportExpiringSoon(j.passportExpiry)).filter(
-    (j) =>
-      (j.customerCode && j.customerCode.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (j.fullName && j.fullName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (j.nik && j.nik.includes(searchTerm)) ||
-      (j.passportNumber && j.passportNumber.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredList = useMemo(
+    () => jamaahList.filter((j) => (
+      (!passportFilter || isPassportExpiringSoon(j.passportExpiry))
+      && (!missingBirthFilter || !j.birthDate)
+      && (!missingPhoneFilter || !cleanPhone(j.phone))
+      && matchesSearch(j, searchTerm)
+    )),
+    [jamaahList, passportFilter, missingBirthFilter, missingPhoneFilter, searchTerm]
   );
 
-  const sortedList = [...filteredList].sort((a, b) => {
+  // numeric: true supaya "CST002" ke "CST010" terurut sebagai angka. Isian kosong selalu di paling bawah.
+  const sortedList = useMemo(() => [...filteredList].sort((a, b) => {
     const valA = (a[sortField] || '').toString();
     const valB = (b[sortField] || '').toString();
-    // numeric: true biar "CST002" ke "CST010" keurut bener secara angka,
-    // bukan keurut per-karakter kayak string biasa (yang bakal naro
-    // "CST010" sebelum "CST002" gara-gara karakter '1' < '2' itu keliru).
+    if (!valA && !valB) return 0;
+    if (!valA) return 1;
+    if (!valB) return -1;
     const cmp = valA.localeCompare(valB, 'id', { numeric: true, sensitivity: 'base' });
     return sortDir === 'asc' ? cmp : -cmp;
-  });
+  }), [filteredList, sortField, sortDir]);
 
-  const SortIcon = ({ field }) => {
-    if (sortField !== field) return <span className="inline-block w-3 opacity-30">↕</span>;
-    return <span className="inline-block w-3 text-emerald-500">{sortDir === 'asc' ? '↑' : '↓'}</span>;
-  };
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [searchTerm, passportFilter, missingBirthFilter, missingPhoneFilter, sortField, sortDir]);
+  const visibleList = sortedList.slice(0, visibleCount);
+
+  const resetAll = () => { clearFilters(); setSearchTerm(''); };
+  const editingItem = editingId ? jamaahList.find((j) => j.id === editingId) : null;
+
+  const tabCls = (key) => `shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${activeTab === key ? 'bg-brand-600 text-white shadow-sm' : `${styles.textSub} ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'}`}`;
+  const btnGhost = isDark ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+
+  const emptyNode = (
+    <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+        {hasActiveFilter ? <SearchX className="h-7 w-7" /> : <Users className="h-7 w-7" />}
+      </div>
+      <div>
+        <p className={`font-semibold ${styles.textTitle}`}>{hasActiveFilter ? 'Tidak ada jamaah yang cocok' : 'Belum ada data jamaah'}</p>
+        <p className={`mt-1 text-xs ${styles.textSub}`}>{hasActiveFilter ? 'Coba kata kunci lain, atau reset pencarian dan filter.' : 'Mulai dengan mendaftarkan jamaah pertama.'}</p>
+      </div>
+      <button type="button" onClick={hasActiveFilter ? resetAll : handleOpenAdd} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        {hasActiveFilter ? <><RotateCcw className="h-4 w-4" /> Reset pencarian dan filter</> : <><UserPlus className="h-4 w-4" /> Registrasi Jamaah Baru</>}
+      </button>
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className={`flex gap-2 ${styles.cardBg} p-2 rounded-xl border w-fit`}>
-        <button
-          onClick={() => setActiveTab('jamaah')}
-          className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${activeTab === 'jamaah' ? styles.tabActive || 'bg-emerald-600 text-white' : styles.textSub}`}
-        >
+    <div className="space-y-5">
+      <div role="tablist" aria-label="Bagian data jamaah" className={`inline-flex max-w-full gap-1 overflow-x-auto ${styles.cardBg} p-1.5 rounded-xl border`}>
+        <button role="tab" aria-selected={activeTab === 'jamaah'} onClick={() => setActiveTab('jamaah')} className={tabCls('jamaah')}>
           <Users className="w-3.5 h-3.5" /> Data Jamaah
         </button>
-        <button
-          onClick={() => setActiveTab('tc')}
-          className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${activeTab === 'tc' ? styles.tabActive || 'bg-emerald-600 text-white' : styles.textSub}`}
-        >
+        <button role="tab" aria-selected={activeTab === 'tc'} onClick={() => setActiveTab('tc')} className={tabCls('tc')}>
           <UserCheck className="w-3.5 h-3.5" /> TC / Sales
         </button>
-        <button
-          onClick={() => setActiveTab('tourleader')}
-          className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${activeTab === 'tourleader' ? styles.tabActive || 'bg-emerald-600 text-white' : styles.textSub}`}
-        >
+        <button role="tab" aria-selected={activeTab === 'tourleader'} onClick={() => setActiveTab('tourleader')} className={tabCls('tourleader')}>
           <Plane className="w-3.5 h-3.5" /> Tour Leader
         </button>
       </div>
 
       {activeTab === 'jamaah' && (
       <>
-      <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 ${styles.cardBg} p-6 rounded-xl border`}>
-        <div>
-          <h3 className={`text-xl font-bold ${styles.textTitle} flex items-center gap-2`}>
-            <Users className="w-5 h-5 text-emerald-500" /> Data Master Jamaah
+      <div className={`flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between ${styles.cardBg}`}>
+        <div className="min-w-0">
+          <h3 className={`flex items-center gap-2.5 text-xl font-bold ${styles.textTitle}`}>
+            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${isDark ? 'bg-brand-500/15 text-brand-300' : 'bg-brand-50 text-brand-600'}`}><Users className="h-5 w-5" /></span>
+            Data Master Jamaah
           </h3>
-          <p className={`text-xs ${styles.textSub} mt-1`}>Database identitas KTP, kode unik customer, kontak, dan dokumen paspor jamaah.</p>
+          <p className={`mt-1.5 text-xs ${styles.textSub}`}>Identitas KTP, kode unik customer, kontak WhatsApp, dan dokumen paspor jamaah.</p>
         </div>
         <button
-          onClick={handleOpenAdd}
-          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
+          type="button" onClick={handleOpenAdd}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition-all hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
         >
-          <Plus className="w-4 h-4" /> Registrasi Jamaah Baru
+          <UserPlus className="h-4 w-4" /> Registrasi Jamaah Baru
         </button>
       </div>
 
-      <div className={`${styles.cardBg} p-4 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-3`}>
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-          <input
-            type="text"
-            placeholder="Cari Kode (CST), Nama Jamaah, NIK, atau Nomor Paspor..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
-          />
-        </div>
-        {/* Sort dropdown — sama fungsinya kayak klik header kolom di tabel
-            desktop, tapi ini tetap keliatan/kepake di layar kecil (mobile)
-            yang nggak nampilin header tabel. Berguna banget buat nyari Kode
-            Jamaah kembar: urutin per Kode CST, data yang kodenya sama bakal
-            langsung nempel bersebelahan. */}
-        <div className="flex items-center gap-2 shrink-0">
-          <select
-            value={sortField}
-            onChange={(e) => setSortField(e.target.value)}
-            className={`${styles.inputBg} px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
-          >
-            <option value="customerCode">Urutkan: Kode CST</option>
-            <option value="fullName">Urutkan: Nama Jamaah</option>
-            <option value="passportExpiry">Urutkan: Tgl Expired Paspor</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-            className={`${styles.inputBg} px-3 py-2 rounded-lg text-xs hover:text-emerald-500 transition-colors`}
-            title={sortDir === 'asc' ? 'A ke Z / kecil ke besar' : 'Z ke A / besar ke kecil'}
-          >
-            {sortDir === 'asc' ? '↑ A-Z' : '↓ Z-A'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPassportFilter((prev) => !prev)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors ${passportFilter ? 'bg-amber-500 text-white' : `${styles.inputBg} text-amber-500 hover:bg-amber-500/10`}`}
-            title="Tampilkan cuma jamaah yang paspornya expired atau kurang dari 6 bulan lagi expired"
-          >
-            <AlertCircle className="w-3.5 h-3.5" /> Paspor &lt; 6 Bln ({passportProblemCount})
-          </button>
-        </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile isDark={isDark} label="Total jamaah" value={jamaahList.length} hint={hasActiveFilter ? 'Klik untuk reset filter' : 'Semua data'} active={!hasActiveFilter} onClick={resetAll} />
+        <StatTile isDark={isDark} label="Paspor < 6 bulan" value={passportProblemCount} tone={passportProblemCount ? 'amber' : 'slate'} hint="Expired / hampir expired" active={passportFilter} onClick={() => setPassportFilter((v) => !v)} />
+        <StatTile isDark={isDark} label="Belum ada tgl lahir" value={missingBirthCount} tone={missingBirthCount ? 'rose' : 'slate'} hint="Tidak bisa login Portal" active={missingBirthFilter} onClick={() => setMissingBirthFilter((v) => !v)} />
+        <StatTile isDark={isDark} label="Belum ada WhatsApp" value={missingPhoneCount} tone={missingPhoneCount ? 'amber' : 'slate'} hint="Pengingat tak terkirim" active={missingPhoneFilter} onClick={() => setMissingPhoneFilter((v) => !v)} />
       </div>
 
-      {passportFilter && (
-        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-500 p-3 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 font-medium">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            Menampilkan {filteredList.length} jamaah dengan paspor expired / kurang dari 6 bulan lagi expired. Merah = sudah expired.
+      <div className={`${styles.cardBg} overflow-hidden rounded-2xl border`}>
+        <div className={`flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+          <div className="relative flex-1">
+            <Search className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${styles.textSub}`} />
+            <input
+              type="search" aria-label="Cari jamaah" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Cari nama, kode, NIK, paspor, WA…"
+              className={`w-full rounded-lg border py-2.5 pl-9 pr-9 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 ${styles.inputBg} [&::-webkit-search-cancel-button]:hidden`}
+            />
+            {searchTerm && (
+              <button type="button" onClick={() => setSearchTerm('')} aria-label="Hapus pencarian" className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 ${styles.textSub} hover:text-brand-500`}>
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <select
+              aria-label="Urutkan berdasarkan" value={sortField} onChange={(e) => setSortField(e.target.value)}
+              className={`rounded-lg border px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 ${styles.inputBg}`}
+            >
+              <option value="customerCode">Kode CST</option>
+              <option value="fullName">Nama jamaah</option>
+              <option value="passportExpiry">Expired paspor</option>
+            </select>
+            <button
+              type="button" onClick={() => setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+              className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors hover:text-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${styles.inputBg}`}
+              title={sortDir === 'asc' ? 'Naik (A→Z / kecil→besar)' : 'Turun (Z→A / besar→kecil)'} aria-label={sortDir === 'asc' ? 'Urutan naik' : 'Urutan turun'}
+            >
+              {sortDir === 'asc' ? '↑ A–Z' : '↓ Z–A'}
+            </button>
+          </div>
+        </div>
+
+        <div className={`flex items-center justify-between gap-3 px-4 py-2 text-xs ${isDark ? 'bg-slate-950/40' : 'bg-slate-50'} ${styles.textSub}`} aria-live="polite">
+          <span>
+            {loading ? 'Memuat…' : <>Menampilkan <b className={styles.textTitle}>{sortedList.length}</b> dari {jamaahList.length} jamaah{passportFilter ? ' · paspor merah = sudah expired' : ''}</>}
           </span>
-          <button
-            type="button"
-            onClick={() => setPassportFilter(false)}
-            className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-amber-500 text-white font-medium hover:bg-amber-600 transition-colors"
-          >
-            Tampilkan Semua Jamaah
-          </button>
-        </div>
-      )}
-
-      <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className={`${styles.tableHeaderBg} uppercase tracking-wider border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-              <tr>
-                <th className="p-4">
-                  <button
-                    type="button"
-                    onClick={() => handleSort('customerCode')}
-                    className="flex items-center gap-1 hover:text-emerald-500 transition-colors"
-                  >
-                    Kode CST <SortIcon field="customerCode" />
-                  </button>
-                </th>
-                <th className="p-4">
-                  <button
-                    type="button"
-                    onClick={() => handleSort('fullName')}
-                    className="flex items-center gap-1 hover:text-emerald-500 transition-colors"
-                  >
-                    Nama Lengkap & NIK <SortIcon field="fullName" />
-                  </button>
-                </th>
-                <th className="p-4">Gender & Kontak</th>
-                <th className="p-4">Paspor & Expiry</th>
-                <th className="p-4">Alamat</th>
-                <th className="p-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className={`divide-y ${styles.tableRowBorder}`}>
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className={`p-8 text-center ${styles.textSub}`}>Memuat data jamaah...</td>
-                </tr>
-              ) : sortedList.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className={`p-8 text-center ${styles.textSub}`}>{passportFilter ? 'Tidak ada jamaah dengan paspor expired / kurang dari 6 bulan.' : 'Belum ada data jamaah.'}</td>
-                </tr>
-              ) : (
-                sortedList.map((item) => {
-                  const isExpiringSoon = isPassportExpiringSoon(item.passportExpiry);
-                  const isExpired = isPassportExpired(item.passportExpiry);
-                  return (
-                    <tr key={item.id} className={`${isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'} transition-colors`}>
-                      <td className="p-4 font-mono font-bold text-emerald-500">
-                        {item.customerCode || 'CST002001'}
-                      </td>
-                      <td className={`p-4 font-semibold ${styles.textTitle}`}>
-                        {item.fullName}
-                        <span className={`block text-[0.6875rem] ${styles.textSub} font-mono`}>NIK: {item.nik || '-'}</span>
-                      </td>
-                      <td className="p-4">
-                        <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] mr-2 font-bold`}>
-                          {item.gender === 'L' ? 'Laki-Laki' : 'Perempuan'}
-                        </span>
-                        <span className={styles.textSub}>{item.phone || '-'}</span>
-                        <span className={`block text-[0.6875rem] ${styles.textSub} mt-0.5`}>
-                          Lahir: {item.birthDate ? formatDateDDMMYYYY(item.birthDate) : '-'}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <span className="font-semibold text-emerald-500 font-mono block">{item.passportNumber || 'Belum Ada'}</span>
-                        {item.passportExpiry && (
-                          <span className={`text-[0.6875rem] flex items-center gap-1 ${isExpired ? 'text-red-500 font-bold' : isExpiringSoon ? 'text-amber-500 font-bold' : styles.textSub}`}>
-                            {isExpiringSoon && <AlertCircle className="w-3 h-3" />}
-                            Exp: {formatDateDDMMYYYY(item.passportExpiry)}{isExpired && ' (sudah expired)'}
-                          </span>
-                        )}
-                      </td>
-                      <td className={`p-4 ${styles.textSub}`}>{item.address || '-'}</td>
-                      <td className="p-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleOpenEdit(item)}
-                            className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-emerald-500 rounded-lg transition-colors`}
-                            title="Edit Data Jamaah"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </button>
-                          {canDeleteJamaah && (
-                            <button
-                              onClick={() => handleDelete(item)}
-                              className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg transition-colors`}
-                              title="Hapus Jamaah"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="md:hidden space-y-3 p-3">
-          {loading ? (
-            <div className={`p-8 text-center ${styles.textSub}`}>Memuat data jamaah...</div>
-          ) : sortedList.length === 0 ? (
-            <div className={`p-8 text-center ${styles.textSub}`}>{passportFilter ? 'Tidak ada jamaah dengan paspor expired / kurang dari 6 bulan.' : 'Belum ada data jamaah.'}</div>
-          ) : (
-            sortedList.map((item) => {
-              const isExpiringSoon = isPassportExpiringSoon(item.passportExpiry);
-                  const isExpired = isPassportExpired(item.passportExpiry);
-              return (
-                <div key={item.id} className={`${styles.innerBg} border rounded-xl p-4 space-y-2`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className={`font-semibold ${styles.textTitle}`}>{item.fullName}</p>
-                      <p className="font-mono font-bold text-emerald-500 text-[0.6875rem]">{item.customerCode || 'CST002001'}</p>
-                    </div>
-                  </div>
-                  <div className={`text-[0.6875rem] ${styles.textSub} space-y-1`}>
-                    <div>NIK: <span className="font-mono">{item.nik || '-'}</span></div>
-                    <div>
-                      Gender:{' '}
-                      <span className={`inline-block ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-[0.6875rem] font-bold`}>
-                        {item.gender === 'L' ? 'Laki-Laki' : 'Perempuan'}
-                      </span>
-                    </div>
-                    <div>Kontak: {item.phone || '-'}</div>
-                    <div>Tanggal Lahir: {item.birthDate ? formatDateDDMMYYYY(item.birthDate) : '-'}</div>
-                    <div>
-                      Paspor: <span className="font-semibold text-emerald-500 font-mono">{item.passportNumber || 'Belum Ada'}</span>
-                    </div>
-                    {item.passportExpiry && (
-                      <div className={`flex items-center gap-1 ${isExpired ? 'text-red-500 font-bold' : isExpiringSoon ? 'text-amber-500 font-bold' : ''}`}>
-                        {isExpiringSoon && <AlertCircle className="w-3 h-3" />}
-                        Exp: {formatDateDDMMYYYY(item.passportExpiry)}{isExpired && ' (sudah expired)'}
-                      </div>
-                    )}
-                    <div>Alamat: {item.address || '-'}</div>
-                  </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      onClick={() => handleOpenEdit(item)}
-                      className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-emerald-500 rounded-lg transition-colors`}
-                      title="Edit Data Jamaah"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    {canDeleteJamaah && (
-                      <button
-                        onClick={() => handleDelete(item)}
-                        className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg transition-colors`}
-                        title="Hapus Jamaah"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+          {hasActiveFilter && !loading && (
+            <button type="button" onClick={resetAll} className="inline-flex items-center gap-1 font-medium text-brand-500 hover:underline"><RotateCcw className="h-3 w-3" /> Reset</button>
           )}
         </div>
+
+        <JamaahTable
+          items={visibleList} loading={loading} isDark={isDark}
+          sortField={sortField} sortDir={sortDir} onSort={handleSort}
+          onOpen={handleOpenEdit} onDelete={handleDelete} canDelete={canDeleteJamaah} empty={emptyNode}
+        />
+
+        {!loading && sortedList.length > visibleCount && (
+          <div className={`flex flex-wrap items-center justify-center gap-3 border-t px-4 py-3 text-xs ${isDark ? 'border-slate-800' : 'border-slate-200'} ${styles.textSub}`}>
+            <span>{visibleList.length} dari {sortedList.length} ditampilkan</span>
+            <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-medium ${btnGhost}`}><ChevronDown className="h-3.5 w-3.5" /> Tampilkan {Math.min(PAGE_SIZE, sortedList.length - visibleCount)} lagi</button>
+            <button type="button" onClick={() => setVisibleCount(sortedList.length)} className="font-medium text-brand-500 hover:underline">Tampilkan semua</button>
+          </div>
+        )}
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-4 flex items-center gap-2`}>
-              <Users className="w-5 h-5 text-emerald-500" /> {editingId ? 'Edit Data Jamaah' : 'Registrasi Jamaah Baru'}
-            </h3>
-
-            <form onSubmit={handleSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block mb-1 font-medium">Kode Unik Customer</label>
-                  <input
-                    type="text" readOnly
-                    placeholder="(otomatis saat disimpan)"
-                    className={`w-full ${styles.inputBg} rounded-lg p-2.5 font-mono font-bold text-emerald-500 opacity-80 cursor-not-allowed`}
-                    value={formData.customerCode}
-                  />
-                </div>
-                <div>
-                  <label className="block mb-1 font-medium">NIK (KTP)</label>
-                  <input
-                    type="text"
-                    placeholder="32010..."
-                    className={`w-full ${styles.inputBg} rounded-lg p-2.5 font-mono`}
-                    value={formData.nik}
-                    onChange={(e) => handleNikChange(e.target.value)}
-                  />
-                </div>
+      <Drawer
+        open={drawerOpen} onClose={requestClose} isDark={isDark} width="lg"
+        icon={isEdit ? <Users className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
+        title={isEdit ? (String(initialForm.fullName || '').trim() || 'Edit Data Jamaah') : 'Registrasi Jamaah Baru'}
+        subtitle={isEdit ? `${initialForm.customerCode || 'Kode dibuat saat disimpan'} · Edit data jamaah` : 'Kode jamaah (CST) dibuat otomatis saat disimpan'}
+        footer={(
+          <div className="space-y-2.5">
+            {confirmDiscard && (
+              <div role="alertdialog" aria-label="Buang perubahan?" className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${isDark ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+                <span className="flex items-center gap-1.5 font-medium"><AlertCircle className="h-4 w-4" /> Ada perubahan yang belum disimpan.</span>
+                <span className="flex gap-2">
+                  <button type="button" onClick={() => setConfirmDiscard(false)} className={`rounded-md px-2.5 py-1 font-medium ${btnGhost}`}>Lanjut mengedit</button>
+                  <button type="button" onClick={closeDrawer} className="rounded-md bg-rose-600 px-2.5 py-1 font-medium text-white hover:bg-rose-700">Buang</button>
+                </span>
               </div>
-
-              <div>
-                <label className="block mb-1 font-medium">Nama Lengkap (sesuai KTP/Paspor)</label>
-                <input
-                  type="text" required placeholder="Contoh: Ibrahim Khalil"
-                  className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                />
-              </div>
-
-              {/* Dua kolom: kiri = identitas diri (gender, tanggal & tempat lahir, alamat),
-                  kanan = kontak + semua info paspor ditumpuk di bawah No. WhatsApp. */}
-              <div className="grid grid-cols-2 gap-4 items-start">
-                <div className="space-y-4">
-                  <div>
-                    <label className="block mb-1 font-medium">Jenis Kelamin</label>
-                    <select
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={formData.gender}
-                      onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                    >
-                      <option value="L">Laki-Laki</option>
-                      <option value="P">Perempuan</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Tanggal Lahir</label>
-                    {/* Otomatis kesisi begitu NIK 16 digit yang valid diketik (lihat
-                        handleNikChange) — tapi tetap bisa diedit manual di sini,
-                        misalnya buat jamaah yang NIK-nya belum diisi atau nggak
-                        standar. Dipakai sebagai salah satu kunci login Portal
-                        Customer (Kode Jamaah + Tanggal Lahir), jadi sebisa mungkin
-                        diisi buat tiap jamaah. */}
-                    <DateFieldID
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      nativeClassName={`[color-scheme:${theme}]`}
-                      value={formData.birthDate}
-                      onChange={(val) => setFormData({ ...formData, birthDate: val })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Tempat Lahir</label>
-                    <input
-                      type="text" placeholder="Cth: BEKASI"
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={formData.birthPlace}
-                      onChange={(e) => setFormData({ ...formData, birthPlace: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Alamat Tempat Tinggal</label>
-                    <textarea
-                      rows="3" placeholder="Jl. Raya Utama No. 12..."
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={formData.address}
-                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    ></textarea>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block mb-1 font-medium">No. Telepon / WhatsApp</label>
-                    <input
-                      type="text" required placeholder="08123456789"
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Nomor Paspor</label>
-                    <input
-                      type="text" placeholder="X1234567"
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5 font-mono`}
-                      value={formData.passportNumber}
-                      onChange={(e) => setFormData({ ...formData, passportNumber: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Tanggal Terbit Paspor</label>
-                    <DateFieldID
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      nativeClassName={`[color-scheme:${theme}]`}
-                      value={formData.passportIssueDate}
-                      onChange={(val) => setFormData({ ...formData, passportIssueDate: val })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Tanggal Expired Paspor</label>
-                    <DateFieldID
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      nativeClassName={`[color-scheme:${theme}]`}
-                      value={formData.passportExpiry}
-                      onChange={(val) => setFormData({ ...formData, passportExpiry: val })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">Kantor Imigrasi Penerbit</label>
-                    <input
-                      type="text" placeholder="Cth: DEPOK"
-                      className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
-                      value={formData.passportIssuingOffice}
-                      onChange={(e) => setFormData({ ...formData, passportIssuingOffice: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className={`pt-4 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-                <button type="button" onClick={() => setShowModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
-                  Batal
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+              {isEdit && canDeleteJamaah && editingItem && (
+                <button type="button" onClick={() => handleDelete(editingItem)} disabled={isSavingJamaah} className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-rose-500 transition-colors hover:bg-rose-500/10 disabled:opacity-50">
+                  <Trash2 className="h-4 w-4" /> Hapus
                 </button>
-                <button type="submit" disabled={isSavingJamaah} className="px-4 py-2 bg-emerald-600 text-white rounded-lg font-medium disabled:opacity-60 disabled:cursor-not-allowed">
-                  {isSavingJamaah ? 'Menyimpan...' : (editingId ? 'Simpan Perubahan' : 'Simpan Jamaah')}
+              )}
+              <button type="button" onClick={requestClose} disabled={isSavingJamaah} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${btnGhost}`}>Batal</button>
+              {!isEdit && (
+                <button type="button" onClick={(e) => handleSubmit(e, { addAnother: true })} disabled={isSavingJamaah} className={`hidden whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 sm:inline-flex ${btnGhost}`}>
+                  Simpan &amp; tambah lagi
                 </button>
-              </div>
-            </form>
+              )}
+              <button type="submit" form={FORM_ID} disabled={isSavingJamaah} title="Ctrl + Enter" aria-keyshortcuts="Control+Enter" className="inline-flex min-w-[8.5rem] whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60">
+                {isSavingJamaah ? <><Loader2 className="h-4 w-4 animate-spin" /> Menyimpan…</> : (isEdit ? 'Simpan Perubahan' : 'Simpan Jamaah')}
+              </button>
+            </div>
+          </div>
+        )}
+      >
+        <JamaahForm
+          key={formKey} formId={FORM_ID} form={formData} onChange={setField} onNikChange={handleNikChange}
+          errors={errors} warnings={warnings} duplicates={duplicates} nikSuggestion={nikSuggestion}
+          onApplyNikSuggestion={() => nikSuggestion && setFormData((p) => ({ ...p, gender: nikSuggestion.gender, birthDate: nikSuggestion.birthDate }))}
+          showAllErrors={showAllErrors} isEdit={isEdit} customerCode={initialForm.customerCode} isDark={isDark}
+          submitError={submitError} onSubmit={handleSubmit} onOpenExisting={handleOpenExisting}
+        />
+      </Drawer>
+
+      {toast && (
+        <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex justify-center px-4">
+          <div className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-xl ${isDark ? 'border-slate-700 bg-slate-800 text-slate-100' : 'border-slate-200 bg-white text-slate-800'}`}>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+            <span className="min-w-0">{toast.msg}</span>
+            {toast.action && <button type="button" onClick={() => { toast.action.run(); setToast(null); }} className="shrink-0 font-semibold text-brand-500 hover:underline">{toast.action.label}</button>}
+            <button type="button" onClick={() => setToast(null)} aria-label="Tutup pemberitahuan" className={`shrink-0 ${styles.textSub} hover:text-brand-500`}><X className="h-4 w-4" /></button>
           </div>
         </div>
       )}
