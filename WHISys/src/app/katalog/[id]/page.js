@@ -120,7 +120,7 @@ export default function DetailPaketPage({ params }) {
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-center px-4">
         <AlertTriangle className="w-8 h-8 text-amber-500" />
         <p className="text-sm text-slate-600">{errorMsg || 'Paket tidak ditemukan.'}</p>
-        <Link href="/katalog" className="text-emerald-700 text-sm font-semibold hover:underline">
+        <Link href="/katalog" className="text-brand-700 text-sm font-semibold hover:underline">
           &larr; Kembali ke Katalog
         </Link>
       </div>
@@ -144,14 +144,14 @@ export default function DetailPaketPage({ params }) {
       {/* Toolbar - disembunyikan pas print */}
       <div className="bg-white border-b border-slate-200 print:hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-          <Link href="/katalog" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-emerald-700">
+          <Link href="/katalog" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-700">
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Katalog
           </Link>
           <button
             type="button"
             onClick={() => handlePrintKatalog(pkg)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-emerald-700 border border-slate-300 rounded-lg px-3 py-1.5"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-700 border border-slate-300 rounded-lg px-3 py-1.5"
           >
             <Printer className="w-4 h-4" />
             Cetak / Simpan PDF
@@ -178,7 +178,7 @@ export default function DetailPaketPage({ params }) {
           )}
 
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-emerald-700 uppercase mb-1">
+            <p className="text-xs font-semibold tracking-wide text-brand-700 uppercase mb-1">
               {pkg.type || 'Paket Perjalanan'}{pkg.code ? ` · ${pkg.code}` : ''}
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">{pkg.name}</h1>
@@ -188,13 +188,13 @@ export default function DetailPaketPage({ params }) {
                 udah dihapus jadi kotaknya nggak longgar-longgar amat. */}
             <div className="flex flex-col gap-1.5 text-sm text-slate-600 mb-4">
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-emerald-700" />
+                <Calendar className="w-4 h-4 text-brand-700" />
                 Keberangkatan {formatTanggalPanjang(pkg.departureDate)}
                 {pkg.durationDays ? ` · ${pkg.durationDays}` : ''}
               </span>
               {pkg.destinationCity && (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-emerald-700" />
+                  <MapPin className="w-4 h-4 text-brand-700" />
                   {pkg.destinationCity}
                 </span>
               )}
@@ -205,21 +205,21 @@ export default function DetailPaketPage({ params }) {
                 </span>
               ) : (typeof pkg.quotaRemaining === 'number' && pkg.quotaRemaining > 0) ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-emerald-700" />
+                  <Users className="w-4 h-4 text-brand-700" />
                   Sisa Seat: {pkg.quotaRemaining}
                 </span>
               ) : null}
               {pkg.airline && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Plane className="w-4 h-4 text-emerald-700" />
+                  <Plane className="w-4 h-4 text-brand-700" />
                   {pkg.airline}
                 </span>
               )}
             </div>
 
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-              <p className="text-xs text-emerald-700 font-medium">Harga mulai</p>
-              <p className="text-2xl font-bold text-emerald-800">
+            <div className="bg-brand-50 border border-brand-200 rounded-xl p-4">
+              <p className="text-xs text-brand-700 font-medium">Harga mulai</p>
+              <p className="text-2xl font-bold text-brand-800">
                 {harga ? `${formatRupiah(harga)} /pax` : 'Hubungi kami'}
               </p>
             </div>
@@ -236,7 +236,7 @@ export default function DetailPaketPage({ params }) {
         {Array.isArray(pkg.flightSegments) && pkg.flightSegments.length > 0 && (
           <section className="mb-8">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 mb-3">
-              <Plane className="w-4 h-4 text-emerald-700" />
+              <Plane className="w-4 h-4 text-brand-700" />
               Jadwal Penerbangan {pkg.airline ? `(${pkg.airline})` : ''}
             </h2>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
@@ -270,7 +270,7 @@ export default function DetailPaketPage({ params }) {
         {(pkg.hotelMakkah || pkg.hotelMadinah || pkg.hotelTour || pkg.laScope) && (
           <section className="mb-8">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 mb-3">
-              <Hotel className="w-4 h-4 text-emerald-700" />
+              <Hotel className="w-4 h-4 text-brand-700" />
               {isLAOnly ? 'Cakupan Land Arrangement' : 'Akomodasi'}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -352,13 +352,13 @@ export default function DetailPaketPage({ params }) {
             {Array.isArray(pkg.priceIncludes) && pkg.priceIncludes.length > 0 && (
               <div>
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 mb-3">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                  <CheckCircle2 className="w-4 h-4 text-brand-700" />
                   Harga Termasuk
                 </h2>
                 <ul className="space-y-1.5 text-sm text-slate-700">
                   {pkg.priceIncludes.map((item, idx) => (
                     <li key={idx} className="flex gap-2">
-                      <span className="text-emerald-600">•</span>
+                      <span className="text-brand-600">•</span>
                       <span>{item}</span>
                     </li>
                   ))}

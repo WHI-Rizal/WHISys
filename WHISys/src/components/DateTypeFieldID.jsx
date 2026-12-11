@@ -114,7 +114,7 @@ export default function DateTypeFieldID({
 
   return (
     <div className="relative">
-      <div className={`${className} flex items-center justify-between gap-2 focus-within:ring-1 focus-within:ring-emerald-500`}>
+      <div className={`${className} flex items-center justify-between gap-2 focus-within:ring-1 focus-within:ring-brand-500`}>
         <input
           ref={inputRef}
           type="text"

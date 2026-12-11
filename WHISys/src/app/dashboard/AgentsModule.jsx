@@ -684,7 +684,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
               <div className="flex justify-end mb-3">
                 <button
                   onClick={handleOpenAddPartner}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" /> Tambah Mitra/Agen
                 </button>
@@ -827,7 +827,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
               {canManagePartners && (
                 <button
                   onClick={handleOpenLinkModal}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium transition-colors"
                 >
                   <Link2 className="w-3.5 h-3.5" /> Hubungkan Pemesanan ke Mitra
                 </button>
@@ -1189,7 +1189,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                 />
                 <span>Mitra/Agen aktif (masih bisa dipilih buat booking baru)</span>
               </label>
-              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 rounded-lg transition-colors">
+              <button type="submit" className="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2.5 rounded-lg transition-colors">
                 {editingPartnerId ? 'Simpan Perubahan' : 'Tambah Mitra/Agen'}
               </button>
             </form>
@@ -1277,7 +1277,7 @@ export default function AgentsModule({ theme = 'dark', userRole = '', currentUse
                   </strong>
                 </div>
               )}
-              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 rounded-lg transition-colors">
+              <button type="submit" className="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2.5 rounded-lg transition-colors">
                 Hubungkan
               </button>
             </form>

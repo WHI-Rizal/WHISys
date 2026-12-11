@@ -383,12 +383,12 @@ export default function PortalPage() {
       // Kop surat
       try {
         const logoDataUrl = await loadImageAsDataURL('/logo.png');
-        docPdf.addImage(logoDataUrl, 'PNG', marginX, cursorY - 4, 18, 18);
+        docPdf.addImage(logoDataUrl, 'PNG', marginX, cursorY - 4, 26, 16);
       } catch (err) {
         console.warn('Logo tidak berhasil dimuat untuk PDF:', err);
       }
 
-      const textStartX = marginX + 22;
+      const textStartX = marginX + 30;
       docPdf.setFont('helvetica', 'bold');
       docPdf.setFontSize(13);
       docPdf.text(companyProfile.name || DEFAULT_COMPANY_PROFILE.name, textStartX, cursorY);
@@ -514,7 +514,7 @@ export default function PortalPage() {
   if (restoringSession) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
-        <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-brand-500 animate-spin" />
       </div>
     );
   }
@@ -548,9 +548,7 @@ export default function PortalPage() {
           </div>
           <div className={`border rounded-2xl p-8 shadow-xl ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
             <div className="text-center mb-6">
-              <div className="w-14 h-14 rounded-full bg-emerald-600/15 flex items-center justify-center mx-auto mb-3">
-                <Plane className="w-7 h-7 text-emerald-500" />
-              </div>
+              <img src={isDark ? '/brand/logo-full-white.png' : '/brand/logo-full.png'} alt="WHI Tour & Travel" className="h-20 w-auto mx-auto mb-3" />
               <h1 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Portal Jamaah</h1>
               <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Wisata Halal Internasional</p>
             </div>
@@ -562,7 +560,7 @@ export default function PortalPage() {
                   type="text"
                   required
                   placeholder="Contoh: CST002001"
-                  className={`w-full rounded-lg p-2.5 text-sm font-mono border focus:outline-none focus:border-emerald-500 ${
+                  className={`w-full rounded-lg p-2.5 text-sm font-mono border focus:outline-none focus:border-brand-500 ${
                     isDark ? 'bg-slate-950 text-slate-200 border-slate-800' : 'bg-white text-slate-800 border-slate-300'
                   }`}
                   value={loginForm.customerCode}
@@ -592,7 +590,7 @@ export default function PortalPage() {
               <button
                 type="submit"
                 disabled={loggingIn}
-                className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-lg text-sm font-medium transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-500 text-white py-2.5 rounded-lg text-sm font-medium transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loggingIn ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
                 {loggingIn ? 'Memeriksa...' : 'Masuk'}
@@ -617,7 +615,7 @@ export default function PortalPage() {
           <div>
             <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>Selamat datang,</p>
             <h1 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{session.fullName || session.customerCode}</h1>
-            <p className="text-[11px] font-mono text-emerald-500">{session.customerCode}</p>
+            <p className="text-[11px] font-mono text-brand-500">{session.customerCode}</p>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggleButton />
@@ -665,7 +663,7 @@ export default function PortalPage() {
                   <div>
                     <p className={`text-[10px] font-mono ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{bk.bookingCode}</p>
                     <h2 className={`text-sm font-bold flex items-center gap-2 mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      <Plane className="w-4 h-4 text-emerald-500" /> {bk.packageName || '-'}
+                      <Plane className="w-4 h-4 text-brand-500" /> {bk.packageName || '-'}
                     </h2>
                     {/* Nama peserta booking INI — penting ditampilin begitu Pemesan
                         rombongan bisa login & lihat lebih dari satu booking
@@ -689,7 +687,7 @@ export default function PortalPage() {
                 <div className={`px-5 py-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <p className={`text-xs font-medium flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                      <Gauge className="w-3.5 h-3.5 text-emerald-500" /> Kesiapan Berangkat
+                      <Gauge className="w-3.5 h-3.5 text-brand-500" /> Kesiapan Berangkat
                     </p>
                     <span className={`text-xs font-bold ${isReadyComplete ? 'text-emerald-500' : 'text-amber-500'}`}>
                       {readyPercent}%
@@ -707,7 +705,7 @@ export default function PortalPage() {
                 <div className={`p-5 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                   <div className="flex items-center justify-between mb-3">
                     <p className={`text-xs font-medium flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                      <Wallet className="w-3.5 h-3.5 text-emerald-500" /> Status Pembayaran
+                      <Wallet className="w-3.5 h-3.5 text-brand-500" /> Status Pembayaran
                     </p>
                     <button
                       type="button"
@@ -739,7 +737,7 @@ export default function PortalPage() {
 
                 <div className="p-5">
                   <p className={`text-xs font-medium flex items-center gap-1.5 mb-3 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                    <FileCheck className="w-3.5 h-3.5 text-emerald-500" /> Kelengkapan Dokumen
+                    <FileCheck className="w-3.5 h-3.5 text-brand-500" /> Kelengkapan Dokumen
                   </p>
                   <p className={`text-[10px] -mt-2 mb-3 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                     Belum sempat kirim dokumen ke kami? Upload langsung di sini aja (foto/PDF, maks {MAX_UPLOAD_MB}MB).

@@ -73,12 +73,12 @@ const addPdfLetterhead = async (docPdf, companyProfile, title, subtitle) => {
 
   try {
     const logoDataUrl = await loadImageAsDataURL('/logo.png');
-    docPdf.addImage(logoDataUrl, 'PNG', marginX, cursorY - 4, 18, 18);
+    docPdf.addImage(logoDataUrl, 'PNG', marginX, cursorY - 4, 26, 16);
   } catch (err) {
     console.warn('Logo tidak berhasil dimuat untuk PDF:', err);
   }
 
-  const textStartX = marginX + 22;
+  const textStartX = marginX + 30;
   docPdf.setFont('helvetica', 'bold');
   docPdf.setFontSize(13);
   docPdf.text(profile.name || DEFAULT_COMPANY_PROFILE.name, textStartX, cursorY);
@@ -1174,7 +1174,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
                                           <button
                                             onClick={(e) => { e.stopPropagation(); handleFixArBookingJournal(item); }}
                                             disabled={fixingArBookingId === item.bookingId}
-                                            className="mt-1.5 px-3 py-1.5 rounded-lg text-[0.6562rem] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-60"
+                                            className="mt-1.5 px-3 py-1.5 rounded-lg text-[0.6562rem] font-bold bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-60"
                                           >
                                             {fixingArBookingId === item.bookingId ? 'Memproses...' : `Samakan Jurnal dengan Tagihan Live (${item.diff > 0 ? '-' : '+'}${formatRp(Math.abs(item.diff))})`}
                                           </button>
@@ -2524,12 +2524,12 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
       try {
         const logoDataUrl = await loadImageAsDataURL('/logo.png');
-        docPdf.addImage(logoDataUrl, 'PNG', marginX, cursorY - 4, 18, 18);
+        docPdf.addImage(logoDataUrl, 'PNG', marginX, cursorY - 4, 26, 16);
       } catch (err) {
         console.warn('Logo tidak berhasil dimuat untuk PDF:', err);
       }
 
-      const textStartX = marginX + 22;
+      const textStartX = marginX + 30;
       docPdf.setFont('helvetica', 'bold');
       docPdf.setFontSize(13);
       docPdf.text(companyProfile.name || DEFAULT_COMPANY_PROFILE.name, textStartX, cursorY);
@@ -4171,7 +4171,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                             <button
                               onClick={() => handleConfirmMatch(line, suggested.id)}
                               disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[0.6562rem] font-medium rounded-md disabled:opacity-50"
+                              className="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white text-[0.6562rem] font-medium rounded-md disabled:opacity-50"
                             >
                               Konfirmasi Cocok
                             </button>
@@ -4676,7 +4676,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
             onClick={() => { setTransferForm(emptyTransferForm()); setShowTransferModal(true); }}
             disabled={financialAccounts.length < 2}
             title={financialAccounts.length < 2 ? 'Butuh minimal 2 akun Kas/Bank' : 'Pindahkan dana antar rekening'}
-            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
+            className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
           >
             <ArrowLeftRight className="w-4 h-4" /> Pindah Dana
           </button>
@@ -4986,7 +4986,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
                 <button type="button" onClick={() => setShowTransferModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
-                <button type="submit" disabled={savingTransfer} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-60">
+                <button type="submit" disabled={savingTransfer} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60">
                   {savingTransfer ? 'Memproses...' : 'Pindahkan Dana'}
                 </button>
               </div>
@@ -5037,7 +5037,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
               )}
               <button
                 onClick={handleExportMutations}
-                className="ml-auto flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
+                className="ml-auto flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
               >
                 <Download className="w-4 h-4" /> Export CSV
               </button>

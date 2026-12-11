@@ -405,7 +405,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
         </div>
         <button
           onClick={() => { setTxnForm(emptyTxnForm()); setShowTxnModal(true); }}
-          className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium flex items-center gap-1.5"
+          className="px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium flex items-center gap-1.5"
         >
           <Plus className="w-3.5 h-3.5" /> Catat Transaksi
         </button>
@@ -487,7 +487,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                       <td className="p-3">
                         <div className="flex items-center justify-center gap-1.5">
                           {r.remaining > 0 && (
-                            <button onClick={() => openSettle(r)} className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium whitespace-nowrap">
+                            <button onClick={() => openSettle(r)} className="px-2.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium whitespace-nowrap">
                               {r.direction === 'receivable' ? 'Terima pelunasan' : 'Bayar'}
                             </button>
                           )}
@@ -640,7 +640,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
               )}
               <div className={`pt-3 flex justify-end gap-3 border-t ${borderCls}`}>
                 <button type="button" onClick={() => setShowTxnModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>Batal</button>
-                <button type="submit" disabled={savingTxn} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-60">{savingTxn ? 'Menyimpan...' : 'Simpan'}</button>
+                <button type="submit" disabled={savingTxn} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60">{savingTxn ? 'Menyimpan...' : 'Simpan'}</button>
               </div>
             </form>
           </div>
@@ -682,7 +682,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
               </div>
               <div className={`pt-3 flex justify-end gap-3 border-t ${borderCls}`}>
                 <button type="button" onClick={() => setSettleTxn(null)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>Batal</button>
-                <button type="submit" disabled={savingSettle} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-60">{savingSettle ? 'Menyimpan...' : 'Simpan'}</button>
+                <button type="submit" disabled={savingSettle} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60">{savingSettle ? 'Menyimpan...' : 'Simpan'}</button>
               </div>
             </form>
           </div>

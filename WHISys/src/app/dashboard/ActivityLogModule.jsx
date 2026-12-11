@@ -115,7 +115,7 @@ export default function ActivityLogModule({ theme = 'dark' }) {
         <button
           onClick={fetchLogs}
           disabled={loading}
-          className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-lg shadow-emerald-900/20"
+          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-lg shadow-brand-900/20"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           {loading ? 'Memuat...' : 'Refresh'}
@@ -131,7 +131,7 @@ export default function ActivityLogModule({ theme = 'dark' }) {
             placeholder="Cari nama, modul, atau keterangan..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-3 py-2.5 rounded-lg text-xs border focus:outline-none focus:border-emerald-500`}
+            className={`w-full ${styles.inputBg} pl-9 pr-3 py-2.5 rounded-lg text-xs border focus:outline-none focus:border-brand-500`}
           />
         </div>
 
@@ -140,7 +140,7 @@ export default function ActivityLogModule({ theme = 'dark' }) {
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-3 py-2.5 rounded-lg text-xs border focus:outline-none focus:border-emerald-500 appearance-none`}
+            className={`w-full ${styles.inputBg} pl-9 pr-3 py-2.5 rounded-lg text-xs border focus:outline-none focus:border-brand-500 appearance-none`}
           >
             <option value="all">Semua Jenis Aksi</option>
             <option value="login">Login</option>
@@ -157,7 +157,7 @@ export default function ActivityLogModule({ theme = 'dark' }) {
           <select
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-3 py-2.5 rounded-lg text-xs border focus:outline-none focus:border-emerald-500 appearance-none`}
+            className={`w-full ${styles.inputBg} pl-9 pr-3 py-2.5 rounded-lg text-xs border focus:outline-none focus:border-brand-500 appearance-none`}
           >
             <option value="all">Semua Modul</option>
             {moduleOptions.map(m => (

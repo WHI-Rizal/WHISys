@@ -467,7 +467,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
         <button
           onClick={handleSaveSettings}
           disabled={saving}
-          className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-lg shadow-emerald-900/20"
+          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-lg shadow-brand-900/20"
         >
           {savedSuccess ? <Check className="w-4 h-4 text-white animate-bounce" /> : <Save className="w-4 h-4" />}
           {saving ? 'Menyimpan...' : savedSuccess ? 'Tersimpan!' : 'Simpan Perubahan'}
@@ -541,7 +541,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   type="text"
                   value={companyData.name}
                   onChange={(e) => setCompanyData({...companyData, name: e.target.value})}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -551,7 +551,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   type="text"
                   value={companyData.ppiuNumber}
                   onChange={(e) => setCompanyData({...companyData, ppiuNumber: e.target.value})}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -561,7 +561,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   type="text"
                   value={companyData.phone}
                   onChange={(e) => setCompanyData({...companyData, phone: e.target.value})}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -571,7 +571,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   type="email"
                   value={companyData.email}
                   onChange={(e) => setCompanyData({...companyData, email: e.target.value})}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -581,7 +581,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   rows={2}
                   value={companyData.address}
                   onChange={(e) => setCompanyData({...companyData, address: e.target.value})}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
             </div>
@@ -624,7 +624,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                           type="text"
                           value={acc.bankName}
                           onChange={(e) => handleUpdateBankAccountField(idx, 'bankName', e.target.value)}
-                          className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                          className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                         />
                       </div>
                       <div>
@@ -633,7 +633,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                           type="text"
                           value={acc.bankAccount}
                           onChange={(e) => handleUpdateBankAccountField(idx, 'bankAccount', e.target.value)}
-                          className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                          className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                         />
                       </div>
                     </div>
@@ -691,7 +691,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                     placeholder="URL Endpoint API"
                     value={apiData.waGatewayUrl}
                     onChange={(e) => setApiData({...apiData, waGatewayUrl: e.target.value})}
-                    className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-xs font-mono focus:outline-none focus:border-emerald-500`}
+                    className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-xs font-mono focus:outline-none focus:border-brand-500`}
                   />
                   <div className={`w-full ${styles.inputBg} p-2.5 rounded-lg text-[0.6875rem] ${styles.textSub}`}>
                     Token diatur lewat Environment Variable <code>WA_GATEWAY_TOKEN</code> di Vercel, tidak bisa dilihat/diubah dari sini.
@@ -726,7 +726,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 }}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
                   isSuperAdmin 
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg' 
+                    ? 'bg-brand-600 hover:bg-brand-500 text-white shadow-lg' 
                     : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
                 }`}
                 title={isSuperAdmin ? "Tambah User Staf Baru" : "Hanya Super Admin yang bisa menambah user"}
@@ -844,7 +844,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   type="checkbox"
                   checked={systemPref.autoBackup}
                   onChange={(e) => setSystemPref({...systemPref, autoBackup: e.target.checked})}
-                  className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
+                  className="w-4 h-4 accent-brand-500 rounded cursor-pointer"
                 />
               </div>
             </div>
@@ -880,7 +880,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 }}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
                   isFinanceOrAdminRole
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg'
+                    ? 'bg-brand-600 hover:bg-brand-500 text-white shadow-lg'
                     : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
                 }`}
                 title={isFinanceOrAdminRole ? 'Tambah Metode EDC Baru' : 'Hanya Finance/Super Admin yang bisa menambah'}
@@ -898,7 +898,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   placeholder="Cari..."
                   value={edcSearchTerm}
                   onChange={(e) => setEdcSearchTerm(e.target.value)}
-                  className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
             </div>
@@ -1016,7 +1016,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   placeholder="Contoh: Ahmad Rizal."
                   value={newUserForm.fullName}
                   onChange={(e) => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -1028,7 +1028,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   placeholder="staf@wisatahalal.co.id"
                   value={newUserForm.email}
                   onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -1040,7 +1040,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   placeholder="••••••••"
                   value={newUserForm.password}
                   onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -1049,7 +1049,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 <select
                   value={newUserForm.role}
                   onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 >
                   <option value="Operational">Operational (Manifest, Bus, Dokumen)</option>
                   <option value="Finance">Finance (Pencatatan Kas & Kwitansi)</option>
@@ -1069,7 +1069,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 <button
                   type="submit"
                   disabled={creatingUser}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2"
+                  className="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-brand-900/20 flex items-center gap-2"
                 >
                   {creatingUser ? 'Memproses...' : 'Daftarkan Staf Baru'}
                 </button>
@@ -1108,7 +1108,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   placeholder="Contoh: EDC BCA / QRIS BSI"
                   value={edcForm.name}
                   onChange={(e) => setEdcForm({ ...edcForm, name: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
@@ -1118,7 +1118,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   required
                   value={edcForm.accountId}
                   onChange={(e) => setEdcForm({ ...edcForm, accountId: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 >
                   <option value="">Pilih akun...</option>
                   {financialAccountsList.map(acc => (
@@ -1138,7 +1138,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                   placeholder="Contoh: 0.15"
                   value={edcForm.mdrPercent}
                   onChange={(e) => setEdcForm({ ...edcForm, mdrPercent: e.target.value })}
-                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-emerald-500`}
+                  className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
                 <p className={`text-[0.6875rem] ${styles.textSub} mt-1`}>Persentase potongan bank dari tiap transaksi, sesuai ketentuan masing-masing bank/penyedia EDC.</p>
               </div>
@@ -1154,7 +1154,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 <button
                   type="submit"
                   disabled={savingEdc}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2"
+                  className="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white rounded-xl font-semibold transition-all shadow-lg shadow-brand-900/20 flex items-center gap-2"
                 >
                   {savingEdc ? 'Menyimpan...' : editingEdcId ? 'Simpan Perubahan' : 'Simpan Metode EDC'}
                 </button>

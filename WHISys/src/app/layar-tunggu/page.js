@@ -24,7 +24,7 @@ const fmtDate = (iso) => {
 
 const C = {
   bg: '#04101f', panel: '#0b1b30', line: '#16304f', text: '#f1f5f9', sub: '#94a3b8',
-  green: '#10b981', gold: '#fbbf24', red: '#f87171',
+  green: '#10b981', gold: '#FFB800', red: '#f87171',
 };
 
 function SeatBadge({ n }) {

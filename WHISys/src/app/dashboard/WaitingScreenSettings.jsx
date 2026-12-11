@@ -179,7 +179,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
     return <div className={`${styles.cardBg} border rounded-xl p-6 text-xs ${styles.textSub}`}>Memuat pengaturan layar tunggu...</div>;
   }
 
-  const input = `w-full ${styles.inputBg} border rounded-lg p-2.5 text-xs focus:outline-none focus:border-emerald-500`;
+  const input = `w-full ${styles.inputBg} border rounded-lg p-2.5 text-xs focus:outline-none focus:border-brand-500`;
   const sizeKb = Math.round(JSON.stringify(cfg).length / 1024);
 
   return (
@@ -193,7 +193,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
         </div>
         <button
           type="button" onClick={handleSave} disabled={saving || !canEdit}
-          className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-all"
+          className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition-all"
         >
           {saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
           {saving ? 'Menyimpan...' : saved ? 'Tersimpan!' : 'Simpan Layar Tunggu'}
@@ -238,11 +238,11 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
             <input type="number" min="3" className={input} value={cfg.defaultSeconds} onChange={(e) => update({ defaultSeconds: e.target.value })} />
           </div>
           <label className={`flex items-center gap-2 text-xs ${styles.textTitle} mt-5 cursor-pointer`}>
-            <input type="checkbox" className="w-4 h-4 accent-emerald-500" checked={cfg.showClock !== false} onChange={(e) => update({ showClock: e.target.checked })} />
+            <input type="checkbox" className="w-4 h-4 accent-brand-500" checked={cfg.showClock !== false} onChange={(e) => update({ showClock: e.target.checked })} />
             Tampilkan jam & tanggal
           </label>
           <label className={`flex items-center gap-2 text-xs ${styles.textTitle} mt-5 cursor-pointer`}>
-            <input type="checkbox" className="w-4 h-4 accent-emerald-500" checked={cfg.enabled !== false} onChange={(e) => update({ enabled: e.target.checked })} />
+            <input type="checkbox" className="w-4 h-4 accent-brand-500" checked={cfg.enabled !== false} onChange={(e) => update({ enabled: e.target.checked })} />
             Layar tunggu aktif
           </label>
         </div>
@@ -271,7 +271,7 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
               </div>
               <div className="flex items-center gap-2">
                 <label className={`flex items-center gap-1.5 text-[0.6875rem] ${styles.textSub} cursor-pointer`}>
-                  <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-500" checked={s.enabled !== false} onChange={(e) => updateSlide(s.id, { enabled: e.target.checked })} /> Aktif
+                  <input type="checkbox" className="w-3.5 h-3.5 accent-brand-500" checked={s.enabled !== false} onChange={(e) => updateSlide(s.id, { enabled: e.target.checked })} /> Aktif
                 </label>
                 <button type="button" onClick={() => moveSlide(s.id, -1)} disabled={i === 0} className={`p-1.5 rounded-lg ${styles.btn} disabled:opacity-30`}><ArrowUp className="w-3.5 h-3.5" /></button>
                 <button type="button" onClick={() => moveSlide(s.id, 1)} disabled={i === cfg.slides.length - 1} className={`p-1.5 rounded-lg ${styles.btn} disabled:opacity-30`}><ArrowDown className="w-3.5 h-3.5" /></button>
@@ -330,12 +330,12 @@ export default function WaitingScreenSettings({ theme = 'dark', canEdit = false,
                 )}
                 {!/(youtube\.com|youtu\.be)/i.test(s.videoUrl || '') && (
                   <label className={`flex items-center gap-2 text-[0.6875rem] ${styles.textSub} cursor-pointer`}>
-                    <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-500" checked={!!s.untilEnd} onChange={(e) => updateSlide(s.id, { untilEnd: e.target.checked })} />
+                    <input type="checkbox" className="w-3.5 h-3.5 accent-brand-500" checked={!!s.untilEnd} onChange={(e) => updateSlide(s.id, { untilEnd: e.target.checked })} />
                     Tampil sampai video selesai (abaikan durasi di atas)
                   </label>
                 )}
                 <label className={`flex items-center gap-2 text-[0.6875rem] ${styles.textSub} cursor-pointer`}>
-                  <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-500" checked={!!s.sound} onChange={(e) => updateSlide(s.id, { sound: e.target.checked })} />
+                  <input type="checkbox" className="w-3.5 h-3.5 accent-brand-500" checked={!!s.sound} onChange={(e) => updateSlide(s.id, { sound: e.target.checked })} />
                   Suara aktif (butuh izin autoplay di perangkat TV, lihat petunjuk di bawah daftar slide)
                 </label>
                 <p className={`text-[0.6875rem] ${styles.textSub}`}>Video diputar otomatis dan diulang selama durasi slide. Tanpa "Suara aktif", video bisu. YouTube: tempel link biasa (pastikan video boleh disematkan). File: harus link langsung berakhiran .mp4 atau .webm yang bisa dibuka publik. Link Google Drive biasanya tidak bisa dipakai di sini.</p>

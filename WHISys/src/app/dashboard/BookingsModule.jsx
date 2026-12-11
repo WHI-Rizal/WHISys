@@ -6729,7 +6729,7 @@ Terimakasih🙏`;
           </button>
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
+            className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
           >
             <Plus className="w-4 h-4" /> Tambah Booking Baru
           </button>
@@ -6744,7 +6744,7 @@ Terimakasih🙏`;
             placeholder="Cari Kode Booking, Nama Jamaah, atau Nama Paket..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
           />
         </div>
         <div className="flex items-center gap-1.5">
@@ -6826,7 +6826,7 @@ Terimakasih🙏`;
             {canEditOwnGroup(activeGroupSummary) && (
               <button
                 onClick={() => handleOpenGroupEditModal(activeGroupSummary)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
                 title={canManageBookings ? "Edit Data Bersama Seluruh Peserta di Grup Ini" : "Tambah Peserta Baru ke Grup Ini"}
               >
                 {canManageBookings ? (<><Edit className="w-3.5 h-3.5" /> Edit</>) : (<><UserPlus className="w-3.5 h-3.5" /> Tambah Peserta</>)}
@@ -7302,7 +7302,7 @@ Terimakasih🙏`;
                     <td className="p-4 text-center">
                       <button
                         onClick={(e) => { e.stopPropagation(); setActiveGroupCode(group.code); }}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
+                        className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium"
                       >
                         Opsi ›
                       </button>
@@ -7381,7 +7381,7 @@ Terimakasih🙏`;
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); setActiveGroupCode(group.code); }}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
+                      className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium"
                     >
                       Opsi ›
                     </button>
@@ -8905,7 +8905,7 @@ Terimakasih🙏`;
                 <button type="button" onClick={() => setShowGroupPaymentModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
-                <button type="submit" disabled={isSavingGroupPayment} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-60 disabled:cursor-not-allowed">
+                <button type="submit" disabled={isSavingGroupPayment} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60 disabled:cursor-not-allowed">
                   {isSavingGroupPayment ? 'Menyimpan...' : 'Simpan Setoran'}
                 </button>
               </div>
@@ -9380,7 +9380,7 @@ Terimakasih🙏`;
               <button
                 type="button"
                 onClick={handleAddPaxToGroup}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium transition-colors"
               >
                 <UserPlus className="w-3.5 h-3.5" /> Tambah Peserta Ini ke Grup
               </button>
@@ -9800,7 +9800,7 @@ Terimakasih🙏`;
                 <button type="button" onClick={() => setShowGroupEditModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
-                <button type="submit" disabled={isSavingGroupEdit} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-60 disabled:cursor-not-allowed">
+                <button type="submit" disabled={isSavingGroupEdit} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60 disabled:cursor-not-allowed">
                   {isSavingGroupEdit ? 'Menyimpan...' : 'Simpan Perubahan Grup'}
                 </button>
               </div>
@@ -10080,7 +10080,7 @@ Terimakasih🙏`;
                     )}
                     <button
                       onClick={() => handleAutoAssignRooms(roomingBookingsForPackage)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium"
                     >
                       <Wand2 className="w-3.5 h-3.5" /> Auto-Isi Kamar
                     </button>
@@ -10196,7 +10196,7 @@ Terimakasih🙏`;
                   )}
                   <button
                     onClick={() => handleExportManifest(manifestRows, roomingPackage)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-medium"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-medium"
                   >
                     <Printer className="w-3.5 h-3.5" /> Export Excel
                   </button>
@@ -10348,7 +10348,7 @@ Terimakasih🙏`;
             />
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setShowTlPicker(false)} className={`px-4 py-2 rounded-lg text-xs ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'}`}>Batal</button>
-              <button onClick={handleAddTourLeader} disabled={savingTl || !tlPickId} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium">{savingTl ? 'Menyimpan...' : 'Tambahkan'}</button>
+              <button onClick={handleAddTourLeader} disabled={savingTl || !tlPickId} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium">{savingTl ? 'Menyimpan...' : 'Tambahkan'}</button>
             </div>
           </div>
         </div>
@@ -10389,7 +10389,7 @@ Terimakasih🙏`;
                 <label className="block mb-1 text-xs font-medium">Kapasitas</label>
                 <input type="number" min="1" max="20" value={newRoomType.capacity} onChange={(e) => setNewRoomType({ ...newRoomType, capacity: e.target.value })} placeholder="1" className={`w-full ${styles.inputBg} rounded-lg p-2 text-xs`} />
               </div>
-              <button onClick={handleAddRoomType} disabled={savingRoomType} className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium">
+              <button onClick={handleAddRoomType} disabled={savingRoomType} className="px-3 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium">
                 {savingRoomType ? '...' : 'Tambah'}
               </button>
             </div>

@@ -146,7 +146,8 @@ export default function KatalogPublikPage() {
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-          <p className="text-xs font-semibold tracking-wide text-emerald-700 uppercase mb-1">
+          <img src="/brand/logo-full.png" alt="WHI Tour & Travel" className="h-14 w-auto mb-3" />
+          <p className="text-xs font-semibold tracking-wide text-brand-700 uppercase mb-1">
             Wisata Halal Internasional
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Katalog Paket Wisata, Umroh & Haji</h1>
@@ -161,7 +162,7 @@ export default function KatalogPublikPage() {
                 onClick={() => pilihTab(t.key)}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                   tab === t.key
-                    ? 'bg-emerald-700 text-white'
+                    ? 'bg-brand-700 text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -170,7 +171,7 @@ export default function KatalogPublikPage() {
             ))}
             <Link
               href="/kalkulator"
-              className="ml-auto px-4 py-2 rounded-lg text-sm font-semibold border border-emerald-700 text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="ml-auto px-4 py-2 rounded-lg text-sm font-semibold border border-brand-700 text-brand-700 hover:bg-brand-50 transition-colors"
             >
               Kalkulator Harga
             </Link>
@@ -183,14 +184,14 @@ export default function KatalogPublikPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {ERAHAJJ_CARDS.filter((c) => c.key === tab).map(({ key, title, desc, href, Icon }) => (
               <div key={key} className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-3 shadow-sm">
-                <Icon className="w-8 h-8 text-emerald-700" />
+                <Icon className="w-8 h-8 text-brand-700" />
                 <h3 className="font-bold text-slate-900">{title}</h3>
                 <p className="text-sm text-slate-600">{desc}</p>
                 <a
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg px-4 py-2.5 transition-colors"
+                  className="mt-2 inline-flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-lg px-4 py-2.5 transition-colors"
                 >
                   LIHAT PAKET
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -209,7 +210,7 @@ export default function KatalogPublikPage() {
               <select
                 value={filterBulan}
                 onChange={(e) => setFilterBulan(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="">- Semua Data -</option>
                 {opsiBulan.map(([key, label]) => (
@@ -222,7 +223,7 @@ export default function KatalogPublikPage() {
               <select
                 value={filterTujuan}
                 onChange={(e) => setFilterTujuan(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="">- Semua Data -</option>
                 {opsiTujuan.map((t) => (
@@ -235,7 +236,7 @@ export default function KatalogPublikPage() {
               <select
                 value={filterJenis}
                 onChange={(e) => setFilterJenis(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="">- Semua Data -</option>
                 {opsiJenis.map((t) => (
@@ -345,13 +346,13 @@ export default function KatalogPublikPage() {
                     </div>
                     <div className="text-sm">
                       Harga mulai:{' '}
-                      <strong className="text-emerald-700">
+                      <strong className="text-brand-700">
                         {harga ? formatRupiah(harga) : 'Hubungi kami'}
                       </strong>
                     </div>
                     <Link
                       href={`/katalog/${pkg.id}`}
-                      className={`mt-auto inline-flex items-center justify-center text-white text-xs font-bold rounded-lg px-4 py-2.5 transition-colors ${sold ? 'bg-slate-500 hover:bg-slate-600' : 'bg-emerald-700 hover:bg-emerald-800'}`}
+                      className={`mt-auto inline-flex items-center justify-center text-white text-xs font-bold rounded-lg px-4 py-2.5 transition-colors ${sold ? 'bg-slate-500 hover:bg-slate-600' : 'bg-brand-700 hover:bg-brand-800'}`}
                     >
                       DETAIL PAKET
                     </Link>

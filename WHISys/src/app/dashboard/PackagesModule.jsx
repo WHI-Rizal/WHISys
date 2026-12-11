@@ -1579,7 +1579,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <button
               onClick={handleOpenAdd}
               disabled={loading}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg shadow-emerald-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg shadow-brand-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" /> Buat Paket Baru
             </button>
@@ -1692,7 +1692,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               placeholder="Cari Nama / Kode / Destinasi..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
             />
           </div>
 
@@ -1701,7 +1701,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <select
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value)}
-              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
             >
               <option value="">-- Semua Periode --</option>
               {availablePeriods.map((period, idx) => (
@@ -1715,7 +1715,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <select
               value={selectedDestination}
               onChange={(e) => setSelectedDestination(e.target.value)}
-              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
             >
               <option value="">-- Semua Destinasi / Jenis --</option>
               <option value="Umroh Regular">Umroh Regular</option>
@@ -1732,7 +1732,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <select
               value={selectedDestinationCity}
               onChange={(e) => setSelectedDestinationCity(e.target.value)}
-              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
             >
               <option value="">-- Semua Destinasi/Kota --</option>
               {destinationCategories.map((dest, idx) => (
@@ -1746,7 +1746,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <select
               value={selectedAirline}
               onChange={(e) => setSelectedAirline(e.target.value)}
-              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
             >
               <option value="">-- Semua Maskapai --</option>
               {airlineCategories.map((airline, idx) => (
@@ -1760,7 +1760,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+              className={`w-full ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
             >
               <option value="">-- Urutan Default --</option>
               <option value="date_asc">Keberangkatan (Terdekat)</option>
@@ -2255,7 +2255,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                   type="button"
                   disabled={importingDocx}
                   onClick={() => importFileRef.current && importFileRef.current.click()}
-                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[0.6875rem] font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-60"
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[0.6875rem] font-bold bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-60"
                 >
                   <Upload className="w-3.5 h-3.5" /> {importingDocx ? 'Membaca...' : 'Pilih File'}
                 </button>
@@ -2822,7 +2822,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               <button
                 type="button"
                 onClick={handleAddDestinationCategoryDraft}
-                className="flex items-center gap-1 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium shrink-0"
+                className="flex items-center gap-1 px-3 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium shrink-0"
               >
                 <Plus className="w-4 h-4" /> Tambah
               </button>
@@ -2836,7 +2836,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 type="button"
                 onClick={handleSaveDestinationCategories}
                 disabled={savingDestinationCategories}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white rounded-lg text-xs font-medium"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white rounded-lg text-xs font-medium"
               >
                 {savingDestinationCategories ? 'Menyimpan...' : 'Simpan Destinasi'}
               </button>
@@ -2895,7 +2895,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               <button
                 type="button"
                 onClick={handleAddAirlineCategoryDraft}
-                className="flex items-center gap-1 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium shrink-0"
+                className="flex items-center gap-1 px-3 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium shrink-0"
               >
                 <Plus className="w-4 h-4" /> Tambah
               </button>
@@ -2909,7 +2909,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 type="button"
                 onClick={handleSaveAirlineCategories}
                 disabled={savingAirlineCategories}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white rounded-lg text-xs font-medium"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white rounded-lg text-xs font-medium"
               >
                 {savingAirlineCategories ? 'Menyimpan...' : 'Simpan Maskapai'}
               </button>
@@ -2986,7 +2986,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <p className={`text-[0.6875rem] ${styles.textSub} mb-3`}>Terapkan akan menimpa isian yang ditemukan di file (judul, tanggal, harga, flight, include, exclude, catatan, dan itinerary). Isian lain di form nggak berubah.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setImportPreview(null)} className={`px-4 py-2 rounded-lg text-xs font-medium ${styles.innerBg} border`}>Batal</button>
-              <button type="button" onClick={handleApplyImport} className="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Terapkan ke Form</button>
+              <button type="button" onClick={handleApplyImport} className="px-4 py-2 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-500 text-white">Terapkan ke Form</button>
             </div>
           </div>
         </div>

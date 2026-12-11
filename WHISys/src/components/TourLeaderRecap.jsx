@@ -159,7 +159,7 @@ export default function TourLeaderRecap({ mode = 'package', isDark = true, style
           <input
             type="text" value={search} onChange={e => setSearch(e.target.value)}
             placeholder={mode === 'package' ? 'Cari kode/nama paket atau nama TL...' : 'Cari nama atau kode CST...'}
-            className={`w-full ${styles.inputBg} border pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+            className={`w-full ${styles.inputBg} border pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
           />
         </div>
         <div className="flex flex-wrap gap-1.5">

@@ -307,7 +307,7 @@ export default function FeedbackModule({ theme = 'dark', userRole = '' }) {
             placeholder="Cari nama jamaah, paket, atau isi komentar..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
           />
         </div>
         <div className="relative">
@@ -315,7 +315,7 @@ export default function FeedbackModule({ theme = 'dark', userRole = '' }) {
           <select
             value={filterPackageId}
             onChange={(e) => setFilterPackageId(e.target.value)}
-            className={`w-full sm:w-64 ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+            className={`w-full sm:w-64 ${styles.inputBg} pl-9 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
           >
             <option value="">-- Semua Paket --</option>
             {packagesList.map(p => (

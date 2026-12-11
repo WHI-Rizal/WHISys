@@ -3580,7 +3580,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
         <div className="flex gap-2">
           <button
             onClick={() => setShowIncomeModal(true)}
-            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
+            className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
           >
             <ArrowDownLeft className="w-4 h-4" /> + Terima Setoran Jamaah
           </button>
@@ -4206,7 +4206,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                             {bill.status !== 'paid' && (
                               <button
                                 onClick={() => handleOpenPayBill(bill)}
-                                className="px-2.5 py-1.5 mr-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-semibold transition-colors"
+                                className="px-2.5 py-1.5 mr-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-semibold transition-colors"
                                 title="Catat pembayaran untuk tagihan ini"
                               >
                                 Bayar
@@ -4267,7 +4267,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                       {bill.status !== 'paid' && (
                         <button
                           onClick={() => handleOpenPayBill(bill)}
-                          className="px-2.5 py-1.5 mr-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-semibold transition-colors"
+                          className="px-2.5 py-1.5 mr-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-semibold transition-colors"
                           title="Catat pembayaran untuk tagihan ini"
                         >
                           Bayar
@@ -4549,7 +4549,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
             </button>
             <button
               onClick={() => handleOpenVendorTopup(null)}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
+              className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
             >
               <Wallet className="w-4 h-4" /> + Top Up Deposit Vendor
             </button>
@@ -5234,7 +5234,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               <button
                 type="button"
                 onClick={handleAddCategoryDraft}
-                className="flex items-center gap-1 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium shrink-0"
+                className="flex items-center gap-1 px-3 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium shrink-0"
               >
                 <Plus className="w-4 h-4" /> Tambah
               </button>
@@ -5306,7 +5306,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
               <button
                 type="button"
                 onClick={handleAddOpexCategoryDraft}
-                className="flex items-center gap-1 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium shrink-0"
+                className="flex items-center gap-1 px-3 py-2.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium shrink-0"
               >
                 <Plus className="w-4 h-4" /> Tambah
               </button>
@@ -5532,7 +5532,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 <button type="button" onClick={() => setShowVendorTopupModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
-                <button type="submit" disabled={savingVendorTopup} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white rounded-lg font-medium">
+                <button type="submit" disabled={savingVendorTopup} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white rounded-lg font-medium">
                   {savingVendorTopup ? 'Menyimpan...' : 'Simpan Top Up'}
                 </button>
               </div>

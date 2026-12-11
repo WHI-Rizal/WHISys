@@ -330,9 +330,9 @@ export default function DashboardPage() {
       card: 'bg-slate-900 border-slate-800',
       headingText: 'text-white',
       subText: 'text-slate-400',
-      accentText: 'text-emerald-400',
-      accentBg: 'bg-emerald-600 hover:bg-emerald-500',
-      activeMenu: 'bg-emerald-600 text-white shadow-emerald-900/20',
+      accentText: 'text-brand-400',
+      accentBg: 'bg-brand-600 hover:bg-brand-500',
+      activeMenu: 'bg-brand-600 text-white shadow-brand-900/20',
       border: 'border-slate-800',
       inputBg: 'bg-slate-950 text-slate-200 border-slate-800'
     },
@@ -342,9 +342,9 @@ export default function DashboardPage() {
       card: 'bg-white border-slate-200 shadow-sm',
       headingText: 'text-slate-900',
       subText: 'text-slate-500',
-      accentText: 'text-emerald-600',
-      accentBg: 'bg-emerald-600 hover:bg-emerald-500',
-      activeMenu: 'bg-emerald-600 text-white shadow-emerald-600/20',
+      accentText: 'text-brand-600',
+      accentBg: 'bg-brand-600 hover:bg-brand-500',
+      activeMenu: 'bg-brand-600 text-white shadow-brand-600/20',
       border: 'border-slate-200',
       inputBg: 'bg-white text-slate-800 border-slate-300'
     }
@@ -514,7 +514,7 @@ export default function DashboardPage() {
     return (
       <div className={`flex h-screen ${currentTheme.bg} items-center justify-center font-sans`}>
         <div className="flex items-center gap-3">
-          <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+          <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
           <p className={`${currentTheme.subText} text-sm`}>Memverifikasi Sesi & Memuat Dashboard...</p>
         </div>
       </div>
@@ -539,32 +539,32 @@ export default function DashboardPage() {
       <div className={`md:hidden fixed top-0 left-0 right-0 z-20 ${currentTheme.sidebar} border-b flex items-center justify-between px-4 py-3`}>
         <button
           onClick={() => setMobileMenuOpen(true)}
-          className={`p-1.5 rounded-lg ${currentTheme.subText} hover:${currentTheme.accentText} hover:bg-emerald-500/10 transition-colors`}
+          className={`p-1.5 rounded-lg ${currentTheme.subText} hover:${currentTheme.accentText} hover:bg-brand-500/10 transition-colors`}
           title="Buka Menu"
         >
           <Menu className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
           <div
-            className={`p-1.5 ${currentTheme.accentBg} rounded-lg text-white shrink-0 whisys-plane-trigger`}
+            className="shrink-0 whisys-plane-trigger"
             onClick={flyThePlane}
             title="Klik dulu deh, hehe"
           >
-            <Plane className={`w-4 h-4 ${planeFlying ? 'whisys-plane-flying' : ''}`} onAnimationEnd={() => setPlaneFlying(false)} />
+            <img src="/brand/logo-mark.png" alt="WHI" className={`h-5 w-auto ${planeFlying ? 'whisys-plane-flying' : ''}`} onAnimationEnd={() => setPlaneFlying(false)} />
           </div>
           <span className={`font-bold text-sm ${currentTheme.accentText}`}>WHISys</span>
         </div>
         <div className="flex items-center gap-1">
         <button
           onClick={togglePalette}
-          className={`p-1.5 rounded-lg ${currentTheme.subText} hover:bg-emerald-500/10 transition-colors`}
+          className={`p-1.5 rounded-lg ${currentTheme.subText} hover:bg-brand-500/10 transition-colors`}
           title={palette === 'hangat' ? 'Tema Warna: Hangat (klik untuk Klasik)' : 'Tema Warna: Klasik (klik untuk Hangat)'}
         >
           <Palette className="w-5 h-5" />
         </button>
         <button
           onClick={toggleTheme}
-          className={`p-1.5 rounded-lg ${currentTheme.subText} hover:${currentTheme.accentText} hover:bg-emerald-500/10 transition-colors`}
+          className={`p-1.5 rounded-lg ${currentTheme.subText} hover:${currentTheme.accentText} hover:bg-brand-500/10 transition-colors`}
           title="Ganti Tema"
         >
           {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-indigo-600" />}
@@ -623,11 +623,11 @@ export default function DashboardPage() {
         <div className="relative overflow-y-auto hide-scrollbar">
           <div className={`flex items-center gap-3 px-3 py-4 mb-6 border-b ${currentTheme.border} ${sidebarCollapsed ? 'md:justify-center md:px-0' : ''}`}>
             <div
-              className={`p-2 ${currentTheme.accentBg} rounded-lg text-white shrink-0 whisys-plane-trigger`}
+              className="shrink-0 whisys-plane-trigger"
               onClick={flyThePlane}
               title="Klik dulu deh, hehe"
             >
-              <Plane className={`w-6 h-6 ${planeFlying ? 'whisys-plane-flying' : ''}`} onAnimationEnd={() => setPlaneFlying(false)} />
+              <img src="/brand/logo-mark.png" alt="WHI" className={`h-6 w-auto ${planeFlying ? 'whisys-plane-flying' : ''}`} onAnimationEnd={() => setPlaneFlying(false)} />
             </div>
             <div className={sidebarCollapsed ? 'md:hidden' : ''}>
               <h1 className={`font-bold text-lg ${currentTheme.accentText} leading-none`}>Wisata Halal Internasional</h1>
@@ -784,12 +784,12 @@ export default function DashboardPage() {
 
         <div className={`relative border-t ${currentTheme.border} pt-4 flex items-center justify-between px-2 ${sidebarCollapsed ? 'md:flex-col md:items-center md:gap-2 md:px-0' : ''}`}>
           <div className={`flex items-center gap-3 overflow-hidden ${sidebarCollapsed ? 'md:justify-center' : ''}`}>
-            <div className={`w-8 h-8 rounded-full ${currentTheme.accentText} bg-emerald-500/10 flex items-center justify-center font-bold text-xs uppercase shrink-0`} title={userProfile?.fullName || userProfile?.email}>
+            <div className={`w-8 h-8 rounded-full ${currentTheme.accentText} bg-brand-500/10 flex items-center justify-center font-bold text-xs uppercase shrink-0`} title={userProfile?.fullName || userProfile?.email}>
               {userProfile?.role?.[0] || 'A'}
             </div>
             <div className={`truncate ${sidebarCollapsed ? 'md:hidden' : ''}`}>
               <p className={`text-sm font-medium ${currentTheme.headingText} truncate`}>{userProfile?.fullName || userProfile?.email}</p>
-              <span className={`inline-flex items-center gap-1 text-[0.6875rem] ${currentTheme.accentText} font-semibold uppercase bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20`}>
+              <span className={`inline-flex items-center gap-1 text-[0.6875rem] ${currentTheme.accentText} font-semibold uppercase bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20`}>
                 <ShieldCheck className="w-3 h-3" /> {userProfile?.role || 'Admin'}
               </span>
             </div>
@@ -797,7 +797,7 @@ export default function DashboardPage() {
           <div className={`flex items-center ${sidebarCollapsed ? 'md:flex-col md:gap-1' : 'gap-1'}`}>
             <button
               onClick={handleOpenChangePasswordModal}
-              className="text-slate-400 hover:text-emerald-400 transition-colors p-1.5 rounded-lg hover:bg-slate-800/10"
+              className="text-slate-400 hover:text-brand-400 transition-colors p-1.5 rounded-lg hover:bg-slate-800/10"
               title="Ganti Password"
             >
               <KeyRound className="w-5 h-5" />
@@ -891,7 +891,7 @@ export default function DashboardPage() {
                   <p className={`text-xs font-medium ${currentTheme.subText} mb-1`}>Paket Keberangkatan Mendatang</p>
                   <h3 className={`text-2xl font-bold ${currentTheme.accentText}`}>{realStats.totalPackages} Program</h3>
                 </div>
-                <div className={`p-3 rounded-lg bg-emerald-500/10 ${currentTheme.accentText}`}>
+                <div className={`p-3 rounded-lg bg-brand-500/10 ${currentTheme.accentText}`}>
                   <Plane className="w-6 h-6" />
                 </div>
               </div>
@@ -1120,7 +1120,7 @@ export default function DashboardPage() {
             </button>
 
             <h3 className={`text-lg font-bold ${currentTheme.headingText} mb-1 flex items-center gap-2`}>
-              <KeyRound className="w-5 h-5 text-emerald-500" /> Ganti Password
+              <KeyRound className="w-5 h-5 text-brand-500" /> Ganti Password
             </h3>
             <p className={`text-xs ${currentTheme.subText} mb-5`}>
               Masukkan password lama Anda dulu sebagai verifikasi, lalu password baru.
@@ -1135,7 +1135,7 @@ export default function DashboardPage() {
                     required
                     value={changePasswordForm.oldPassword}
                     onChange={e => setChangePasswordForm({ ...changePasswordForm, oldPassword: e.target.value })}
-                    className={`w-full ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-emerald-500`}
+                    className={`w-full ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-brand-500`}
                   />
                   <button
                     type="button"
@@ -1157,7 +1157,7 @@ export default function DashboardPage() {
                     minLength={6}
                     value={changePasswordForm.newPassword}
                     onChange={e => setChangePasswordForm({ ...changePasswordForm, newPassword: e.target.value })}
-                    className={`w-full ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-emerald-500`}
+                    className={`w-full ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-brand-500`}
                   />
                   <button
                     type="button"
@@ -1180,7 +1180,7 @@ export default function DashboardPage() {
                     minLength={6}
                     value={changePasswordForm.confirmPassword}
                     onChange={e => setChangePasswordForm({ ...changePasswordForm, confirmPassword: e.target.value })}
-                    className={`w-full ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-emerald-500`}
+                    className={`w-full ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-lg pl-3 pr-10 py-2.5 focus:outline-none focus:border-brand-500`}
                   />
                   <button
                     type="button"
@@ -1196,7 +1196,7 @@ export default function DashboardPage() {
               <button
                 type="submit"
                 disabled={isChangingPassword}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2.5 rounded-lg font-semibold transition-all mt-2"
+                className="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2.5 rounded-lg font-semibold transition-all mt-2"
               >
                 {isChangingPassword ? 'Menyimpan...' : 'Simpan Password Baru'}
               </button>
@@ -1229,7 +1229,7 @@ function SidebarItem({ icon: Icon, label, active, activeClass, subTextClass, col
       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${collapsed ? 'md:justify-center md:px-0' : ''} ${
         active
           ? `${activeClass} shadow-md`
-          : `${subTextClass} hover:bg-emerald-500/10 hover:text-emerald-500`
+          : `${subTextClass} hover:bg-brand-500/10 hover:text-brand-500`
       }`}
     >
       <Icon className="w-4 h-4 shrink-0" />

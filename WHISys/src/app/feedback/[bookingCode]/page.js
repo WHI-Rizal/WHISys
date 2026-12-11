@@ -196,12 +196,7 @@ export default function PublicFeedbackPage({ params }) {
         ) : (
           <>
             <div style={{ textAlign: 'center', marginBottom: '0.9rem' }}>
-              <div style={{
-                width: '3rem', height: '3rem', backgroundColor: '#059669', borderRadius: '0.75rem',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem'
-              }}>
-                <Plane color="#fff" size={24} />
-              </div>
+              <img src="/brand/logo-full-white.png" alt="WHI Tour & Travel" style={{ height: '3.6rem', width: 'auto', display: 'block', margin: '0 auto 0.75rem' }} />
               <h1 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff', margin: 0 }}>
                 {submitted ? 'Terima Kasih!' : 'Bagaimana Perjalanan Anda?'}
               </h1>
@@ -375,8 +370,8 @@ export default function PublicFeedbackPage({ params }) {
                               onClick={() => setAnswer(q.key, on ? undefined : score)}
                               style={{
                                 padding: '0.4rem 0.7rem', borderRadius: '999px', fontSize: '0.72rem', cursor: 'pointer',
-                                border: on ? '1px solid #10b981' : '1px solid #334155',
-                                backgroundColor: on ? '#065f46' : '#1e293b', color: on ? '#a7f3d0' : '#cbd5e1'
+                                border: on ? '1px solid #FF6A00' : '1px solid #334155',
+                                backgroundColor: on ? '#7A2F00' : '#1e293b', color: on ? '#FFCBA6' : '#cbd5e1'
                               }}
                             >
                               {label}
@@ -421,7 +416,7 @@ export default function PublicFeedbackPage({ params }) {
               type="submit"
               disabled={submitting}
               style={{
-                width: '100%', padding: '0.875rem 1rem', backgroundColor: submitting ? '#065f46' : '#059669',
+                width: '100%', padding: '0.875rem 1rem', backgroundColor: submitting ? '#7A2F00' : '#C24A00',
                 color: '#fff', fontWeight: 600, borderRadius: '0.75rem', border: 'none',
                 cursor: submitting ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center',
                 justifyContent: 'center', gap: '0.5rem', fontSize: '0.9rem'

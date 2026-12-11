@@ -131,7 +131,7 @@ export default function TaxPpnTab({ styles, isDark, currentUser, journalEntries 
           </p>
         </div>
         {canManage && (
-          <button onClick={() => openForm('')} className="self-start flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium whitespace-nowrap">
+          <button onClick={() => openForm('')} className="self-start flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium whitespace-nowrap">
             <Plus className="w-3.5 h-3.5" /> Catat Setor PPN
           </button>
         )}
@@ -178,7 +178,7 @@ export default function TaxPpnTab({ styles, isDark, currentUser, journalEntries 
                   {canManage && (
                     <td className="p-3 text-center">
                       {r.sisa > 1 && (
-                        <button onClick={() => openForm(r.masa)} className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[0.6875rem] font-semibold">Setor</button>
+                        <button onClick={() => openForm(r.masa)} className="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-[0.6875rem] font-semibold">Setor</button>
                       )}
                     </td>
                   )}
@@ -268,7 +268,7 @@ export default function TaxPpnTab({ styles, isDark, currentUser, journalEntries 
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowForm(false)} className={`px-4 py-2 rounded-lg ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'}`}>Batal</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg font-medium">{saving ? 'Menyimpan...' : 'Simpan Setoran'}</button>
+              <button type="submit" disabled={saving} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-lg font-medium">{saving ? 'Menyimpan...' : 'Simpan Setoran'}</button>
             </div>
           </form>
         </div>

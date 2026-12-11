@@ -537,7 +537,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
         </div>
         <button
           onClick={handleOpenAdd}
-          className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
+          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
         >
           <Plus className="w-4 h-4" /> Registrasi Jamaah Baru
         </button>
@@ -551,7 +551,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
             placeholder="Cari Kode (CST), Nama Jamaah, NIK, atau Nomor Paspor..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+            className={`w-full ${styles.inputBg} pl-9 pr-4 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
           />
         </div>
         {/* Sort dropdown — sama fungsinya kayak klik header kolom di tabel
@@ -563,7 +563,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
           <select
             value={sortField}
             onChange={(e) => setSortField(e.target.value)}
-            className={`${styles.inputBg} px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+            className={`${styles.inputBg} px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
           >
             <option value="customerCode">Urutkan: Kode CST</option>
             <option value="fullName">Urutkan: Nama Jamaah</option>
@@ -947,7 +947,7 @@ export default function JamaahModule({ theme = 'dark', currentUser = null, userR
         </div>
         <button
           onClick={handleOpenAddTc}
-          className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
+          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-lg"
         >
           <Plus className="w-4 h-4" /> Tambah TC / Sales
         </button>

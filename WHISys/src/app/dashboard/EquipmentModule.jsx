@@ -326,7 +326,7 @@ export default function EquipmentModule({ theme = 'dark' }) {
             <div className="flex justify-end mb-3">
               <button
                 onClick={handleOpenAddItem}
-                className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" /> Tambah Barang
               </button>
@@ -648,7 +648,7 @@ export default function EquipmentModule({ theme = 'dark' }) {
                   onChange={e => setItemForm({ ...itemForm, notes: e.target.value })}
                 />
               </div>
-              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 rounded-lg transition-colors">
+              <button type="submit" className="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2.5 rounded-lg transition-colors">
                 {editingItemId ? 'Simpan Perubahan' : 'Tambah Barang'}
               </button>
             </form>
@@ -709,7 +709,7 @@ export default function EquipmentModule({ theme = 'dark' }) {
                   onChange={e => setStockForm({ ...stockForm, notes: e.target.value })}
                 />
               </div>
-              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 rounded-lg transition-colors">
+              <button type="submit" className="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2.5 rounded-lg transition-colors">
                 Simpan
               </button>
             </form>

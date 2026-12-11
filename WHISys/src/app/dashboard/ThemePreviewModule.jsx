@@ -100,7 +100,7 @@ export default function ThemePreviewModule() {
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
             <div className="flex justify-between items-center mb-4">
               <h5 className="text-sm font-bold text-white">Contoh Tampilan Tabel Manifest</h5>
-              <button className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded-lg font-medium shadow-md shadow-emerald-950/50">
+              <button className="bg-brand-600 hover:bg-brand-500 text-white text-xs px-3 py-1.5 rounded-lg font-medium shadow-md shadow-brand-900/50">
                 + Tambah Data
               </button>
             </div>

@@ -507,14 +507,14 @@ Tugas Anda hanya memberikan kalimat balasan singkat dan langsung ke inti (maksim
               <input
                 type="text"
                 placeholder="Tanyakan analisis paket/jamaah..."
-                className={`flex-1 ${styles.inputBg} p-2.5 rounded-lg text-xs focus:outline-none focus:border-emerald-500`}
+                className={`flex-1 ${styles.inputBg} p-2.5 rounded-lg text-xs focus:outline-none focus:border-brand-500`}
                 value={userQuery}
                 onChange={(e) => setUserQuery(e.target.value)}
               />
               <button 
                 type="submit" 
                 disabled={analyzing}
-                className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all"
+                className="bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -601,14 +601,14 @@ Tugas Anda hanya memberikan kalimat balasan singkat dan langsung ke inti (maksim
               <input
                 type="text"
                 placeholder="Tanyakan analisis bisnis, strategi paket, atau data jamaah..."
-                className={`flex-1 ${styles.inputBg} p-3 rounded-xl text-sm focus:outline-none focus:border-emerald-500`}
+                className={`flex-1 ${styles.inputBg} p-3 rounded-xl text-sm focus:outline-none focus:border-brand-500`}
                 value={userQuery}
                 onChange={(e) => setUserQuery(e.target.value)}
               />
               <button 
                 type="submit" 
                 disabled={analyzing}
-                className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white px-6 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all"
+                className="bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 text-white px-6 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all"
               >
                 <Send className="w-4 h-4" /> Kirim
               </button>

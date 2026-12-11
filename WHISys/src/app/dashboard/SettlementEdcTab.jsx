@@ -428,7 +428,7 @@ export default function SettlementEdcTab({ isDark, styles, financialAccounts = [
               </div>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => { setSelectedKeys([]); setForm({ date: todayISODate(), received: '', accountId: '', notes: '' }); }} className={`px-4 py-2 rounded-lg text-xs ${styles.textSub}`}>Batal</button>
-                <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 flex items-center gap-1.5">
+                <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-50 flex items-center gap-1.5">
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />} Proses Settlement
                 </button>
               </div>

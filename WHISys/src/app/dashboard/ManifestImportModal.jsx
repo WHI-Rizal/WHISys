@@ -247,7 +247,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
 
         {!result && (
           <div className="flex items-center gap-3 flex-wrap mb-4">
-            <label className="inline-flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium cursor-pointer">
+            <label className="inline-flex items-center gap-2 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium cursor-pointer">
               <Upload className="w-4 h-4" /> {fileName ? 'Ganti file' : 'Pilih file'}
               <input type="file" accept=".xlsx,.xls,.csv,.tsv" className="hidden" onChange={e => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
@@ -278,7 +278,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
                 <ul className="list-disc list-inside">{result.errors.slice(0, 10).map((e, i) => <li key={i}>{e}</li>)}</ul>
               </div>
             )}
-            <button onClick={onClose} className="mt-3 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium">Tutup</button>
+            <button onClick={onClose} className="mt-3 px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium">Tutup</button>
           </div>
         )}
 
@@ -404,7 +404,7 @@ export default function ManifestImportModal({ isDark, styles, pkg, bookings, jam
               </p>
               <div className="flex gap-2">
                 <button onClick={onClose} disabled={applying} className={`px-4 py-2 rounded-lg text-xs ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>Batal</button>
-                <button onClick={handleApply} disabled={applying || counts.willWrite === 0} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold disabled:opacity-60">
+                <button onClick={handleApply} disabled={applying || counts.willWrite === 0} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-bold disabled:opacity-60">
                   {applying ? 'Menyimpan...' : `Terapkan (${counts.willWrite} baris)`}
                 </button>
               </div>

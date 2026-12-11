@@ -96,7 +96,7 @@ export default function LoginPage() {
           diburamkan (blur) & transparan biar nggak ganggu keterbacaan form.
           Murni kosmetik, nggak ngefek ke layout/logic form sama sekali. */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-24 -left-20 w-72 h-72 bg-emerald-500/25 rounded-full blur-3xl"></div>
+        <div className="absolute -top-24 -left-20 w-72 h-72 bg-brand-500/25 rounded-full blur-3xl"></div>
         <div className="absolute top-1/3 -right-24 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl"></div>
         <div className="absolute -bottom-28 left-1/4 w-72 h-72 bg-amber-500/15 rounded-full blur-3xl"></div>
         <div className="absolute bottom-10 -right-10 w-56 h-56 bg-rose-500/15 rounded-full blur-3xl"></div>
@@ -115,20 +115,21 @@ export default function LoginPage() {
           <svg viewBox="0 0 216 190" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
             <defs>
               <linearGradient id="loginBlobGradient" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#10b981" />
-                <stop offset="100%" stopColor="#065f46" />
+                <stop offset="0%" stopColor="#E85D00" />
+                <stop offset="100%" stopColor="#A03D00" />
               </linearGradient>
             </defs>
             {/* Aksen bulat oren, ngambang di belakang blob utama — oren
                 #f97316 solid (nggak transparan) biar semenyala warna oren
                 di motif sidebar dashboard */}
-            <circle cx="24" cy="20" r="26" fill="#f97316" />
+            <circle cx="24" cy="20" r="26" fill="#FFB800" />
             {/* Aksen blob kedua, hijau lebih gelap, ngintip di kiri bawah */}
-            <path d="M90,100 C68,86 34,94 20,118 C6,142 18,176 50,186 C78,195 106,178 110,152 C114,130 112,114 90,100 Z" fill="#064e3b" />
+            <path d="M90,100 C68,86 34,94 20,118 C6,142 18,176 50,186 C78,195 106,178 110,152 C114,130 112,114 90,100 Z" fill="#0B3D6B" />
             {/* Blob utama, bentuknya organik nggak beraturan (bukan kotak/gelombang) */}
             <path d="M216,50 C214,14 176,-6 128,0 C92,4 92,-6 56,2 C24,9 6,26 6,58 C6,92 16,114 42,128 C70,144 98,128 124,146 C154,166 190,160 204,126 C214,102 216,82 216,50 Z" fill="url(#loginBlobGradient)" />
           </svg>
           <div className="relative z-10 h-full flex flex-col justify-center px-8">
+            <img src="/brand/logo-mark-white.png" alt="WHI Tour & Travel" className="h-9 w-auto mb-3 self-start" />
             <h1 className="text-3xl font-extrabold text-white tracking-tight leading-tight">Welcome<br />Back!</h1>
             <p className="text-xs text-white/85 mt-2 max-w-[260px]">Masuk ke WHISys ERP untuk lanjut kelola operasional Wisata Halal yuk!</p>
           </div>
@@ -150,7 +151,7 @@ export default function LoginPage() {
                 <input
                   type="email" required
                   placeholder="nama@wisatahalalindonesia.com"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-full pl-10 pr-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-full pl-10 pr-4 py-3 text-white focus:outline-none focus:border-brand-500"
                   value={email} onChange={e => setEmail(e.target.value)}
                 />
               </div>
@@ -162,7 +163,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleOpenForgotModal}
-                  className="text-emerald-500 hover:text-emerald-400 font-medium"
+                  className="text-brand-500 hover:text-brand-400 font-medium"
                 >
                   Lupa Password?
                 </button>
@@ -172,7 +173,7 @@ export default function LoginPage() {
                 <input
                   type="password" required
                   placeholder="••••••••"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-full pl-10 pr-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-full pl-10 pr-4 py-3 text-white focus:outline-none focus:border-brand-500"
                   value={password} onChange={e => setPassword(e.target.value)}
                 />
               </div>
@@ -180,7 +181,7 @@ export default function LoginPage() {
 
             <button
               type="submit" disabled={loading}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-full font-semibold transition-all shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-2 mt-2"
+              className="w-full bg-brand-600 hover:bg-brand-500 text-white py-3 rounded-full font-semibold transition-all shadow-lg shadow-brand-900/30 flex items-center justify-center gap-2 mt-2"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -210,14 +211,14 @@ export default function LoginPage() {
 
             {forgotStatus.sent ? (
               <div className="text-center py-4">
-                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
+                <CheckCircle2 className="w-10 h-10 text-brand-500 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-white mb-1">Email Terkirim</h3>
                 <p className="text-xs text-slate-400">
                   Kalau email <strong className="text-slate-300">{forgotEmail}</strong> terdaftar di sistem, link buat bikin password baru udah dikirim ke email itu. Cek juga folder Spam/Promosi kalau belum masuk.
                 </p>
                 <button
                   onClick={() => setShowForgotModal(false)}
-                  className="mt-5 w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-full text-xs font-semibold transition-all"
+                  className="mt-5 w-full bg-brand-600 hover:bg-brand-500 text-white py-2.5 rounded-full text-xs font-semibold transition-all"
                 >
                   Tutup
                 </button>
@@ -242,13 +243,13 @@ export default function LoginPage() {
                     <input
                       type="email" required
                       placeholder="nama@wisatahalalindonesia.com"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-full pl-10 pr-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-full pl-10 pr-4 py-3 text-white focus:outline-none focus:border-brand-500"
                       value={forgotEmail} onChange={e => setForgotEmail(e.target.value)}
                     />
                   </div>
                   <button
                     type="submit" disabled={forgotStatus.loading}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white py-3 rounded-full font-semibold transition-all flex items-center justify-center gap-2"
+                    className="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white py-3 rounded-full font-semibold transition-all flex items-center justify-center gap-2"
                   >
                     {forgotStatus.loading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
