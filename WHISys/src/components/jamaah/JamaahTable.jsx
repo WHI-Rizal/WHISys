@@ -86,7 +86,7 @@ export default function JamaahTable({ items, loading, isDark, sortField, sortDir
     <div className="flex min-w-0 items-center gap-3">
       <div aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${isDark ? 'bg-brand-500/15 text-brand-300' : 'bg-brand-50 text-brand-700'}`}>{initialsOf(item.fullName)}</div>
       <div className="min-w-0">
-        <button type="button" onClick={() => onOpen(item)} className={`line-clamp-2 break-words text-left text-sm font-semibold transition-colors hover:text-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded ${isDark ? 'text-white' : 'text-slate-900'}`}>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(item); }} className={`line-clamp-2 break-words text-left text-sm font-semibold transition-colors hover:text-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded ${isDark ? 'text-white' : 'text-slate-900'}`}>
           {String(item.fullName || '').trim() || 'Tanpa nama'}
         </button>
         <p className={`mt-0.5 text-[0.6875rem] ${muted}`}>

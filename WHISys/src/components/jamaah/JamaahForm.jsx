@@ -86,7 +86,7 @@ export default function JamaahForm({
         <div>
           <label htmlFor={`${formId}-fullName`} className={labelCls}>Nama lengkap <span className="text-rose-500">*</span> <span className={`font-normal ${muted}`}>(sesuai KTP / paspor)</span></label>
           <input
-            id={`${formId}-fullName`} data-autofocus type="text" autoComplete="off" placeholder="Contoh: Ibrahim Khalil"
+            id={`${formId}-fullName`} {...(isEdit ? {} : { 'data-autofocus': true })} type="text" autoComplete="off" placeholder="Contoh: Ibrahim Khalil"
             className={inputCls('fullName')} value={form.fullName} onChange={(e) => onChange('fullName', e.target.value)} onBlur={touch('fullName')}
             aria-invalid={!!showErr('fullName')} aria-describedby={showErr('fullName') ? `${formId}-fullName-err` : undefined}
           />

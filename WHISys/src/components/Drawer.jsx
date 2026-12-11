@@ -70,7 +70,9 @@ export default function Drawer({ open, onClose, title, subtitle, icon = null, ch
   // Fokus ke isian pertama begitu panel tampil.
   useEffect(() => {
     if (!shown || !panelRef.current) return;
-    const target = panelRef.current.querySelector('[data-autofocus]') || panelRef.current.querySelector('input:not([readonly]),select,textarea');
+    // Fokus ke elemen bertanda data-autofocus; kalau tidak ada (mis. mode edit di HP, supaya keyboard tidak
+    // langsung menutupi form), fokus ke panel itu sendiri agar Tab/ESC tetap bekerja di dalam dialog.
+    const target = panelRef.current.querySelector('[data-autofocus]') || panelRef.current;
     const t = setTimeout(() => target?.focus({ preventScroll: true }), 60);
     return () => clearTimeout(t);
   }, [shown]);
@@ -92,7 +94,8 @@ export default function Drawer({ open, onClose, title, subtitle, icon = null, ch
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`absolute right-0 top-0 h-[100dvh] w-full ${WIDTHS[width] || WIDTHS.lg} flex flex-col border-l shadow-2xl shadow-black/40 transition-transform duration-200 ease-out motion-reduce:transition-none ${panelBg} ${shown ? 'translate-x-0' : 'translate-x-full'}`}
+        tabIndex={-1}
+        className={`absolute right-0 outline-none top-0 h-[100dvh] w-full ${WIDTHS[width] || WIDTHS.lg} flex flex-col border-l shadow-2xl shadow-black/40 transition-transform duration-200 ease-out motion-reduce:transition-none ${panelBg} ${shown ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <header className={`flex items-start gap-3 px-5 py-4 border-b ${line}`}>
           {icon && <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isDark ? 'bg-brand-500/15 text-brand-300' : 'bg-brand-50 text-brand-600'}`}>{icon}</div>}
