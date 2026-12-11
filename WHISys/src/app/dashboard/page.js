@@ -602,18 +602,18 @@ export default function DashboardPage() {
           {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
         </button>
 
-        {/* Motif dekoratif sidebar — 2 bulb organik flat (oranye di header,
+        {/* Motif dekoratif sidebar — 2 bulb organik flat (biru logo di header & footer; sebelumnya oranye/hijau bentrok dengan logo,
             hijau di footer), murni lengkungan bundar tanpa gradasi/blur.
             Disembunyiin pas mode collapse (rail ikon) biar nggak gepeng. */}
         <div className={`absolute inset-0 pointer-events-none overflow-hidden ${sidebarCollapsed ? 'md:hidden' : ''}`} aria-hidden="true">
           <svg className="absolute top-0 left-0 w-full" style={{ height: '60px' }} viewBox="0 0 220 60" preserveAspectRatio="none">
-            <path fill="#f97316" d="M0,0 L220,0 L220,24
+            <path fill={theme === 'dark' ? '#0F3A63' : '#D6E8FA'} d="M0,0 L220,0 L220,24
               C220,40 180,53 130,50
               C95,49 78,60 40,58
               C18,56 0,47 0,36 Z"/>
           </svg>
           <svg className="absolute bottom-0 left-0 w-full" style={{ height: '60px' }} viewBox="0 0 220 60" preserveAspectRatio="none">
-            <path fill="#10b981" d="M0,60 L220,60 L220,35
+            <path fill={theme === 'dark' ? '#0F3A63' : '#D6E8FA'} d="M0,60 L220,60 L220,35
               C220,19 182,6 132,9
               C97,11 80,0 42,2
               C20,4 0,13 0,24 Z"/>
