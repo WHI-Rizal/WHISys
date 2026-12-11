@@ -104,6 +104,60 @@ async function overlayLiveSeats(packages) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Catatan setelah pindah dari Vercel ke VPS sendiri (Des 2026) — dua hal yang sebelumnya "ditutupi" Vercel:
+// 1) Client SDK Firestore dari server ini butuh ±33 detik untuk membaca koleksi (transport WebChannel bawaan
+//    terlalu lambat), sedangkan Admin SDK (gRPC) hanya ±2 detik. Karena sekarang FIREBASE_SERVICE_ACCOUNT_KEY
+//    tersedia, daftar katalog dibaca lewat Admin SDK; kalau Admin SDK gagal, jatuh ke Client SDK seperti dulu.
+// 2) `request.url` di belakang reverse proxy berisi https://localhost:3000, sehingga alamat flyer jadi
+//    https://localhost:3000/... (gambar rusak). Alamat publik dibangun dari header proxy.
+// 3) Tidak ada CDN yang menahan s-maxage=30 lagi, jadi hasilnya di-cache di memori proses selama 30 detik
+//    (sama dengan Cache-Control) dan permintaan bersamaan digabung jadi satu pembacaan Firestore.
+// ---------------------------------------------------------------------------------------------
+const PUBLIC_ORIGIN_FALLBACK = 'https://sys.wisatahalalindonesia.com';
+const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|::1)/i;
+
+function publicOrigin(request) {
+  const h = request.headers;
+  const host = String(h.get('x-forwarded-host') || h.get('host') || '').split(',')[0].trim();
+  const proto = String(h.get('x-forwarded-proto') || '').split(',')[0].trim() || 'https';
+  if (!host || LOCAL_HOST.test(host)) return process.env.NEXT_PUBLIC_SITE_URL || PUBLIC_ORIGIN_FALLBACK;
+  return `${proto}://${host}`;
+}
+
+async function readCatalogDocs() {
+  try {
+    const snap = await getAdminDb().collection('public_catalog').get();
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    console.error('Admin SDK gagal membaca public_catalog, jatuh ke Client SDK (lebih lambat):', err);
+    const snap = await getDocs(collection(db, 'public_catalog'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+}
+
+const LIST_TTL_MS = 30 * 1000;
+const listCache = new Map(); // origin -> { at, promise }
+
+function getListBody(origin) {
+  const hit = listCache.get(origin);
+  if (hit && Date.now() - hit.at < LIST_TTL_MS) return hit.promise;
+  const promise = (async () => {
+    const mirrored = (await readCatalogDocs()).sort(compareByDeparture);
+    const live = await overlayLiveSeats(mirrored);
+    // Paket yang tanggal berangkatnya sudah lewat otomatis nggak tampil di katalog
+    // (nggak mengubah status Aktif paket di WHISys, cuma disembunyikan dari publik).
+    const packages = live.filter((p) => !isDeparted(p)).map((p) => {
+      const s = stripFlyer(p, origin);
+      return s.flyerUrl ? { ...s, flyerImageDataUrl: s.flyerUrl } : s;
+    }).sort(compareByDeparture);
+    return { packages, count: packages.length };
+  })();
+  listCache.set(origin, { at: Date.now(), promise });
+  promise.catch(() => { if (listCache.get(origin)?.promise === promise) listCache.delete(origin); });
+  return promise;
+}
+
 export async function GET(request) {
   try {
     // Flyer (base64) SENGAJA nggak ikut dikirim di JSON ini lagi: diganti
@@ -111,11 +165,12 @@ export async function GET(request) {
     // Dulu 1 respons bisa ~11MB dan menghabiskan kuota transfer Vercel.
     const reqUrl = new URL(request.url);
     const wantedId = reqUrl.searchParams.get('id');
+    const origin = publicOrigin(request);
     // Alamat flyer dibuat ABSOLUT (website utama di domain lain ikut pakai API ini).
     // `flyerImageDataUrl` tetap diisi (dengan alamat yang sama, bukan base64)
     // supaya konsumen lama yang memakai field itu di <img src> tetap jalan.
     const toPublic = (p) => {
-      const s = stripFlyer(p, reqUrl.origin);
+      const s = stripFlyer(p, origin);
       return s.flyerUrl ? { ...s, flyerImageDataUrl: s.flyerUrl } : s;
     };
     if (wantedId) {
@@ -131,16 +186,7 @@ export async function GET(request) {
       return NextResponse.json({ package: toPublic(live) }, { headers: CORS_HEADERS });
     }
 
-    const snap = await getDocs(collection(db, 'public_catalog'));
-    const mirrored = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort(compareByDeparture);
-    const live = await overlayLiveSeats(mirrored);
-    // Paket yang tanggal berangkatnya sudah lewat otomatis nggak tampil di katalog
-    // (nggak mengubah status Aktif paket di WHISys, cuma disembunyikan dari publik).
-    const packages = live.filter((p) => !isDeparted(p)).map(toPublic).sort(compareByDeparture);
-
-    return NextResponse.json({ packages, count: packages.length }, { headers: CORS_HEADERS });
+    return NextResponse.json(await getListBody(origin), { headers: CORS_HEADERS });
   } catch (err) {
     console.error('Gagal mengambil katalog publik:', err);
     return NextResponse.json(
