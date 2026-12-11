@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { AlertCircle, CheckCircle2, Info, User, Phone, BookUser, ExternalLink, Sparkles } from 'lucide-react';
 import DateFieldID from '@/components/DateFieldID';
 import { formatDateID, genderLabel, isPassportExpired, isPassportExpiringSoon, todayISO } from '@/lib/jamaahUtils';
@@ -21,7 +21,34 @@ export default function JamaahForm({
   showAllErrors, isEdit, customerCode, isDark, submitError, onSubmit, onOpenExisting,
 }) {
   const [touched, setTouched] = useState({});
-  const touch = (k) => () => setTouched((t) => (t[k] ? t : { ...t, [k]: true }));
+  // Pesan error dimunculkan saat kolom kehilangan fokus (blur). Blur terjadi DI TENGAH klik (setelah tombol mouse
+  // ditekan, sebelum dilepas); kalau pesan langsung muncul, semua kolom di bawahnya bergeser dan klik jadi meleset
+  // (kalender tanggal tidak terbuka, tombol gender tidak terpilih). Jadi selama tombol masih ditekan, blur hanya
+  // dicatat, lalu pesannya dimunculkan sesaat setelah klik selesai.
+  const pressing = useRef(false);
+  const pending = useRef(new Set());
+  const markTouched = (keys) => setTouched((t) => {
+    if (keys.every((k) => t[k])) return t;
+    const n = { ...t }; keys.forEach((k) => { n[k] = true; }); return n;
+  });
+  useEffect(() => {
+    let timer;
+    const down = () => { pressing.current = true; };
+    const up = () => {
+      pressing.current = false;
+      if (pending.current.size === 0) return;
+      const keys = [...pending.current]; pending.current.clear();
+      clearTimeout(timer); timer = setTimeout(() => markTouched(keys), 80);
+    };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
+    return () => { clearTimeout(timer); document.removeEventListener('pointerdown', down, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); };
+  }, []);
+  const touch = (k) => () => {
+    if (pressing.current) { pending.current.add(k); return; }
+    markTouched([k]);
+  };
   const showErr = (k) => (showAllErrors || touched[k]) && errors[k];
   // Peringatan (kuning) tampil langsung saat mengedit data lama; pada registrasi baru baru muncul setelah disentuh / Simpan.
   const showWarn = (k) => !!warnings[k] && k !== 'birthDate' && (isEdit || showAllErrors || touched[k]);

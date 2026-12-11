@@ -40,6 +40,11 @@ export default function DateFieldID({
         max={max}
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
+        // Chrome/Edge hanya membuka kalender bila yang diklik ikon kecil di tepi kanan input asli; klik di
+        // bagian lain cuma memfokuskan segmen tanggal yang transparan, jadi kolom terasa "mati". Buka paksa
+        // kalendernya di klik mana pun (showPicker didukung Chrome 99+, Safari 16+, Firefox 101+; yang belum
+        // mendukung tetap memakai perilaku bawaan browser).
+        onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* picker sudah terbuka / tidak didukung */ } }}
         className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${nativeClassName}`}
       />
     </div>
