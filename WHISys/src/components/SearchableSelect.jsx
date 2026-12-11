@@ -169,6 +169,7 @@ export default function SearchableSelect({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}
               placeholder="Ketik buat cari..."
               className={`w-full bg-transparent outline-none text-xs ${isDark ? 'text-slate-200 placeholder-slate-600' : 'text-slate-800 placeholder-slate-400'}`}
             />
