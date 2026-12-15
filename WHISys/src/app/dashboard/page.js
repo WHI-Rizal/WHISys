@@ -364,6 +364,7 @@ export default function DashboardPage() {
     expiringPassportsCount: 0,
   });
   const [upcomingPackages, setUpcomingPackages] = useState([]);
+  const dashStatsCache = useRef(null); // cache statistik beranda (lihat fetchDashboardData)
 
   // 8 Des 2026: buka langsung tab Manifest paket tertentu di modul Booking
   // (dipakai rekap Tour Leader). BookingsModule membaca pilihan Rooming List
@@ -404,8 +405,17 @@ export default function DashboardPage() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const fetchDashboardData = async () => {
+  // Hemat kuota Firestore (Spark 50rb baca/hari): statistik beranda membaca 3 koleksi penuh
+  // (jamaah+booking+paket, ±1,2rb baca). Hasilnya disimpan di memori tab 5 menit; tombol
+  // "Segarkan data" memaksa baca ulang.
+  const fetchDashboardData = async (force = false) => {
     try {
+      const hit = dashStatsCache.current;
+      if (!force && hit && Date.now() - hit.at < 5 * 60 * 1000) {
+        setRealStats(hit.stats);
+        setUpcomingPackages(hit.pkgs);
+        return;
+      }
       const jamaahSnap = await getDocs(collection(db, 'jamaah'));
       const jamaahList = jamaahSnap.docs.map(doc => doc.data());
 
@@ -455,6 +465,11 @@ export default function DashboardPage() {
       });
 
       setUpcomingPackages(pkgList);
+      dashStatsCache.current = {
+        at: Date.now(),
+        pkgs: pkgList,
+        stats: { totalJamaah: jamaahSnap.size, totalPackages: upcomingAll.length, expiringPassportsCount: expiringCount },
+      };
     } catch (err) {
       console.error("Gagal memuat statistik dashboard:", err);
     }
@@ -951,7 +966,7 @@ export default function DashboardPage() {
                     <p className={`text-xs ${currentTheme.subText}`}>Data terhubung langsung dari modul Paket Travel</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <button onClick={() => fetchDashboardData()} title="Segarkan data" className={`${currentTheme.subText} hover:opacity-80`}>
+                    <button onClick={() => fetchDashboardData(true)} title="Segarkan data" className={`${currentTheme.subText} hover:opacity-80`}>
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={() => changeMenu('packages')} className={`text-xs ${currentTheme.accentText} hover:underline`}>

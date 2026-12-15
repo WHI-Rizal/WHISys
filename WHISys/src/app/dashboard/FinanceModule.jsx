@@ -735,10 +735,11 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       const totalPaidReal = snap.docs.reduce((acc, curr) => acc + (Number(curr.data().amount) || 0), 0);
       const stageFlags = computeStageFlags(snap.docs.map(d => d.data()));
 
-      const bkSnap = await getDocs(collection(db, 'bookings'));
-      const targetBk = bkSnap.docs.find(d => d.id === bookingId);
-      
-      if (targetBk) {
+      // Hemat kuota Firestore (Spark 50rb baca/hari): baca 1 dokumen booking saja,
+      // bukan seluruh koleksi bookings lalu dicari di memori.
+      const targetBk = await getDoc(doc(db, 'bookings', bookingId));
+
+      if (targetBk.exists()) {
         const totalAmount = Number(targetBk.data().totalAmount) || 0;
         // Sama kayak versi di BookingsModule.jsx — kalau semua setoran booking
         // ini kehapus sampai totalPaidReal balik ke 0, statusnya harus balik
