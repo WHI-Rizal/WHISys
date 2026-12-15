@@ -9,7 +9,10 @@ import { X } from 'lucide-react';
 //    (mis. menanyakan "buang perubahan?"), jadi komponen ini tidak menutup dirinya sendiri.
 //  - Tetap ter-mount selama animasi keluar; scroll halaman dikunci; fokus dijebak di dalam panel dan
 //    dikembalikan ke tombol pemicu saat ditutup; animasi dimatikan bila pengguna memilih "kurangi gerakan".
-const WIDTHS = { md: 'sm:max-w-[30rem]', lg: 'sm:max-w-[36rem]', xl: 'sm:max-w-[44rem]' };
+const WIDTHS = { md: 'sm:max-w-[30rem]', lg: 'sm:max-w-[36rem]', xl: 'sm:max-w-[44rem]', full: 'sm:max-w-[min(90rem,94vw)]' };
+// Tumpukan drawer yang sedang terbuka: bila ada drawer di atas drawer (mis. Riwayat Pembayaran dibuka dari Aksi Booking),
+// hanya yang paling atas yang menjawab ESC dan Tab. Tanpa ini ESC menutup semuanya sekaligus.
+const openStack = [];
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export default function Drawer({ open, onClose, title, subtitle, icon = null, children, footer = null, isDark = true, width = 'lg', closeLabel = 'Tutup panel' }) {
@@ -53,7 +56,10 @@ export default function Drawer({ open, onClose, title, subtitle, icon = null, ch
   // ESC menutup + Tab dijebak di dalam panel.
   useEffect(() => {
     if (!open) return undefined;
+    const token = {};
+    openStack.push(token);
     const onKey = (e) => {
+      if (openStack[openStack.length - 1] !== token) return;
       if (e.key === 'Escape') { e.stopPropagation(); onCloseRef.current?.(); return; }
       if (e.key !== 'Tab' || !panelRef.current) return;
       const items = [...panelRef.current.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
@@ -64,7 +70,11 @@ export default function Drawer({ open, onClose, title, subtitle, icon = null, ch
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const i = openStack.indexOf(token);
+      if (i >= 0) openStack.splice(i, 1);
+    };
   }, [open]);
 
   // Fokus ke isian pertama begitu panel tampil.

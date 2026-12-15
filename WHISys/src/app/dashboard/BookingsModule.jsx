@@ -234,6 +234,10 @@ const buildMergedGroupTransactions = (paymentsFlat) => {
 // pola sama persis dengan pembagian setoran pembayaran. Dipakai biar jumlah
 // totalAmount seluruh pax di grup tetap match sama total harga keseluruhan
 // pemesanan pas dijumlah balik di ringkasan/invoice.
+// ID satu percobaan "Simpan" Booking baru (dibuat tiap form dibuka). Ditulis ke dokumen booking supaya percobaan ulang
+// (klik ganda, koneksi putus saat commit) bisa dikenali dan TIDAK menyimpan booking yang sama dua kali.
+const newSubmitAttemptId = () => `att_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
 const splitFlatAmount = (amount, count) => {
   if (!count || count <= 0) return [];
   const baseShare = Math.floor(amount / count);
@@ -406,6 +410,9 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
   const [confirmDiscardBk, setConfirmDiscardBk] = useState(false);
   const initialBookingFormRef = useRef(null);
   const editOpenTokenRef = useRef(0);
+  const submitAttemptRef = useRef(null); // ID percobaan simpan Booking baru
+  const submitLockRef = useRef(false);   // kunci sinkron anti klik ganda (state React telat satu render)
+  const editSnapshotRef = useRef(null);  // keadaan booking saat form Edit dibuka (deteksi data basi)
   const [editingBookingId, setEditingBookingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   // Guard anti double-submit — cegah tap ganda (koneksi lambat) bikin
@@ -1601,6 +1608,8 @@ Terimakasih🙏`;
 
   const handleOpenAddModal = () => {
     editOpenTokenRef.current += 1; // batalkan pembukaan Edit yang masih menunggu
+    submitAttemptRef.current = newSubmitAttemptId();
+    editSnapshotRef.current = null;
     setEditingBookingId(null);
     setFormData({
       packageId: '', ordererId: '', pesertaList: [emptyPesertaEntry()],
@@ -1646,6 +1655,13 @@ Terimakasih🙏`;
     // Klik Edit di baris lain saat pengambilan riwayat masih berjalan: abaikan hasil yang basi supaya form tidak
     // berisi data booking A sementara yang disimpan adalah booking B.
     if (openToken !== editOpenTokenRef.current) return;
+    submitAttemptRef.current = null;
+    editSnapshotRef.current = {
+      id: item.id,
+      updatedAt: String(item.updatedAt || ''),
+      totalAmount: Number(item.totalAmount || 0),
+      totalPaid: Number(item.totalPaid || 0),
+    };
     setFormData({
       packageId: item.packageId || '',
       // Booking lama belum punya field Pemesan. Kalau ada namanya tapi ID-nya
@@ -5815,7 +5831,8 @@ Terimakasih🙏`;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isSavingBooking) return;
+    if (isSavingBooking || submitLockRef.current) return;
+    submitLockRef.current = true;
     setIsSavingBooking(true);
     try {
     if (!formData.packageId) {
@@ -5850,6 +5867,19 @@ Terimakasih🙏`;
         return;
       }
     }
+    // Orang yang sama tidak boleh jadi dua peserta dalam satu booking.
+    {
+      const seenPeserta = new Map();
+      for (let i = 0; i < pesertaEntries.length; i++) {
+        const jid = pesertaEntries[i].jamaahId === '__same_as_orderer__' ? formData.ordererId : pesertaEntries[i].jamaahId;
+        if (!jid || jid === '__new__') continue;
+        if (seenPeserta.has(jid)) {
+          alert(`Peserta ${seenPeserta.get(jid)} dan Peserta ${i + 1} adalah orang yang sama. Satu orang tidak boleh didaftarkan dua kali dalam satu booking.`);
+          return;
+        }
+        seenPeserta.set(jid, i + 1);
+      }
+    }
     // Validasi tambahan — semuanya sebelum ada data yang ditulis.
     if ((Number(formData.initialPayment) || 0) < 0) {
       alert("Nominal bayar tidak boleh negatif.");
@@ -5864,106 +5894,19 @@ Terimakasih🙏`;
       return;
     }
 
+    // Kuota yang sudah dikurangi tapi booking-nya batal tersimpan dikembalikan di `finally` (lihat bawah).
+    let quotaHeld = 0;
+    let quotaPkgId = '';
+    let createSaved = false;
+    // Langkah SESUDAH data tersimpan (saldo Kas/Bank, Saldo Deposit). Kalau gagal, booking-nya tetap sah — jangan
+    // pura-pura "gagal" karena staf akan mengulang dan datanya jadi dobel. Dikumpulkan lalu dilaporkan di akhir.
+    const postCommitErrors = [];
+    const afterCommit = async (label, fn) => {
+      try { await fn(); } catch (err) { console.error(`Langkah lanjutan gagal (${label}):`, err); postCommitErrors.push(`${label}: ${err.message}`); }
+    };
     try {
       const selectedPkg = packagesList.find(p => p.id === formData.packageId);
       if (!editingBookingId && selectedPkg && await blockIfPackageRecognized(selectedPkg.id, 'Registrasi booking baru ke paket ini')) return;
-
-      // Salinan kerja data jamaah — dipakai buat generate kode customer baru
-      // (utk Pemesan maupun tiap entry Daftar Peserta) tanpa tabrakan kode
-      // kalau lebih dari satu sama-sama "Tambah Baru" dalam satu submit yang sama.
-      let workingJamaahList = [...jamaahList];
-
-      // Resolusi data Pemesan (orderer) — independen dari peserta/jamaah yang
-      // berangkat. Pemesan cuma metadata pada booking (siapa yang melakukan
-      // pemesanan), BUKAN entry pax/manifest — jadi nggak pernah didorong ke
-      // documents/participant array manapun.
-      let selectedOrderer = null;
-      if (formData.ordererId === '__new__') {
-        const newOrdererCode = await getNextCustomerCode();
-        // Tanggal Lahir WAJIB buat login Portal Jamaah nanti — prioritas dari
-        // field Tanggal Lahir yang diisi manual staf, kalau kosong baru coba
-        // baca otomatis dari NIK (lihat deriveBirthInfoFromNik di atas).
-        const newOrdererNikInfo = deriveBirthInfoFromNik(newOrdererForm.nik);
-        const newOrdererRef = await addDoc(collection(db, 'jamaah'), {
-          customerCode: newOrdererCode,
-          fullName: newOrdererForm.fullName.trim(),
-          nik: newOrdererForm.nik || '',
-          gender: newOrdererNikInfo?.gender || 'L',
-          birthDate: newOrdererForm.birthDate || newOrdererNikInfo?.birthDate || '',
-          phone: newOrdererForm.phone || '',
-          passportNumber: newOrdererForm.passportNumber || '',
-          passportExpiry: '',
-          address: '',
-          createdAt: new Date().toISOString()
-        });
-        selectedOrderer = {
-          id: newOrdererRef.id,
-          customerCode: newOrdererCode,
-          fullName: newOrdererForm.fullName.trim()
-        };
-        workingJamaahList = [...workingJamaahList, selectedOrderer];
-      } else {
-        selectedOrderer = jamaahList.find(j => j.id === formData.ordererId) || null;
-      }
-      const ordererId = selectedOrderer?.id || null;
-      const ordererName = selectedOrderer?.fullName || '';
-
-      // Resolusi tiap entry Daftar Peserta — pola sama persis dengan Pemesan:
-      // pilih jamaah existing, atau bikin baru kalau "__new__". Nggak ada lagi
-      // fuzzy name-matching (findJamaahByName) — tiap peserta eksplisit dipilih
-      // dari Data Master Jamaah, atau eksplisit dibuatkan data barunya.
-      const paxList = [];
-      for (const entry of pesertaEntries) {
-        if (entry.jamaahId === '__same_as_orderer__') {
-          // Peserta ini "Sama dengan Pemesan" — pakai id Pemesan yang udah
-          // diresolusi di atas (baik yang existing maupun yang baru aja
-          // dibuat), BUKAN bikin dokumen jamaah baru lagi. Ini yang mencegah
-          // data dobel di Data Master Jamaah.
-          if (!selectedOrderer) {
-            throw new Error('Data Pemesan belum lengkap untuk dipakai sebagai Peserta (opsi "Sama dengan Pemesan").');
-          }
-          paxList.push({ jamaahId: selectedOrderer.id, jamaahName: selectedOrderer.fullName, passportNumber: selectedOrderer.passportNumber || '-' });
-        } else if (entry.jamaahId === '__new__') {
-          const newCode = await getNextCustomerCode();
-          // Tanggal Lahir WAJIB buat login Portal Jamaah nanti — prioritas
-          // dari field Tanggal Lahir yang diisi manual staf, kalau kosong
-          // baru coba baca otomatis dari NIK (lihat deriveBirthInfoFromNik
-          // di atas).
-          const pesertaNikInfo = deriveBirthInfoFromNik(entry.newJamaah.nik);
-          const newJamaahRef = await addDoc(collection(db, 'jamaah'), {
-            customerCode: newCode,
-            fullName: entry.newJamaah.fullName.trim(),
-            nik: entry.newJamaah.nik || '',
-            gender: pesertaNikInfo?.gender || 'L',
-            birthDate: entry.newJamaah.birthDate || pesertaNikInfo?.birthDate || '',
-            phone: entry.newJamaah.phone || '',
-            passportNumber: entry.newJamaah.passportNumber || '',
-            passportExpiry: '',
-            address: '',
-            createdAt: new Date().toISOString()
-          });
-          const newJamaahData = {
-            id: newJamaahRef.id,
-            customerCode: newCode,
-            fullName: entry.newJamaah.fullName.trim(),
-            phone: entry.newJamaah.phone || '',
-            passportNumber: entry.newJamaah.passportNumber || ''
-          };
-          workingJamaahList = [...workingJamaahList, newJamaahData];
-          paxList.push({ jamaahId: newJamaahData.id, jamaahName: newJamaahData.fullName, passportNumber: newJamaahData.passportNumber || '-' });
-        } else {
-          const existing = workingJamaahList.find(j => j.id === entry.jamaahId);
-          if (!existing) {
-            throw new Error('Data jamaah peserta tidak ditemukan. Silakan pilih ulang.');
-          }
-          paxList.push({ jamaahId: existing.id, jamaahName: existing.fullName, passportNumber: existing.passportNumber || '-' });
-        }
-      }
-
-      // Pax pertama di Daftar Peserta dipakai sebagai "selectedJamaah" utk alur
-      // edit & registrasi 1 pax (perilaku sama seperti field "Pilih Jamaah" lama).
-      const primaryPax = paxList[0];
-      const selectedJamaah = { id: primaryPax.jamaahId, fullName: primaryPax.jamaahName, passportNumber: primaryPax.passportNumber };
 
       let price = Number(selectedPkg.priceQuad || selectedPkg.priceMain || 0);
       if (formData.roomType === 'Triple') price = Number(selectedPkg.priceTriple || price);
@@ -6003,8 +5946,207 @@ Terimakasih🙏`;
       }
       const payAccount = financialAccounts.find(a => a.id === formData.accountId);
 
+      // ===== PRA-VALIDASI Booking baru: SEMUA cek uang & kuota ada di sini, sebelum ada data yang ditulis =====
+      let createExcess = 0;
+      let attemptId = '';
+      if (!editingBookingId) {
+        const preflightPax = pesertaEntries.length;
+        // Total tagihan dihitung PERSIS seperti saat simpan (PPN per peserta setelah biaya/diskon dibagi rata).
+        const preChargeShares = formCharges.map(c => splitFlatAmount(Number(c.amount) || 0, preflightPax));
+        const preDiscountShares = formDiscounts.map(d => splitFlatAmount(Number(d.amount) || 0, preflightPax));
+        let createGrandTotal = 0;
+        for (let i = 0; i < preflightPax; i++) {
+          const c = preChargeShares.reduce((acc, arr) => acc + (arr[i] || 0), 0);
+          const d = preDiscountShares.reduce((acc, arr) => acc + (arr[i] || 0), 0);
+          createGrandTotal += addPPN(price + c - d).total;
+        }
+        // Kelebihan bayar: kebijakan SAMA dengan Edit Booking (Saldo Deposit/EDC ditolak; selain itu kelebihannya
+        // dikonfirmasi lalu masuk Saldo Deposit Pemesan).
+        if (paymentVal > 0) {
+          const preEdc = findEdcMethod(formData.paymentMethod);
+          const preOrdererName = formData.ordererId === '__new__' ? newOrdererForm.fullName.trim() : (orderer_ForDeposit?.fullName || '');
+          const over = checkOverpayment({
+            amount: paymentVal,
+            remaining: createGrandTotal,
+            method: formData.paymentMethod,
+            orderer: { id: formData.ordererId, name: preOrdererName },
+            mdrAmount: preEdc ? computeEdcMdrAmount(paymentVal, preEdc.mdrPercent) : 0,
+            label: 'booking baru ini'
+          });
+          if (!over.ok) return;
+          paymentVal = over.applied;
+          createExcess = over.excess;
+        }
+        // Percobaan simpan yang sama ternyata SUDAH masuk sebelumnya (klik ganda / koneksi putus saat commit)?
+        attemptId = submitAttemptRef.current || (submitAttemptRef.current = newSubmitAttemptId());
+        const priorSnap = await getDocs(query(collection(db, 'bookings'), where('submitAttemptId', '==', attemptId)));
+        if (!priorSnap.empty) {
+          const prior = priorSnap.docs[0].data();
+          alert(`Booking ini sudah tersimpan sebelumnya (${prior.groupBookingCode || prior.bookingCode}). Form ditutup supaya tidak tersimpan dua kali.`);
+          setShowModal(false);
+          fetchData();
+          return;
+        }
+        // Kuota dikurangi SEKARANG (transaksi atomik), sebelum jamaah baru/booking ditulis. Kalau langkah berikutnya
+        // gagal sebelum tersimpan, `finally` di bawah mengembalikannya.
+        try {
+          await reserveQuota(selectedPkg.id, preflightPax);
+          quotaHeld = preflightPax;
+          quotaPkgId = selectedPkg.id;
+        } catch (quotaErr) {
+          if (quotaErr instanceof InsufficientQuotaError) {
+            alert(`Kuota paket ini tidak cukup. Sisa seat: ${quotaErr.remaining}, dibutuhkan: ${preflightPax}.`);
+          } else {
+            alert("Gagal memeriksa kuota paket: " + quotaErr.message);
+          }
+          return;
+        }
+      }
+
+      // Booking baru: jamaah baru (Pemesan/Peserta), booking, jurnal, dan setoran ditulis dalam SATU batch atomik.
+      // Gagal di mana pun = tidak ada yang tersimpan (tidak ada jamaah yatim, tidak ada duplikat saat diulang).
+      const createBatch = !editingBookingId ? writeBatch(db) : null;
+      const addJamaahDoc = async (data) => {
+        if (createBatch) {
+          const ref = doc(collection(db, 'jamaah'));
+          createBatch.set(ref, data);
+          return ref;
+        }
+        return addDoc(collection(db, 'jamaah'), data);
+      };
+      // true = sudah tersimpan, false = belum, null = tidak bisa dipastikan (mis. koneksi masih putus).
+      const wasAttemptSaved = async () => {
+        if (!attemptId) return false;
+        try {
+          const snap = await getDocs(query(collection(db, 'bookings'), where('submitAttemptId', '==', attemptId)));
+          return !snap.empty;
+        } catch { return null; }
+      };
+
+      // Salinan kerja data jamaah — dipakai buat generate kode customer baru
+      // (utk Pemesan maupun tiap entry Daftar Peserta) tanpa tabrakan kode
+      // kalau lebih dari satu sama-sama "Tambah Baru" dalam satu submit yang sama.
+      let workingJamaahList = [...jamaahList];
+
+      // Resolusi data Pemesan (orderer) — independen dari peserta/jamaah yang
+      // berangkat. Pemesan cuma metadata pada booking (siapa yang melakukan
+      // pemesanan), BUKAN entry pax/manifest — jadi nggak pernah didorong ke
+      // documents/participant array manapun.
+      let selectedOrderer = null;
+      if (formData.ordererId === '__new__') {
+        const newOrdererCode = await getNextCustomerCode();
+        // Tanggal Lahir WAJIB buat login Portal Jamaah nanti — prioritas dari
+        // field Tanggal Lahir yang diisi manual staf, kalau kosong baru coba
+        // baca otomatis dari NIK (lihat deriveBirthInfoFromNik di atas).
+        const newOrdererNikInfo = deriveBirthInfoFromNik(newOrdererForm.nik);
+        const newOrdererRef = await addJamaahDoc({
+          customerCode: newOrdererCode,
+          fullName: newOrdererForm.fullName.trim(),
+          nik: newOrdererForm.nik || '',
+          gender: newOrdererNikInfo?.gender || 'L',
+          birthDate: newOrdererForm.birthDate || newOrdererNikInfo?.birthDate || '',
+          phone: newOrdererForm.phone || '',
+          passportNumber: newOrdererForm.passportNumber || '',
+          passportExpiry: '',
+          address: '',
+          createdAt: new Date().toISOString()
+        });
+        selectedOrderer = {
+          id: newOrdererRef.id,
+          customerCode: newOrdererCode,
+          fullName: newOrdererForm.fullName.trim(),
+          passportNumber: newOrdererForm.passportNumber || ''
+        };
+        workingJamaahList = [...workingJamaahList, selectedOrderer];
+      } else {
+        selectedOrderer = jamaahList.find(j => j.id === formData.ordererId) || null;
+      }
+      const ordererId = selectedOrderer?.id || null;
+      const ordererName = selectedOrderer?.fullName || '';
+
+      // Resolusi tiap entry Daftar Peserta — pola sama persis dengan Pemesan:
+      // pilih jamaah existing, atau bikin baru kalau "__new__". Nggak ada lagi
+      // fuzzy name-matching (findJamaahByName) — tiap peserta eksplisit dipilih
+      // dari Data Master Jamaah, atau eksplisit dibuatkan data barunya.
+      const paxList = [];
+      for (const entry of pesertaEntries) {
+        if (entry.jamaahId === '__same_as_orderer__') {
+          // Peserta ini "Sama dengan Pemesan" — pakai id Pemesan yang udah
+          // diresolusi di atas (baik yang existing maupun yang baru aja
+          // dibuat), BUKAN bikin dokumen jamaah baru lagi. Ini yang mencegah
+          // data dobel di Data Master Jamaah.
+          if (!selectedOrderer) {
+            throw new Error('Data Pemesan belum lengkap untuk dipakai sebagai Peserta (opsi "Sama dengan Pemesan").');
+          }
+          paxList.push({ jamaahId: selectedOrderer.id, jamaahName: selectedOrderer.fullName, passportNumber: selectedOrderer.passportNumber || '-' });
+        } else if (entry.jamaahId === '__new__') {
+          const newCode = await getNextCustomerCode();
+          // Tanggal Lahir WAJIB buat login Portal Jamaah nanti — prioritas
+          // dari field Tanggal Lahir yang diisi manual staf, kalau kosong
+          // baru coba baca otomatis dari NIK (lihat deriveBirthInfoFromNik
+          // di atas).
+          const pesertaNikInfo = deriveBirthInfoFromNik(entry.newJamaah.nik);
+          const newJamaahRef = await addJamaahDoc({
+            customerCode: newCode,
+            fullName: entry.newJamaah.fullName.trim(),
+            nik: entry.newJamaah.nik || '',
+            gender: pesertaNikInfo?.gender || 'L',
+            birthDate: entry.newJamaah.birthDate || pesertaNikInfo?.birthDate || '',
+            phone: entry.newJamaah.phone || '',
+            passportNumber: entry.newJamaah.passportNumber || '',
+            passportExpiry: '',
+            address: '',
+            createdAt: new Date().toISOString()
+          });
+          const newJamaahData = {
+            id: newJamaahRef.id,
+            customerCode: newCode,
+            fullName: entry.newJamaah.fullName.trim(),
+            phone: entry.newJamaah.phone || '',
+            passportNumber: entry.newJamaah.passportNumber || ''
+          };
+          workingJamaahList = [...workingJamaahList, newJamaahData];
+          paxList.push({ jamaahId: newJamaahData.id, jamaahName: newJamaahData.fullName, passportNumber: newJamaahData.passportNumber || '-' });
+        } else {
+          const existing = workingJamaahList.find(j => j.id === entry.jamaahId);
+          if (!existing) {
+            throw new Error('Data jamaah peserta tidak ditemukan. Silakan pilih ulang.');
+          }
+          paxList.push({ jamaahId: existing.id, jamaahName: existing.fullName, passportNumber: existing.passportNumber || '-' });
+        }
+      }
+
+      // Pax pertama di Daftar Peserta dipakai sebagai "selectedJamaah" utk alur
+      // edit & registrasi 1 pax (perilaku sama seperti field "Pilih Jamaah" lama).
+      const primaryPax = paxList[0];
+      const selectedJamaah = { id: primaryPax.jamaahId, fullName: primaryPax.jamaahName, passportNumber: primaryPax.passportNumber };
+
+
       if (editingBookingId) {
         const currentBooking = bookings.find(b => b.id === editingBookingId);
+        // Data basi? Form Edit memakai data yang dimuat saat dibuka. Kalau booking ini berubah sejak itu (staf lain,
+        // atau percobaan simpan sebelumnya yang sebagian sudah masuk), simpan sekarang bisa menimpa perubahan itu
+        // atau mengulang setoran. Minta buka ulang supaya datanya segar.
+        {
+          const snapAtOpen = editSnapshotRef.current;
+          if (snapAtOpen && snapAtOpen.id === editingBookingId) {
+            const freshSnap = await getDoc(doc(db, 'bookings', editingBookingId));
+            if (!freshSnap.exists()) {
+              alert('Booking ini sudah tidak ada (mungkin dihapus staf lain). Form ditutup.');
+              setShowModal(false);
+              fetchData();
+              return;
+            }
+            const fresh = freshSnap.data();
+            if (String(fresh.updatedAt || '') !== snapAtOpen.updatedAt
+              || Number(fresh.totalAmount || 0) !== snapAtOpen.totalAmount
+              || Number(fresh.totalPaid || 0) !== snapAtOpen.totalPaid) {
+              alert('Data booking ini baru saja berubah sejak form dibuka (oleh Anda atau staf lain). Supaya tidak menimpa perubahan itu atau mencatat setoran dobel, tutup form lalu buka lagi.');
+              fetchData();
+              return;
+            }
+          }
+        }
         // Jaga-jaga (defense in depth) — field Paket Travel di form Edit
         // Booking sengaja dikunci (disabled) di JSX: ganti paket dari sini
         // nggak pernah nyesuaiin kuota paket lama/baru sama sekali, dan
@@ -6038,6 +6180,20 @@ Terimakasih🙏`;
         // jadi daftar biaya/diskonnya langsung dipakai apa adanya (nggak
         // perlu dibagi rata splitFlatAmount — itu cuma buat registrasi rombongan baru).
         const editedTotalAmount = addPPN(price + chargesTotalInput - discountsTotalInput).total; // + PPN 1,1%
+        // Total dihitung ulang dari harga paket SAAT INI + tipe kamar + biaya/potongan. Kalau hasilnya beda dari yang
+        // tersimpan (harga paket berubah sejak booking dibuat, data lama sebelum PPN, dst), jangan diam-diam diubah.
+        {
+          const oldTotalAmount = Number(currentBooking?.totalAmount || 0);
+          if (editedTotalAmount !== oldTotalAmount) {
+            const okTotal = window.confirm(
+              `Total tagihan booking ${currentBooking?.bookingCode || ''} akan berubah:\n\n` +
+              `Sebelumnya : Rp ${oldTotalAmount.toLocaleString('id-ID')}\n` +
+              `Sesudahnya : Rp ${editedTotalAmount.toLocaleString('id-ID')} (${editedTotalAmount > oldTotalAmount ? 'naik' : 'turun'} Rp ${Math.abs(editedTotalAmount - oldTotalAmount).toLocaleString('id-ID')})\n\n` +
+              `Total dihitung ulang dari harga paket saat ini, tipe kamar, serta biaya/potongan, dan jurnal koreksinya ikut diposting. Lanjut?`
+            );
+            if (!okTotal) return;
+          }
+        }
 
         // Kelebihan bayar -> Saldo Deposit Pemesan (dicek SEBELUM ada yang ditulis).
         const editPayEdcPre = findEdcMethod(formData.paymentMethod);
@@ -6168,42 +6324,39 @@ Terimakasih🙏`;
             edcMethodId: editPayEdcMatch ? editPayEdcMatch.id : null,
             ...(editPayEdcMatch ? { settlementStatus: 'pending', estimatedMdrAmount: editPayMdrAmount } : {})
           });
-          await postIncomePayment({
+          await afterCommit('Jurnal setoran', () => postIncomePayment({
             paymentId: payRef.id, bookingCode: currentBooking.bookingCode, amount: payApplied,
             mdrAmount: 0, pendingSettlement: !!editPayEdcMatch,
             paymentMethod: formData.paymentMethod, accountId: formData.accountId, accountName: payAccount?.name || '',
             date: resolvePaymentCreatedAt(formData.paymentDate),
             createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
-          }).catch(err => {
-            console.error('Gagal posting jurnal setoran edit booking:', err);
-            alert(`Setoran tersimpan, TAPI jurnalnya GAGAL diposting (${err.message}). Laporan Keuangan (Neraca/Buku Besar) untuk setoran ini belum akurat sampai dikoreksi — segera lapor ke tim IT/Finance.`);
-          });
+          }));
           if (formData.paymentMethod === 'Saldo Deposit') {
-            await adjustDepositBalance(ordererId, ordererName, -paymentVal, 'usage', `Bayar setoran booking ${currentBooking.bookingCode}`, currentBooking.bookingCode);
+            await afterCommit('Potong Saldo Deposit', () => adjustDepositBalance(ordererId, ordererName, -paymentVal, 'usage', `Bayar setoran booking ${currentBooking.bookingCode}`, currentBooking.bookingCode));
           } else if (!editPayEdcMatch) {
-            await adjustAccountBalance(formData.accountId, payApplied - editPayMdrAmount, {
+            await afterCommit('Mutasi Kas/Bank', () => adjustAccountBalance(formData.accountId, payApplied - editPayMdrAmount, {
               description: `Setoran Booking ${currentBooking.bookingCode} - an. ${selectedJamaah.fullName || '-'}`,
               reference: currentBooking.bookingCode,
               source: 'booking_edit_payment',
               date: resolvePaymentCreatedAt(formData.paymentDate),
               sourceDocId: payRef.id
-            });
-            await syncEdcAdminFeeExpense(payRef.id, {
+            }));
+            await afterCommit('Biaya admin EDC', () => syncEdcAdminFeeExpense(payRef.id, {
               mdrAmount: editPayMdrAmount,
               accountId: formData.accountId,
               accountName: payAccount?.name || '',
               date: resolvePaymentCreatedAt(formData.paymentDate),
               bookingCode: currentBooking.bookingCode
-            });
+            }));
           }
         }
 
         if (payExcess > 0) {
-          await recordExcessToDeposit({
+          await afterCommit('Kelebihan bayar ke Saldo Deposit', () => recordExcessToDeposit({
             customerId: ordererId, customerName: ordererName, amount: payExcess,
             accountId: formData.accountId, bookingCode: currentBooking.bookingCode,
             date: resolvePaymentCreatedAt(formData.paymentDate)
-          });
+          }));
         }
 
         await syncBookingTotalPaid(editingBookingId, editedTotalAmount);
@@ -6236,16 +6389,7 @@ Terimakasih🙏`;
         // sesuai jumlah entry peserta yang benar-benar berhasil diresolusi.
         const paxCount = paxList.length;
 
-        try {
-          await reserveQuota(selectedPkg.id, paxCount);
-        } catch (quotaErr) {
-          if (quotaErr instanceof InsufficientQuotaError) {
-            alert(`Kuota paket ini tidak cukup. Sisa seat: ${quotaErr.remaining}, dibutuhkan: ${paxCount}.`);
-          } else {
-            alert("Gagal memeriksa kuota paket: " + quotaErr.message);
-          }
-          return;
-        }
+        // Kuota sudah dikurangi di PRA-VALIDASI (di atas), sebelum jamaah baru/booking disiapkan.
 
         const emptyDocChecklist = {
           passport: false, ktp_foto: false, family_cert: false, sponsor_letter: false,
@@ -6267,10 +6411,11 @@ Terimakasih🙏`;
           // tersimpan (bukan nyangkut setengah jalan kayak sebelumnya),
           // jadi staf langsung tau ada masalah lewat pesan error, bukan
           // nemuin belakangan pas Neraca udah selisih.
-          const bookingBatch = writeBatch(db);
+          const bookingBatch = createBatch;
           const newBookingRef = doc(collection(db, 'bookings'));
           bookingBatch.set(newBookingRef, {
             bookingCode,
+            submitAttemptId: attemptId,
             packageId: selectedPkg.id,
             packageName: selectedPkg.name,
             packageCode: selectedPkg.code,
@@ -6345,30 +6490,50 @@ Terimakasih🙏`;
 
           try {
             await bookingBatch.commit();
+            createSaved = true;
           } catch (err) {
-            alert(`Gagal menyimpan booking baru: ${err.message}. Booking TIDAK tersimpan sama sekali (aman, nggak ada data setengah jalan) — coba lagi, atau lapor ke tim IT kalau terus gagal.`);
-            return;
+            // Koneksi putus saat commit BISA berarti datanya sudah masuk — pastikan dulu sebelum menyatakan gagal.
+            const savedAnyway = await wasAttemptSaved();
+            if (savedAnyway === true) {
+              createSaved = true;
+            } else if (savedAnyway === null) {
+              createSaved = true; // tidak bisa dipastikan: kuota JANGAN dikembalikan (lebih aman daripada overbooking)
+              alert(`Koneksi terputus saat menyimpan (booking baru) dan hasilnya belum bisa dipastikan. Cek dulu daftar Booking sebelum menyimpan ulang supaya tidak dobel. Kalau booking ternyata sudah ada, saldo Kas/Bank untuk setoran awalnya belum dicatat: beri tahu Finance. Detail: ${err.message}`);
+              setShowModal(false);
+              fetchData();
+              return;
+            } else {
+              alert(`Gagal menyimpan booking baru: ${err.message}. Booking TIDAK tersimpan sama sekali (aman, nggak ada data setengah jalan) dan kuota dikembalikan otomatis — coba lagi, atau lapor ke tim IT kalau terus gagal.`);
+              return;
+            }
           }
 
           if (paymentVal > 0) {
             if (formData.paymentMethod === 'Saldo Deposit') {
-              await adjustDepositBalance(ordererId, ordererName, -paymentVal, 'usage', `Bayar DP booking ${bookingCode}`, bookingCode);
+              await afterCommit('Potong Saldo Deposit', () => adjustDepositBalance(ordererId, ordererName, -paymentVal, 'usage', `Bayar DP booking ${bookingCode}`, bookingCode));
             } else if (!singleDpEdcMatch) {
-              await adjustAccountBalance(formData.accountId, paymentVal - singleDpMdrAmount, {
+              await afterCommit('Mutasi Kas/Bank', () => adjustAccountBalance(formData.accountId, paymentVal - singleDpMdrAmount, {
                 description: `DP Booking ${bookingCode} - an. ${selectedJamaah.fullName || '-'}`,
                 reference: bookingCode,
                 source: 'booking_new_payment',
                 date: resolvePaymentCreatedAt(formData.paymentDate),
                 sourceDocId: payRef.id
-              });
-              await syncEdcAdminFeeExpense(payRef.id, {
+              }));
+              await afterCommit('Biaya admin EDC', () => syncEdcAdminFeeExpense(payRef.id, {
                 mdrAmount: singleDpMdrAmount,
                 accountId: formData.accountId,
                 accountName: payAccount?.name || '',
                 date: resolvePaymentCreatedAt(formData.paymentDate),
                 bookingCode
-              });
+              }));
             }
+          }
+          if (createExcess > 0) {
+            await afterCommit('Kelebihan bayar ke Saldo Deposit', () => recordExcessToDeposit({
+              customerId: ordererId, customerName: ordererName, amount: createExcess,
+              accountId: formData.accountId, bookingCode,
+              date: resolvePaymentCreatedAt(formData.paymentDate)
+            }));
           }
 
           // Kuota paket udah dikurangi duluan lewat reserveQuota() di atas
@@ -6417,7 +6582,7 @@ Terimakasih🙏`;
           // nyangkut setengah (sebagian pax kesimpen, sebagian nggak, jurnal
           // sebagian bolong) kayak yang bisa kejadian di pola lama. Lihat
           // catatan panjang di journal.js.
-          const groupBatch = writeBatch(db);
+          const groupBatch = createBatch;
 
           for (let i = 0; i < paxList.length; i++) {
             const pax = paxList[i];
@@ -6432,6 +6597,7 @@ Terimakasih🙏`;
             const newBookingRef = doc(collection(db, 'bookings'));
             groupBatch.set(newBookingRef, {
               bookingCode,
+              submitAttemptId: attemptId,
               groupBookingCode,
               groupPaxIndex: i + 1,
               groupTotalPax: paxCount,
@@ -6510,9 +6676,22 @@ Terimakasih🙏`;
 
           try {
             await groupBatch.commit();
+            createSaved = true;
           } catch (err) {
-            alert(`Gagal menyimpan booking grup baru: ${err.message}. SELURUH grup TIDAK tersimpan sama sekali (aman, nggak ada pax yang nyangkut setengah jalan) — coba lagi, atau lapor ke tim IT kalau terus gagal.`);
-            return;
+            // Koneksi putus saat commit BISA berarti datanya sudah masuk — pastikan dulu sebelum menyatakan gagal.
+            const savedAnyway = await wasAttemptSaved();
+            if (savedAnyway === true) {
+              createSaved = true;
+            } else if (savedAnyway === null) {
+              createSaved = true; // tidak bisa dipastikan: kuota JANGAN dikembalikan (lebih aman daripada overbooking)
+              alert(`Koneksi terputus saat menyimpan (booking grup) dan hasilnya belum bisa dipastikan. Cek dulu daftar Booking sebelum menyimpan ulang supaya tidak dobel. Kalau booking ternyata sudah ada, saldo Kas/Bank untuk setoran awalnya belum dicatat: beri tahu Finance. Detail: ${err.message}`);
+              setShowModal(false);
+              fetchData();
+              return;
+            } else {
+              alert(`Gagal menyimpan booking grup baru: ${err.message}. SELURUH grup TIDAK tersimpan sama sekali (aman, nggak ada pax yang nyangkut setengah jalan) dan kuota dikembalikan otomatis — coba lagi, atau lapor ke tim IT kalau terus gagal.`);
+              return;
+            }
           }
 
           // Mutasi Kas/Bank dicatat SATU KALI per transaksi DP awal grup ini
@@ -6522,24 +6701,31 @@ Terimakasih🙏`;
           // payments_income, dicari lewat groupTransactionId yang sama —
           // dipakai juga pas transaksinya dihapus (handleDeleteMergedGroupPayment).
           if (formData.paymentMethod !== 'Saldo Deposit' && paymentVal > 0 && !groupDpEdcMatch) {
-            await adjustAccountBalance(formData.accountId, paymentVal - groupDpMdrAmount, {
+            await afterCommit('Mutasi Kas/Bank', () => adjustAccountBalance(formData.accountId, paymentVal - groupDpMdrAmount, {
               description: `DP Booking Grup ${groupBookingCode} (${paxCount} peserta)`,
               reference: groupBookingCode,
               source: 'booking_group_new_payment',
               date: resolvePaymentCreatedAt(formData.paymentDate),
               sourceDocId: groupTransactionId
-            });
-            await syncEdcAdminFeeExpense(groupTransactionId, {
+            }));
+            await afterCommit('Biaya admin EDC', () => syncEdcAdminFeeExpense(groupTransactionId, {
               mdrAmount: groupDpMdrAmount,
               accountId: formData.accountId,
               accountName: payAccount?.name || '',
               date: resolvePaymentCreatedAt(formData.paymentDate),
               bookingCode: groupBookingCode
-            });
+            }));
           }
 
           if (formData.paymentMethod === 'Saldo Deposit' && paymentVal > 0) {
-            await adjustDepositBalance(ordererId, ordererName, -paymentVal, 'usage', `Bayar DP booking grup ${groupBookingCode}`, groupBookingCode);
+            await afterCommit('Potong Saldo Deposit', () => adjustDepositBalance(ordererId, ordererName, -paymentVal, 'usage', `Bayar DP booking grup ${groupBookingCode}`, groupBookingCode));
+          }
+          if (createExcess > 0) {
+            await afterCommit('Kelebihan bayar ke Saldo Deposit', () => recordExcessToDeposit({
+              customerId: ordererId, customerName: ordererName, amount: createExcess,
+              accountId: formData.accountId, bookingCode: groupBookingCode,
+              date: resolvePaymentCreatedAt(formData.paymentDate)
+            }));
           }
 
           // Kuota paket udah dikurangi duluan lewat reserveQuota() di atas
@@ -6557,12 +6743,26 @@ Terimakasih🙏`;
         }
       }
 
+      if (postCommitErrors.length > 0) {
+        alert(`Booking SUDAH TERSIMPAN, tetapi ${postCommitErrors.length} langkah lanjutan gagal:\n- ${postCommitErrors.join('\n- ')}\n\nJANGAN input ulang booking ini (akan dobel). Beri tahu Finance/IT agar saldo atau jurnalnya dikoreksi manual.`);
+      }
       setShowModal(false);
       fetchData();
     } catch (err) {
       alert("Gagal memproses booking: " + err.message);
+    } finally {
+      // Kuota sudah dikurangi tapi booking-nya batal tersimpan -> kembalikan supaya seat tidak hilang.
+      if (quotaHeld > 0 && !createSaved) {
+        try {
+          await updateDoc(doc(db, 'packages', quotaPkgId), { quotaRemaining: increment(quotaHeld) });
+        } catch (relErr) {
+          console.error('Gagal mengembalikan kuota:', relErr);
+          alert(`Booking tidak tersimpan, TAPI ${quotaHeld} seat kuota paket gagal dikembalikan otomatis (${relErr.message}). Mohon koreksi kuota paket secara manual.`);
+        }
+      }
     }
     } finally {
+      submitLockRef.current = false;
       setIsSavingBooking(false);
     }
   };
@@ -6785,10 +6985,20 @@ Terimakasih🙏`;
     let unitPrice = Number(pkgPreview.priceQuad || pkgPreview.priceMain || 0);
     if (formData.roomType === 'Triple') unitPrice = Number(pkgPreview.priceTriple || unitPrice);
     if (formData.roomType === 'Double') unitPrice = Number(pkgPreview.priceDouble || unitPrice);
-    const packageTotal = unitPrice * (formData.paxCount || 1);
+    const previewPax = Math.max(1, Math.floor(Number(formData.paxCount) || 1));
+    const packageTotal = unitPrice * previewPax;
+    const chargeShares = (formData.extraCharges || []).map(c => splitFlatAmount(Number(c.amount) || 0, previewPax));
+    const discountShares = (formData.extraDiscounts || []).map(d => splitFlatAmount(Number(d.amount) || 0, previewPax));
     const extraNet = (formData.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0)
       - (formData.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
-    const { ppn, total } = addPPN(packageTotal + extraNet);
+    // PPN dihitung per peserta (persis seperti saat disimpan), bukan sekali atas total — selisih pembulatan bisa Rp1+.
+    let total = 0;
+    for (let i = 0; i < previewPax; i++) {
+      const c = chargeShares.reduce((acc, arr) => acc + (arr[i] || 0), 0);
+      const d = discountShares.reduce((acc, arr) => acc + (arr[i] || 0), 0);
+      total += addPPN(unitPrice + c - d).total;
+    }
+    const ppn = total - (packageTotal + extraNet);
     return { unitPrice, packageTotal, extraNet, ppn, total };
   })();
 
@@ -7538,18 +7748,15 @@ Terimakasih🙏`;
 
       {/* MODAL CHECKLIST MONITORING DOKUMEN JAMAAH */}
       {showDocModal && selectedBookingForDoc && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowDocModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <FileCheck className="w-5 h-5 text-purple-500" /> Checklist Dokumen Jamaah
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Jamaah: <strong className={styles.textTitle}>{selectedBookingForDoc.jamaahName}</strong> • Kode: <span className="font-mono text-emerald-500">{selectedBookingForDoc.bookingCode}</span>
-            </p>
+        <Drawer
+          open
+          onClose={() => setShowDocModal(false)}
+          isDark={isDark}
+          width="lg"
+          title={<span className="inline-flex items-center gap-2">              <FileCheck className="w-5 h-5 text-purple-500" /> Checklist Dokumen Jamaah</span>}
+          subtitle={<>              Jamaah: <strong className={styles.textTitle}>{selectedBookingForDoc.jamaahName}</strong> • Kode: <span className="font-mono text-emerald-500">{selectedBookingForDoc.bookingCode}</span></>}
+        >
+          <div className="p-5 pb-6">
 
             {docUploadError && (
               <div className="mb-3 p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-[0.6875rem]">
@@ -7653,7 +7860,7 @@ Terimakasih🙏`;
               </div>
             </div>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* DRAWER FORM BOOKING — geser dari kanan (dulu modal tengah) */}
@@ -8339,18 +8546,15 @@ Terimakasih🙏`;
 
       {/* MODAL RIWAYAT PEMBAYARAN */}
       {showHistoryModal && selectedBookingForHistory && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-2xl p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowHistoryModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <History className="w-5 h-5 text-emerald-500" /> Riwayat Pembayaran Jamaah
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Jamaah: <strong className={styles.textTitle}>{selectedBookingForHistory.jamaahName}</strong> • Kode: <span className="font-mono text-emerald-500">{selectedBookingForHistory.bookingCode}</span>
-            </p>
+        <Drawer
+          open
+          onClose={() => setShowHistoryModal(false)}
+          isDark={isDark}
+          width="xl"
+          title={<span className="inline-flex items-center gap-2">              <History className="w-5 h-5 text-emerald-500" /> Riwayat Pembayaran Jamaah</span>}
+          subtitle={<>              Jamaah: <strong className={styles.textTitle}>{selectedBookingForHistory.jamaahName}</strong> • Kode: <span className="font-mono text-emerald-500">{selectedBookingForHistory.bookingCode}</span></>}
+        >
+          <div className="p-5 pb-6">
 
             {canManagePayments && (() => {
               const paidNow = paymentHistory.reduce((a, p) => a + (Number(p.amount) || 0), 0);
@@ -8653,27 +8857,26 @@ Terimakasih🙏`;
               </span>
             </div>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL BATALKAN / RESCHEDULE BOOKING */}
       {showActionModal && selectedBookingForAction && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowActionModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
+        <Drawer
+          open
+          onClose={() => setShowActionModal(false)}
+          isDark={isDark}
+          width="lg"
+          title={<span className="inline-flex items-center gap-2">
               {actionMode === 'cancel' ? (
                 <><Ban className="w-5 h-5 text-rose-500" /> Batalkan Booking & Refund</>
               ) : (
                 <><RotateCcw className="w-5 h-5 text-blue-500" /> Reschedule ke Paket Lain</>
               )}
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Jamaah: <strong className={styles.textTitle}>{selectedBookingForAction.jamaahName}</strong> • Kode: <span className="font-mono text-emerald-500">{selectedBookingForAction.bookingCode}</span>
-            </p>
+          </span>}
+          subtitle={<>              Jamaah: <strong className={styles.textTitle}>{selectedBookingForAction.jamaahName}</strong> • Kode: <span className="font-mono text-emerald-500">{selectedBookingForAction.bookingCode}</span></>}
+        >
+          <div className="p-5 pb-6">
 
             {/* Tab switch cancel / reschedule */}
             <div className={`flex gap-1.5 p-1 mb-4 rounded-lg ${isDark ? 'bg-slate-950' : 'bg-slate-100'}`}>
@@ -8843,7 +9046,7 @@ Terimakasih🙏`;
                     onChange={e => setCancelForm({ ...cancelForm, reason: e.target.value })}
                   />
                 </div>
-                <div className={`pt-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                <div className={`sticky bottom-0 z-10 -mx-5 -mb-6 mt-4 px-5 py-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
                   <button type="button" onClick={() => setShowActionModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                     Batal
                   </button>
@@ -8900,7 +9103,7 @@ Terimakasih🙏`;
                     </select>
                   </div>
                 </div>
-                <div className={`pt-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                <div className={`sticky bottom-0 z-10 -mx-5 -mb-6 mt-4 px-5 py-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
                   <button type="button" onClick={() => setShowActionModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                     Batal
                   </button>
@@ -8911,24 +9114,21 @@ Terimakasih🙏`;
               </form>
             )}
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL SETORAN GRUP — catat 1 setoran buat 1 grup booking sekaligus,
           nominalnya dibagi rata otomatis ke semua pax di grup itu. */}
       {showGroupPaymentModal && groupPaymentTarget && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-md p-6 relative`}>
-            <button onClick={() => setShowGroupPaymentModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <Wallet className="w-5 h-5 text-emerald-500" /> Catat Setoran Grup
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Kode: <span className="font-mono text-emerald-500">{groupPaymentTarget.code}</span> • Paket: <strong className={styles.textTitle}>{groupPaymentTarget.primary?.packageName || '-'}</strong>
-            </p>
+        <Drawer
+          open
+          onClose={() => setShowGroupPaymentModal(false)}
+          isDark={isDark}
+          width="md"
+          title={<span className="inline-flex items-center gap-2">              <Wallet className="w-5 h-5 text-emerald-500" /> Catat Setoran Grup</span>}
+          subtitle={<>              Kode: <span className="font-mono text-emerald-500">{groupPaymentTarget.code}</span> • Paket: <strong className={styles.textTitle}>{groupPaymentTarget.primary?.packageName || '-'}</strong></>}
+        >
+          <div className="p-5 pb-6">
 
             <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem] mb-4 space-y-1`}>
               <div>Pemesan: <strong className={styles.textTitle}>{groupPaymentTarget.primary?.ordererName || '-'}</strong></div>
@@ -9039,7 +9239,7 @@ Terimakasih🙏`;
                   onChange={e => setGroupPaymentForm({ ...groupPaymentForm, notes: e.target.value })}
                 />
               </div>
-              <div className={`pt-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+              <div className={`sticky bottom-0 z-10 -mx-5 -mb-6 mt-4 px-5 py-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
                 <button type="button" onClick={() => setShowGroupPaymentModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
@@ -9049,7 +9249,7 @@ Terimakasih🙏`;
               </div>
             </form>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL RIWAYAT PEMBAYARAN — nampilin TRANSAKSI setoran seperti yang
@@ -9061,18 +9261,15 @@ Terimakasih🙏`;
         const paymentsFlat = Object.values(groupHistoryPayments).flat();
         const transactions = buildMergedGroupTransactions(paymentsFlat);
         return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-2xl p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => { setShowGroupHistoryModal(false); setEditingGroupPaymentId(null); }} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <History className="w-5 h-5 text-emerald-500" /> Riwayat Pembayaran
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Riwayat transaksi setoran masuk untuk pemesanan ini.
-            </p>
+        <Drawer
+          open
+          onClose={() => { setShowGroupHistoryModal(false); setEditingGroupPaymentId(null); }}
+          isDark={isDark}
+          width="xl"
+          title={<span className="inline-flex items-center gap-2">              <History className="w-5 h-5 text-emerald-500" /> Riwayat Pembayaran</span>}
+          subtitle={<>              Riwayat transaksi setoran masuk untuk pemesanan ini.</>}
+        >
+          <div className="p-5 pb-6">
 
             {canManagePayments && (() => {
               const over = (groupHistoryItems || [])
@@ -9392,7 +9589,7 @@ Terimakasih🙏`;
               </button>
             </div>
           </div>
-        </div>
+        </Drawer>
         );
       })()}
 
@@ -9400,18 +9597,15 @@ Terimakasih🙏`;
           Pemesan, Tipe Kamar, Alokasi Bus) + opsional Tambah Setoran. Identitas
           peserta TETAP di Edit Booking per-peserta ("Aksi Lainnya"). */}
       {showGroupEditModal && groupEditTarget && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowGroupEditModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              {canManageBookings ? (<><Edit className="w-5 h-5 text-emerald-500" /> Edit Booking Grup</>) : (<><UserPlus className="w-5 h-5 text-emerald-500" /> Tambah Peserta ke Grup</>)}
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Kode: <span className="font-mono text-emerald-500">{groupEditTarget.code}</span> • {groupEditTarget.paxCount} Pax
-            </p>
+        <Drawer
+          open
+          onClose={() => setShowGroupEditModal(false)}
+          isDark={isDark}
+          width="xl"
+          title={<span className="inline-flex items-center gap-2">              {canManageBookings ? (<><Edit className="w-5 h-5 text-emerald-500" /> Edit Booking Grup</>) : (<><UserPlus className="w-5 h-5 text-emerald-500" /> Tambah Peserta ke Grup</>)}</span>}
+          subtitle={<>              Kode: <span className="font-mono text-emerald-500">{groupEditTarget.code}</span> • {groupEditTarget.paxCount} Pax</>}
+        >
+          <div className="p-5 pb-6">
             {canManageBookings ? (
               <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem] mb-4`}>
                 Perubahan di sini berlaku ke SEMUA peserta yang statusnya masih aktif di grup ini. Identitas peserta (nama/jamaah) nggak diubah dari sini — pakai Edit Booking per-peserta kalau cuma 1 orang yang perlu diganti datanya.
@@ -9934,7 +10128,7 @@ Terimakasih🙏`;
                 </div>
               </div>
 
-              <div className={`pt-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+              <div className={`sticky bottom-0 z-10 -mx-5 -mb-6 mt-4 px-5 py-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
                 <button type="button" onClick={() => setShowGroupEditModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
@@ -9953,23 +10147,20 @@ Terimakasih🙏`;
               </div>
             )}
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL RESCHEDULE GRUP */}
       {showGroupRescheduleModal && groupRescheduleTarget && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowGroupRescheduleModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <RotateCcw className="w-5 h-5 text-blue-500" /> Reschedule Grup ke Paket Lain
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Kode: <span className="font-mono text-emerald-500">{groupRescheduleTarget.code}</span>
-            </p>
+        <Drawer
+          open
+          onClose={() => setShowGroupRescheduleModal(false)}
+          isDark={isDark}
+          width="lg"
+          title={<span className="inline-flex items-center gap-2">              <RotateCcw className="w-5 h-5 text-blue-500" /> Reschedule Grup ke Paket Lain</span>}
+          subtitle={<>              Kode: <span className="font-mono text-emerald-500">{groupRescheduleTarget.code}</span></>}
+        >
+          <div className="p-5 pb-6">
 
             <form onSubmit={handleGroupRescheduleSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
               <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
@@ -10018,7 +10209,7 @@ Terimakasih🙏`;
                   </select>
                 </div>
               </div>
-              <div className={`pt-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+              <div className={`sticky bottom-0 z-10 -mx-5 -mb-6 mt-4 px-5 py-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
                 <button type="button" onClick={() => setShowGroupRescheduleModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
@@ -10028,23 +10219,20 @@ Terimakasih🙏`;
               </div>
             </form>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL BATALKAN / REFUND GRUP */}
       {showGroupCancelModal && groupCancelTarget && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowGroupCancelModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <Ban className="w-5 h-5 text-rose-500" /> Batalkan Grup & Refund
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>
-              Kode: <span className="font-mono text-emerald-500">{groupCancelTarget.code}</span>
-            </p>
+        <Drawer
+          open
+          onClose={() => setShowGroupCancelModal(false)}
+          isDark={isDark}
+          width="lg"
+          title={<span className="inline-flex items-center gap-2">              <Ban className="w-5 h-5 text-rose-500" /> Batalkan Grup & Refund</span>}
+          subtitle={<>              Kode: <span className="font-mono text-emerald-500">{groupCancelTarget.code}</span></>}
+        >
+          <div className="p-5 pb-6">
 
             <form onSubmit={handleGroupCancelSubmit} className={`space-y-4 text-xs ${styles.textSub}`}>
               <div className={`${styles.innerBg} p-3 rounded-lg border text-[0.6875rem]`}>
@@ -10133,7 +10321,7 @@ Terimakasih🙏`;
                   onChange={e => setGroupCancelForm({ ...groupCancelForm, reason: e.target.value })}
                 />
               </div>
-              <div className={`pt-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+              <div className={`sticky bottom-0 z-10 -mx-5 -mb-6 mt-4 px-5 py-3 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
                 <button type="button" onClick={() => setShowGroupCancelModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>
                   Batal
                 </button>
@@ -10143,21 +10331,20 @@ Terimakasih🙏`;
               </div>
             </form>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL ROOMING LIST */}
       {showRoomingModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full ${roomingTab === 'manifest' ? 'max-w-7xl' : 'max-w-3xl'} p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowRoomingModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <DoorOpen className="w-5 h-5 text-emerald-500" /> Rooming List & Manifest
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>Kelompokkan jamaah ke dalam kamar dan siapkan manifest per program keberangkatan.</p>
+        <Drawer
+          open
+          onClose={() => setShowRoomingModal(false)}
+          isDark={isDark}
+          width={roomingTab === 'manifest' ? 'full' : 'xl'}
+          title={<span className="inline-flex items-center gap-2">              <DoorOpen className="w-5 h-5 text-emerald-500" /> Rooming List & Manifest</span>}
+          subtitle={<>Kelompokkan jamaah ke dalam kamar dan siapkan manifest per program keberangkatan.</>}
+        >
+          <div className="p-5 pb-6">
 
             <div className="flex gap-1 mb-4">
               {[['rooming', 'Rooming List'], ['manifest', 'Manifest']].map(([k, label]) => (
@@ -10448,7 +10635,7 @@ Terimakasih🙏`;
               </>
             )}
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL IMPORT MANIFEST DARI FILE LAMA (Google Sheet / Excel / CSV) */}
@@ -10468,11 +10655,15 @@ Terimakasih🙏`;
 
       {/* MODAL TAMBAH TOUR LEADER */}
       {showTlPicker && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-md p-6 relative`}>
-            <button onClick={() => setShowTlPicker(false)} className="absolute top-4 right-4 text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
-            <h3 className="text-lg font-bold mb-1">Tambah Tour Leader</h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>Pilih dari Data Master Jamaah. Kalau belum ada, daftarkan dulu di menu Data Master Jamaah (data paspor ikut sinkron ke manifest).</p>
+        <Drawer
+          open
+          onClose={() => setShowTlPicker(false)}
+          isDark={isDark}
+          width="md"
+          title={<span className="inline-flex items-center gap-2">Tambah Tour Leader</span>}
+          subtitle={<>Pilih dari Data Master Jamaah. Kalau belum ada, daftarkan dulu di menu Data Master Jamaah (data paspor ikut sinkron ke manifest).</>}
+        >
+          <div className="p-5 pb-6">
             <label className="block mb-1 text-xs font-medium">Nama</label>
             <SearchableSelect
               isDark={isDark}
@@ -10489,16 +10680,20 @@ Terimakasih🙏`;
               <button onClick={handleAddTourLeader} disabled={savingTl || !tlPickId} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium">{savingTl ? 'Menyimpan...' : 'Tambahkan'}</button>
             </div>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL KELOLA TIPE KAMAR */}
       {showRoomTypeManager && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-md p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowRoomTypeManager(false)} className="absolute top-4 right-4 text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
-            <h3 className="text-lg font-bold mb-1">Kelola Tipe Kamar</h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>Atur kategori kamar dan kapasitasnya. Ini yang muncul di dropdown Rooming List.</p>
+        <Drawer
+          open
+          onClose={() => setShowRoomTypeManager(false)}
+          isDark={isDark}
+          width="md"
+          title={<span className="inline-flex items-center gap-2">Kelola Tipe Kamar</span>}
+          subtitle={<>Atur kategori kamar dan kapasitasnya. Ini yang muncul di dropdown Rooming List.</>}
+        >
+          <div className="p-5 pb-6">
             <div className="space-y-2 mb-4">
               {Object.entries(ROOM_CAPACITY).map(([name, cap]) => {
                 const rt = roomTypeDocs.find(r => r.name === name) || { id: name.toLowerCase(), name, capacity: cap };
@@ -10533,21 +10728,20 @@ Terimakasih🙏`;
             </div>
             <p className={`text-[0.6875rem] ${styles.textSub} mt-3`}>Tipe yang masih dipakai jamaah aktif nggak bisa dihapus. Mengubah tipe di sini nggak mengubah harga booking.</p>
           </div>
-        </div>
+        </Drawer>
       )}
 
       {/* MODAL KIRIM FEEDBACK MASSAL */}
       {showBulkFeedbackModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>
-            <button onClick={() => setShowBulkFeedbackModal(false)} className={`absolute right-4 top-4 ${styles.textSub} hover:${styles.textTitle}`}>
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className={`text-lg font-bold ${styles.textTitle} mb-1 flex items-center gap-2`}>
-              <Star className="w-5 h-5 text-amber-500" /> Kirim Feedback Massal
-            </h3>
-            <p className={`text-xs ${styles.textSub} mb-4`}>Pilih program keberangkatan yang udah pulang, terus kirim link review ke tiap jamaah satu-satu dari daftar ini.</p>
+        <Drawer
+          open
+          onClose={() => setShowBulkFeedbackModal(false)}
+          isDark={isDark}
+          width="lg"
+          title={<span className="inline-flex items-center gap-2">              <Star className="w-5 h-5 text-amber-500" /> Kirim Feedback Massal</span>}
+          subtitle={<>Pilih program keberangkatan yang udah pulang, terus kirim link review ke tiap jamaah satu-satu dari daftar ini.</>}
+        >
+          <div className="p-5 pb-6">
 
             <div className="mb-4">
               <label className="block mb-1 text-xs font-medium">Pilih Program Keberangkatan</label>
@@ -10610,7 +10804,7 @@ Terimakasih🙏`;
               </>
             )}
           </div>
-        </div>
+        </Drawer>
       )}
     </div>
   );
