@@ -1003,8 +1003,18 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
     // Jaga-jaga pertama: vendor yang masih ada saldo depositnya jangan bisa
     // kehapus gitu aja, biar jejak kreditnya nggak ilang.
     if (Number(v.depositBalance || 0) !== 0) {
-      alert(`Vendor "${v.name}" masih punya saldo deposit Rp ${Number(v.depositBalance).toLocaleString('id-ID')}. Pakai dulu atau koreksi saldonya sebelum vendor ini dihapus.`);
+      alert(`Vendor "${v.name}" masih punya saldo deposit Rp ${Number(v.depositBalance).toLocaleString('id-ID')}, jadi belum bisa dihapus.\n\nHabiskan dulu saldonya: pakai untuk bayar vendor, atau kalau vendor mentransfer balik uangnya, catat lewat tombol "Pengembalian Deposit ke Rekening Kantor" (ikon ↺ oranye). Jangan pakai Koreksi Manual untuk uang yang benar-benar kembali — saldo rekening & jurnalnya nggak ikut tercatat.`);
       return;
+    }
+    // 15 Des 2026: tagihan vendor yang belum lunas = Hutang Vendor yang masih
+    // berjalan; kalau vendornya dihapus, tagihan itu jadi yatim.
+    {
+      const openBills = vendorBills.filter(b => b.vendorId === v.id && b.status !== 'paid');
+      if (openBills.length > 0) {
+        const sisa = openBills.reduce((acc, b) => acc + (Number(b.amount) || 0) - (Number(b.amountPaid) || 0), 0);
+        alert(`Vendor "${v.name}" masih punya ${openBills.length} tagihan yang belum lunas (sisa Rp ${sisa.toLocaleString('id-ID')}). Lunasi atau hapus dulu tagihannya di tab Tagihan Vendor sebelum vendor ini dihapus.`);
+        return;
+      }
     }
     // Jaga-jaga kedua: walau saldonya 0, tetep diwanti-wanti kalau vendor
     // ini udah punya riwayat pembayaran — biar staff sadar riwayat itu
