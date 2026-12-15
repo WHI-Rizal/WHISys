@@ -29,7 +29,8 @@ import {
   KeyRound,
   Eye,
   EyeOff,
-  RefreshCw
+  RefreshCw,
+  BarChart3
 } from 'lucide-react';
 import { auth, db } from '../../lib/firebase';
 import {
@@ -54,6 +55,7 @@ import FeedbackModule from './FeedbackModule';
 import EquipmentModule from './EquipmentModule';
 import AgentsModule from './AgentsModule';
 import ActivityLogModule from './ActivityLogModule';
+import ManagerDashboardModule from './ManagerDashboardModule';
 
 const formatDateDDMMYYYY = (dateString) => {
   if (!dateString || dateString === '-') return '-';
@@ -89,6 +91,9 @@ export default function DashboardPage() {
   // disamain sama modul Keuangan & Pelunasan — accounting kerja di sini
   // adalah Finance/Admin/Super Admin.
   const canAccessJournal = canAccessFinance;
+  // Dashboard Manager (ringkasan uang & pemesanan): peran yang sama dengan Keuangan. Penegak sebenarnya ada di API
+  // /api/staff/manager-dashboard (Super Admin / admin / Finance); pengecekan ini hanya untuk menyembunyikan menu.
+  const canAccessManager = canAccessFinance;
   // Riwayat Aktivitas Sistem cuma boleh diliat Super Admin — sinkron sama
   // rules 'activity_logs' (allow read: if isSuperAdmin()).
   const canAccessActivityLog = currentRole.includes('super');
@@ -649,6 +654,19 @@ export default function DashboardPage() {
               onClick={() => { changeMenu('dashboard'); fetchDashboardData(); }}
             />
 
+            {canAccessManager && (
+              <SidebarItem
+                icon={BarChart3}
+                label="Dashboard Manager"
+                menuKey="manager"
+                active={activeMenu === 'manager'}
+                activeClass={currentTheme.activeMenu}
+                subTextClass={currentTheme.subText}
+                collapsed={sidebarCollapsed}
+                onClick={() => changeMenu('manager')}
+              />
+            )}
+
             <SidebarItem
               icon={Plane}
               label="Paket Travel & LA"
@@ -1016,6 +1034,18 @@ export default function DashboardPage() {
         {activeMenu === 'bookings' && (
           <BookingsModule targetBookingId={selectedBookingForModal} theme={theme} userRole={userProfile?.role} currentUser={userProfile} onOpenJamaah={(id) => { setSelectedJamaahForModal(id); changeMenu('jamaah'); }} />
         )}
+
+        {/* DASHBOARD MANAGER — baca saja; peran sama dengan Keuangan (ditegakkan juga di API) */}
+        {activeMenu === 'manager' && !canAccessManager && (
+          <div className={`${currentTheme.card} border ${currentTheme.border} rounded-xl p-8 text-center`}>
+            <ShieldCheck className="w-8 h-8 mx-auto mb-3 text-amber-500" />
+            <h3 className={`text-sm font-bold ${currentTheme.headingText} mb-1`}>Akses Terbatas</h3>
+            <p className={`text-xs ${currentTheme.subText}`}>
+              Dashboard Manager hanya bisa diakses role Finance, Admin, dan Super Admin.
+            </p>
+          </div>
+        )}
+        {activeMenu === 'manager' && canAccessManager && <ManagerDashboardModule theme={theme} />}
 
         {/* MODUL KEUANGAN & PELUNASAN — dibatasi Finance & Super Admin, sinkron sama Firestore Rules */}
         {activeMenu === 'finance' && !canAccessFinance && (
