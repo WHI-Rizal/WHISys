@@ -456,6 +456,27 @@ export const postVendorDepositTopup = async ({ sourceDocId, vendorName, amount, 
   });
 };
 
+// 5a-2. Pengembalian Deposit Vendor ke rekening kantor (15 Des 2026) —
+//     kebalikan Top Up: vendor mentransfer balik sisa deposit. Kas/Bank
+//     bertambah sebesar yang BENERAN diterima; kalau vendor memotong (biaya
+//     admin / selisih kurs), potongannya diakui sebagai beban di akun 5301
+//     Biaya Penalty/Materialized (pola sama dengan selisih konversi deposit).
+//     Saldo Piutang Deposit Vendor (1301) berkurang sebesar diterima + potongan.
+export const postVendorDepositRefund = async ({ sourceDocId, vendorName, receivedAmount, deductionAmount = 0, accountId, accountName, date, createdByUid, createdByName }) => {
+  const rec = Math.round(Number(receivedAmount) || 0);
+  const ded = Math.max(0, Math.round(Number(deductionAmount) || 0));
+  if (rec + ded <= 0) return null;
+  const lines = [];
+  if (rec > 0) lines.push(glLine(ACC.KAS_BANK, rec, 0, { accountId, accountName }));
+  if (ded > 0) lines.push(glLine(ACC.BIAYA_PENALTY, ded, 0));
+  lines.push(glLine(ACC.PIUTANG_DEPOSIT_VENDOR, 0, rec + ded));
+  return postJournalEntry({
+    date, description: `Pengembalian Deposit Vendor - ${vendorName || '-'}${ded > 0 ? ` (potongan Rp ${ded.toLocaleString('id-ID')})` : ''}`,
+    source: 'vendor_deposit_refund', sourceDocId, reference: vendorName || '',
+    lines, createdByUid, createdByName
+  });
+};
+
 // 5b. Konversi DP Vendor yang batal (trip cancel, tapi nggak hangus) jadi
 //     Saldo Deposit Vendor — misal tiket block seat yang udah dibayar penuh
 //     tapi keberangkatannya batal, sebagian nilainya di-roll-over jadi kredit
