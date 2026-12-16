@@ -10,7 +10,6 @@ import { getAdminDb } from '@/lib/firebaseAdmin';
 import { addReads } from '@/lib/readBudget';
 
 const REBUILD_MS = 3 * 3600 * 1000;
-const WAIT_READY_MS = 6000;
 const g = globalThis;
 if (!g.__whisysCatalogStore) {
   g.__whisysCatalogStore = { mirror: new Map(), live: new Map(), readyM: false, readyL: false, unsubs: [], startedAt: 0, lastEvent: 0, starting: null, retryAt: 0 };
@@ -49,10 +48,8 @@ export async function getCatalogStore() {
   const now = Date.now();
   const stale = S.startedAt && now - S.startedAt > REBUILD_MS;
   if (!S.startedAt || stale || (!(S.readyM && S.readyL) && S.retryAt && now > S.retryAt)) { S.retryAt = 0; start(); }
-  if (!(S.readyM && S.readyL)) {
-    const t0 = Date.now();
-    while (!(S.readyM && S.readyL) && Date.now() - t0 < WAIT_READY_MS) await new Promise((r) => setTimeout(r, 100));
-  }
+  // Tidak menunggu: selama listener masih memuat (bisa belasan detik karena dokumen paket besar), pemanggil
+  // memakai jalur baca langsung yang cepat. Setelah siap, permintaan berikutnya memakai salinan memori.
   if (!(S.readyM && S.readyL)) return null;
   if (S.mirror.size > 0 && S.live.size === 0) return null; // tak masuk akal -> pakai jalur baca langsung
   return { mirror: S.mirror, live: S.live };
