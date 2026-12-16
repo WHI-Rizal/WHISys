@@ -29,6 +29,7 @@ const rpShort = (n) => {
 const fp = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
 const fmtDate = (ymd) => (/^\d{4}-\d{2}-\d{2}/.test(ymd || '') ? `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}` : '-');
+const daysFromToday = (todayYmd, ymd) => { if (!todayYmd || !/^\d{4}-\d{2}-\d{2}/.test(ymd || '')) return null; return Math.round((Date.parse(`${ymd.slice(0, 10)}T00:00:00Z`) - Date.parse(`${todayYmd}T00:00:00Z`)) / 86400000); };
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const monthLabel = (ym) => (/^\d{4}-\d{2}$/.test(ym || '') ? `${BULAN[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}` : '-');
 const prevMonth = (ym) => { const [y, m] = ym.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
@@ -68,6 +69,12 @@ function useStyles(isDark) {
 }
 
 const Tone = { good: 'text-emerald-500', warn: 'text-amber-500', bad: 'text-rose-500', base: '' };
+
+// Status seat: Sold out = kuota > 0 dan sisa <= 0 (aturan yang sama dengan katalog publik); Menipis = sisa 1-10.
+const SEAT_LOW = 10;
+const seatStatus = (p) => (p.quota <= 0 ? 'none' : p.seatLeft <= 0 ? 'sold' : p.seatLeft <= SEAT_LOW ? 'low' : 'open');
+const SEAT_LABEL = { sold: 'Sold out', low: 'Menipis', open: 'Tersedia', none: 'Tanpa kuota' };
+const SEAT_CLS = { sold: 'bg-rose-500/15 text-rose-500', low: 'bg-amber-500/15 text-amber-500', open: 'bg-emerald-500/15 text-emerald-500', none: 'bg-slate-500/15 text-slate-400' };
 
 function Kpi({ s, label, value, sub, tone = 'base', testid }) {
   return (
@@ -197,7 +204,7 @@ function Bar({ s, value, max, color = 'bg-brand-600' }) {
 }
 
 const TABS = [
-  ['ringkasan', 'Ringkasan'], ['piutang', 'Piutang'], ['keberangkatan', 'Keberangkatan'], ['tim', 'Sales & Sumber'], ['crm', 'Funnel CRM'],
+  ['ringkasan', 'Ringkasan'], ['seat', 'Ketersediaan Seat'], ['piutang', 'Piutang'], ['keberangkatan', 'Keberangkatan'], ['tim', 'Sales & Sumber'], ['crm', 'Funnel CRM'],
   ['pembayaran', 'Pembayaran'], ['pembatalan', 'Pembatalan'], ['detail', 'Detail Pemesanan'], ['kualitas', 'Kualitas Data'],
 ];
 
@@ -211,6 +218,7 @@ export default function ManagerDashboardModule({ theme = 'dark' }) {
   const [f, setF] = useState({ from: '', to: '', sales: '', source: '', pkg: '', state: '' });
   const [q, setQ] = useState('');
   const [onlyUpcoming, setOnlyUpcoming] = useState(true);
+  const [seatF, setSeatF] = useState({ status: '', type: '', q: '', upcoming: true, inactive: false });
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -275,6 +283,21 @@ export default function ManagerDashboardModule({ theme = 'dark' }) {
 
   const salesMonths = useMemo(() => { const ms = [...new Set(filtered.map((g) => g.created.slice(0, 7)).filter(Boolean))].sort().slice(-4); return ms; }, [filtered]);
   const pkgs = useMemo(() => (report?.packages || []).filter((p) => (!onlyUpcoming || p.departure >= today) && (!f.pkg || p.id === f.pkg || p.name === f.pkg)), [report, onlyUpcoming, today, f.pkg]);
+
+  // ---- ketersediaan seat (sisa seat RESMI = quotaRemaining paket, sama dengan katalog publik & form Booking)
+  const seatBase = useMemo(() => (report?.packages || []).filter((p) => (seatF.inactive || p.isActive) && (!seatF.upcoming || p.departure >= today) && (!seatF.type || p.type === seatF.type)), [report, seatF.inactive, seatF.upcoming, seatF.type, today]);
+  const seatRows = useMemo(() => {
+    const t = seatF.q.trim().toLowerCase();
+    return seatBase.map((p) => ({ ...p, st: seatStatus(p), filled: Math.max(0, p.quota - p.seatLeft), daysTo: daysFromToday(today, p.departure) }))
+      .filter((p) => (!seatF.status || p.st === seatF.status) && (!t || [p.name, p.code, p.type].some((x) => String(x || '').toLowerCase().includes(t))));
+  }, [seatBase, seatF.status, seatF.q, today]);
+  const seatTypes = useMemo(() => [...new Set((report?.packages || []).map((p) => p.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')), [report]);
+  const seatKpi = useMemo(() => {
+    const st = seatBase.map(seatStatus);
+    const quota = sumBy(seatBase, 'quota'), left = sumBy(seatBase.filter((p) => p.quota > 0), 'seatLeft');
+    return { n: seatBase.length, quota, left, filled: Math.max(0, quota - left), sold: st.filter((x) => x === 'sold').length, low: st.filter((x) => x === 'low').length, open: st.filter((x) => x === 'open').length, diff: seatBase.filter((p) => p.seatDiff !== 0).length };
+  }, [seatBase]);
+  const lowSeatList = useMemo(() => (report?.packages || []).filter((p) => p.isActive && p.departure >= today && seatStatus(p) === 'low').sort((a, b) => a.seatLeft - b.seatLeft || a.departure.localeCompare(b.departure)), [report, today]);
 
   const searched = useMemo(() => {
     const t = q.trim().toLowerCase(); if (!t) return filtered;
@@ -406,6 +429,51 @@ export default function ManagerDashboardModule({ theme = 'dark' }) {
               </div>
             </Card>
           </div>
+          <Card s={s} title="Seat menipis (berangkat mendatang)" note={`Paket aktif dengan sisa 1–${SEAT_LOW} seat, paling sedikit di atas. Rincian lengkap ada di tab Ketersediaan Seat.`} testid="manager-low-seat"
+            right={<button type="button" onClick={() => setTab('seat')} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${s.chip}`} data-testid="manager-low-seat-more">Lihat semua seat</button>}>
+            {lowSeatList.length ? (
+              <ul className="space-y-2 text-xs">
+                {lowSeatList.slice(0, 8).map((p) => <li key={p.id} className="flex justify-between gap-3"><span><b>{p.name}</b> <span className={s.muted}>• {p.code} • {fmtDate(p.departure)}</span></span><b className="whitespace-nowrap text-amber-500">sisa {p.seatLeft} seat</b></li>)}
+                {lowSeatList.length > 8 && <li className={s.muted}>+ {lowSeatList.length - 8} paket lain</li>}
+              </ul>
+            ) : <p className={`text-xs ${s.muted}`}>Tidak ada paket dengan seat menipis.</p>}
+          </Card>
+        </div>
+      )}
+
+      {tab === 'seat' && (
+        <div className="space-y-5" data-testid="manager-seat">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="manager-seat-kpi">
+            <Kpi s={s} testid="seat-kpi-paket" label="Paket" value={nf.format(seatKpi.n)} sub={seatF.upcoming ? 'belum berangkat' : 'semua keberangkatan'} />
+            <Kpi s={s} testid="seat-kpi-left" label="Total sisa seat" value={nf.format(seatKpi.left)} sub={`dari ${nf.format(seatKpi.quota)} kuota • terisi ${nf.format(seatKpi.filled)} (${fp(pct(seatKpi.filled, seatKpi.quota))}%)`} tone="good" />
+            <Kpi s={s} testid="seat-kpi-open" label="Paket tersedia" value={nf.format(seatKpi.open)} sub={`sisa lebih dari ${SEAT_LOW} seat`} />
+            <Kpi s={s} testid="seat-kpi-low" label={`Seat menipis (1–${SEAT_LOW})`} value={nf.format(seatKpi.low)} sub="paket perlu didorong" tone={seatKpi.low ? 'warn' : 'base'} />
+            <Kpi s={s} testid="seat-kpi-sold" label="Sold out" value={nf.format(seatKpi.sold)} sub="sisa seat 0" tone={seatKpi.sold ? 'bad' : 'base'} />
+          </div>
+          <Card s={s} title="Ketersediaan seat per paket" note={`Sisa seat = angka resmi di data paket (sama dengan katalog publik dan form Booking). Status: Tersedia > ${SEAT_LOW} seat, Menipis 1–${SEAT_LOW} seat, Sold out = kuota terisi penuh. Tab ini tidak terkena filter di atas.`} testid="manager-seat-card"
+            right={<button type="button" onClick={() => downloadCsv(`ketersediaan-seat-${today}.csv`, ['Berangkat', 'Kode', 'Paket', 'Tipe', 'Kuota', 'Terisi', 'Sisa seat', 'Status', 'Booking aktif', 'Selisih vs booking'], seatRows.map((p) => [p.departure, p.code, p.name, p.type, p.quota, p.filled, p.seatLeft, SEAT_LABEL[p.st], p.booked, p.seatDiff]))} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${s.chip}`} data-testid="manager-seat-export"><Download className="h-3.5 w-3.5" /> CSV</button>}>
+            <div className="mb-3 flex flex-wrap items-end gap-2 text-xs" data-testid="manager-seat-filters">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Status seat">
+                {[['', 'Semua'], ['open', 'Tersedia'], ['low', 'Menipis'], ['sold', 'Sold out']].map(([k, label]) => <button key={k || 'all'} type="button" aria-pressed={seatF.status === k} onClick={() => setSeatF((v) => ({ ...v, status: k }))} data-testid={`seat-f-${k || 'all'}`} className={`rounded-full px-3 py-1.5 font-semibold ${seatF.status === k ? 'bg-brand-600 text-white' : s.chip}`}>{label}</button>)}
+              </div>
+              <label className="flex flex-col gap-1"><span className={s.muted}>Tipe</span><select className={sel} value={seatF.type} onChange={(e) => setSeatF((v) => ({ ...v, type: e.target.value }))} data-testid="seat-f-type"><option value="">Semua</option>{seatTypes.map((x) => <option key={x}>{x}</option>)}</select></label>
+              <label className="flex flex-col gap-1"><span className={s.muted}>Cari paket</span><span className="relative"><Search className={`pointer-events-none absolute left-2 top-2 h-3.5 w-3.5 ${s.muted}`} /><input className={`${sel} pl-7`} value={seatF.q} onChange={(e) => setSeatF((v) => ({ ...v, q: e.target.value }))} placeholder="nama / kode" data-testid="seat-f-q" /></span></label>
+              <label className="flex items-center gap-2 pb-1.5"><input type="checkbox" checked={seatF.upcoming} onChange={(e) => setSeatF((v) => ({ ...v, upcoming: e.target.checked }))} data-testid="seat-f-upcoming" /> Hanya yang belum berangkat</label>
+              <label className="flex items-center gap-2 pb-1.5"><input type="checkbox" checked={seatF.inactive} onChange={(e) => setSeatF((v) => ({ ...v, inactive: e.target.checked }))} data-testid="seat-f-inactive" /> Termasuk paket nonaktif</label>
+            </div>
+            <DataTable s={s} pageSize={25} defaultSort={{ key: 'departure', dir: 'asc' }} rows={seatRows} empty="Tidak ada paket sesuai pilihan." testid="manager-seat-table"
+              columns={[
+                { key: 'departure', label: 'Berangkat', render: (p) => <span>{fmtDate(p.departure)}{p.daysTo != null && <span className={`block ${s.muted}`}>{p.daysTo < 0 ? 'sudah berangkat' : p.daysTo === 0 ? 'hari ini' : `${p.daysTo} hari lagi`}</span>}</span> },
+                { key: 'name', label: 'Paket', className: 'min-w-[14rem]', render: (p) => <span><b>{p.name}</b><span className={`block ${s.muted}`}>{p.code}{p.type ? ` • ${p.type}` : ''}{p.isActive ? '' : ' • nonaktif'}</span></span> },
+                { key: 'quota', label: 'Kuota', align: 'right' },
+                { key: 'filled', label: 'Terisi', align: 'right' },
+                { key: 'seatLeft', label: 'Sisa seat', align: 'right', render: (p) => <b className={`text-sm ${p.st === 'sold' ? 'text-rose-500' : p.st === 'low' ? 'text-amber-500' : ''}`} data-testid="seat-left">{p.seatLeft}</b> },
+                { key: 'st', label: 'Status', value: (p) => ['sold', 'low', 'open', 'none'].indexOf(p.st), render: (p) => <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${SEAT_CLS[p.st]}`} data-testid="seat-status">{SEAT_LABEL[p.st]}</span> },
+                { key: 'occ', label: 'Okupansi', value: (p) => (p.quota ? p.filled / p.quota : 0), className: 'min-w-[8rem]', render: (p) => <div><div className="mb-1 text-right">{p.quota ? `${fp(pct(p.filled, p.quota))}%` : '-'}</div><Bar s={s} value={p.filled} max={p.quota} color={p.st === 'sold' ? 'bg-rose-500' : p.st === 'low' ? 'bg-amber-500' : 'bg-brand-600'} /></div> },
+                { key: 'booked', label: 'Booking aktif', align: 'right', render: (p) => <span title={p.seatDiff !== 0 ? `Sisa seat resmi ${p.seatLeft}, hitungan dari booking aktif ${Math.max(0, p.quota - p.booked)} (selisih ${p.seatDiff > 0 ? '+' : ''}${p.seatDiff})` : ''}>{p.booked}{p.seatDiff !== 0 && <AlertTriangle className="ml-1 inline h-3 w-3 text-amber-500" aria-label="selisih" data-testid="seat-diff" />}</span> },
+              ]} footer={{ departure: 'Total', quota: nf.format(sumBy(seatRows, 'quota')), filled: nf.format(sumBy(seatRows, 'filled')), seatLeft: nf.format(sumBy(seatRows.filter((p) => p.quota > 0), 'seatLeft')), booked: nf.format(sumBy(seatRows, 'booked')) }} />
+            {seatKpi.diff > 0 && <p className={`mt-3 text-[11px] ${s.muted}`} data-testid="seat-diff-note"><AlertTriangle className="mr-1 inline h-3 w-3 text-amber-500" />{seatKpi.diff} paket punya sisa seat resmi yang berbeda dari kuota dikurangi booking aktif (tanda segitiga pada kolom Booking aktif, arahkan kursor untuk rinciannya). Bisa terjadi karena kuota diubah manual, booking dibatalkan/dipindah, atau data lama; sisa seat resmi tetap yang dipakai katalog dan form Booking.</p>}
+          </Card>
         </div>
       )}
 

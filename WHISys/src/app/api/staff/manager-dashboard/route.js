@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 const BOOKING_FIELDS = ['bookingCode', 'groupBookingCode', 'jamaahId', 'ordererId', 'ordererName', 'jamaahName', 'status', 'packageId', 'packageCode', 'packageName', 'departureDate', 'roomType',
   'totalAmount', 'totalPaid', 'paymentStatus', 'createdAt', 'leadSource', 'closingSourceId', 'closingSourceName', 'createdByName', 'cancelledAt', 'cancelReason', 'refundAmount', 'forfeitedAmount', 'cancellationFee'];
 const PAYMENT_FIELDS = ['bookingId', 'amount', 'paymentStage', 'paymentMethod', 'createdAt', 'isDepositConversion'];
-const PACKAGE_FIELDS = ['code', 'name', 'departureDate', 'type', 'quotaTotal', 'isActive', 'isCategoryConfig'];
+const PACKAGE_FIELDS = ['code', 'name', 'departureDate', 'type', 'quotaTotal', 'quotaRemaining', 'isActive', 'isCategoryConfig'];
 
 export async function GET(req) {
   const a = await authStaff(req); if (a.error) return a.error;

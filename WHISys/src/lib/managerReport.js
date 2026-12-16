@@ -108,8 +108,12 @@ export const buildManagerReport = ({ bookings = [], payments = [], packages = []
     const quota = num(p.quotaTotal);
     const total = bs.reduce((s, b) => s + num(b.totalAmount), 0), paid = bs.reduce((s, b) => s + num(b.totalPaid), 0);
     const gs = new Set(bs.map((b) => groupOfBooking.get(b.id)));
+    // Sisa seat RESMI = field `quotaRemaining` di paket (dipakai form Booking untuk menolak kuota habis dan oleh katalog publik);
+    // bila kosong jatuh ke kuota (sama dengan katalog). `remaining` di atas = kuota - booking aktif (hitungan dashboard utama) dipakai sebagai pembanding.
+    const seatLeft = Math.max(0, num(p.quotaRemaining ?? p.quotaTotal));
     return { id: p.id, code: str(p.code, 40), name: str(p.name, 160), type: str(p.type, 60), departure: dateOnly(p.departureDate), isActive: p.isActive !== false,
-      quota, booked: bs.length, remaining: Math.max(0, quota - bs.length), groups: gs.size, total, paid, outstanding: Math.max(0, total - paid) };
+      quota, booked: bs.length, remaining: Math.max(0, quota - bs.length), groups: gs.size, total, paid, outstanding: Math.max(0, total - paid),
+      seatLeft, seatSold: quota > 0 && seatLeft <= 0, seatDiff: seatLeft - Math.max(0, quota - bs.length) };
   }).sort((a, b) => a.departure.localeCompare(b.departure));
 
   // ---- kualitas data
@@ -124,6 +128,7 @@ export const buildManagerReport = ({ bookings = [], payments = [], packages = []
     zeroTotal: groups.filter((g) => g.total <= 0).length,
     packageMissing: active.filter((b) => b.packageId && !pkgIds.has(b.packageId)).length,
     overbooked: pkgList.filter((p) => p.quota > 0 && p.booked > p.quota).length,
+    seatMismatch: pkgList.filter((p) => p.isActive && p.departure >= today && p.seatDiff !== 0).length,
     noDeparture: groups.filter((g) => !g.departure).length,
   };
 
