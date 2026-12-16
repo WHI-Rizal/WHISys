@@ -68,12 +68,42 @@ export const storeFeedChunk = async (db, body) => {
   if (sum !== summary.persons) throw new CrmError('COUNT_MISMATCH', `Jumlah orang (${sum}) tidak sama dengan ringkasan (${summary.persons}).`, 409);
   const prev = await db.collection(FEED_COL).doc('latest').get();
   const prevSync = prev.exists ? prev.data().syncId : '';
-  await db.collection(FEED_COL).doc('latest').set({ syncId, total, persons: sum, summary, receivedAt: new Date().toISOString(), prevSyncId: prevSync || '' });
-  // bersihkan potongan selain sync ini dan sync sebelumnya
-  const all = await db.collection(CHUNK_COL).select('syncId').get();
-  const stale = all.docs.filter((d) => d.get('syncId') !== syncId && d.get('syncId') !== prevSync);
-  for (let i = 0; i < stale.length; i += 400) { const b = db.batch(); stale.slice(i, i + 400).forEach((d) => b.delete(d.ref)); await b.commit(); }
-  return { ok: true, stored: persons.length, final: true, persons: sum, switched: true, cleaned: stale.length };
+  await db.collection(FEED_COL).doc('latest').set({ syncId, total, persons: sum, summary, receivedAt: new Date().toISOString(), prevSyncId: prevSync || '', prevTotal: prev.exists ? Number(prev.data().total) || 0 : 0 });
+  // Pembersihan potongan lama = BEST-EFFORT: data baru sudah dialihkan di atas, jadi kegagalan di sini TIDAK boleh
+  // menggagalkan sinkron (dulu: hapus sampai 400 dokumen besar sekaligus -> "Transaction too big" -> HTTP 500 -> sampah
+  // menumpuk -> tiap sinkron membaca ulang seluruh tumpukan = boros kuota baca Firestore).
+  let cleaned = 0;
+  try { cleaned = await cleanupChunks(db, { keep: [syncId, prevSync], older: prev.exists ? prev.data().prevSyncId || '' : '', olderTotal: prev.exists ? Number(prev.data().prevTotal) || 0 : 0 }); }
+  catch (e) { console.error('[crm] manager-feed pembersihan gagal (diabaikan):', e && e.message); }
+  return { ok: true, stored: persons.length, final: true, persons: sum, switched: true, cleaned };
+};
+
+
+// Hapus potongan lama lewat BulkWriter (batch kecil otomatis, tanpa melewati batas ukuran transaksi).
+//  1) Sync "lebih tua" (sebelum sync sebelumnya) dihapus berdasarkan id yang pasti (`<syncId>_<i>`): TANPA membaca apa pun.
+//  2) Sapuan penuh (membaca daftar syncId semua potongan) hanya bila masih ada sisa sampah lama, paling sering 1x / 6 jam,
+//     dan paling banyak SWEEP_CAP dokumen per panggilan; sisanya dilanjutkan pada sinkron berikutnya.
+const SWEEP_CAP = 600;
+const SWEEP_EVERY_MS = 6 * 3600 * 1000;
+export const cleanupChunks = async (db, { keep, older, olderTotal = 0 }) => {
+  const writer = db.bulkWriter();
+  writer.onWriteError(() => false); // jangan coba ulang tanpa batas; sisa dibereskan sapuan berikutnya
+  let n = 0;
+  const keepSet = new Set(keep.filter(Boolean));
+  if (older && !keepSet.has(older)) {
+    const cnt = olderTotal > 0 ? Math.min(olderTotal, MAX_CHUNKS) : MAX_CHUNKS; // jumlah pasti bila diketahui
+    for (let i = 0; i < cnt; i++) { writer.delete(db.collection(CHUNK_COL).doc(`${older}_${i}`)); n++; }
+  }
+  const g = globalThis;
+  if (Date.now() - (g.__feedSweepAt || 0) > SWEEP_EVERY_MS) {
+    const all = await db.collection(CHUNK_COL).select('syncId', 'receivedAt').get();
+    const fresh = new Date(Date.now() - 30 * 60 * 1000).toISOString(); // jangan sentuh potongan sync lain yang sedang berjalan
+    const stale = all.docs.filter((d) => !keepSet.has(d.get('syncId')) && d.get('syncId') !== older && String(d.get('receivedAt') || '') < fresh);
+    stale.slice(0, SWEEP_CAP).forEach((d) => { writer.delete(d.ref); n++; });
+    if (stale.length <= SWEEP_CAP) g.__feedSweepAt = Date.now(); // tuntas -> sapuan berikutnya 6 jam lagi
+  }
+  await writer.close();
+  return n;
 };
 
 // Baca umpan terbaru. null kalau belum pernah ada.
