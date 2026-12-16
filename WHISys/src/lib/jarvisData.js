@@ -7,6 +7,8 @@
 // alamat, nominal uang, HPP/margin/budget. Cuma field whitelist di bawah.
 // =====================================================================
 
+import { addReads } from './readBudget';
+
 // ---------- tanggal ----------
 export const todayWIB = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 export const dateOnly = (v) => {
@@ -71,8 +73,22 @@ export const publicPackage = (id, p, extra = {}) => ({
 // ---------- loader ----------
 const chunk = (arr, n) => { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; };
 
+// Penjaga kuota: seluruh koleksi `packages` dibaca paling sering sekali per 60 detik per proses
+// (dulu tiap panggilan API Jarvis/CRM menagih semua dokumen paket). Peminta bersamaan digabung.
+const PKG_TTL_MS = 60 * 1000;
 export const loadPackages = async (db) => {
+  const g = globalThis;
+  const c = g.__whisysPkgCache;
+  if (c && c.db === db && Date.now() - c.at < PKG_TTL_MS) return (await c.p).map((x) => ({ ...x }));
+  const p = loadPackagesFresh(db);
+  g.__whisysPkgCache = { db, at: Date.now(), p };
+  p.catch(() => { if (g.__whisysPkgCache && g.__whisysPkgCache.p === p) g.__whisysPkgCache = null; });
+  return (await p).map((x) => ({ ...x }));
+};
+
+const loadPackagesFresh = async (db) => {
   const snap = await db.collection('packages').get();
+  addReads('server:packages-penuh', snap.size);
   const list = [];
   snap.forEach(d => {
     if (d.id === '_destination_categories_config') return;

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { flyerUrlOf } from '@/lib/catalogFlyer';
 import { timingSafeEqual } from 'crypto';
 import { getAdminDb } from '@/lib/firebaseAdmin';
+import { getCatalogStore } from '@/lib/catalogStore';
+import { addReads } from '@/lib/readBudget';
 
 // Data buat LAYAR TUNGGU (TV lobby) — halaman /layar-tunggu. Dibuka TANPA
 // login di TV, jadi dijaga pakai "kode akses" yang diatur Super Admin di
@@ -17,6 +19,19 @@ const safeEqual = (a, b) => {
   if (x.length !== y.length) return false;
   return timingSafeEqual(x, y);
 };
+
+// Testimoni jarang berubah: cache 30 menit di memori (dulu 80 baca setiap polling TV).
+const FB_TTL_MS = 30 * 60 * 1000;
+async function feedbackDocs(adb) {
+  const g = globalThis;
+  const c = g.__whisysFeedbackCache;
+  if (c && Date.now() - c.at < FB_TTL_MS) return c.docs;
+  const snap = await adb.collection('feedback').orderBy('createdAt', 'desc').limit(80).get();
+  addReads('server:layar-tunggu-testimoni', snap.size);
+  const docs = snap.docs.map((d) => d.data());
+  g.__whisysFeedbackCache = { at: Date.now(), docs };
+  return docs;
+}
 
 const firstName = (full) => String(full || '').trim().split(/\s+/)[0] || 'Jamaah';
 
@@ -45,15 +60,23 @@ export async function GET(request) {
 
     let packages = [];
     if (needPackages) {
-      const snap = await adb.collection('public_catalog').get();
+      const store = await getCatalogStore().catch(() => null);
+      let mirrorDocs;
+      if (store) mirrorDocs = [...store.mirror.values()];
+      else { const snap = await adb.collection('public_catalog').get(); addReads('server:layar-tunggu-katalog', snap.size); mirrorDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); }
       const today = new Date(); today.setHours(0, 0, 0, 0);
-      let list = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      let list = mirrorDocs
         .filter((p) => !p.departureDate || new Date(p.departureDate) >= today)
         .sort((a, b) => new Date(a.departureDate || 0) - new Date(b.departureDate || 0))
         .slice(0, maxN);
       // Sisa seat live dari `packages` (mirror katalog bisa telat).
       try {
-        if (list.length > 0) {
+        if (store && list.length > 0) {
+          const liveMap = store.live;
+          list = list.filter((p) => !liveMap.has(p.id) || liveMap.get(p.id).isActive !== false)
+            .map((p) => { const l = liveMap.get(p.id); return l ? { ...p, quotaRemaining: l.quotaRemaining, quotaTotal: l.quotaTotal } : p; });
+        } else if (list.length > 0) {
+          addReads('server:layar-tunggu-seat', list.length);
           const refs = list.map((p) => adb.collection('packages').doc(p.id));
           const live = await adb.getAll(...refs, { fieldMask: ['quotaRemaining', 'quotaTotal', 'isActive'] });
           const liveMap = new Map(live.filter((d) => d.exists).map((d) => [d.id, d.data()]));
@@ -81,8 +104,8 @@ export async function GET(request) {
 
     let testimonials = [];
     if (needTesti) {
-      const snap = await adb.collection('feedback').orderBy('createdAt', 'desc').limit(80).get();
-      testimonials = snap.docs.map((d) => d.data())
+      const snapDocs = await feedbackDocs(adb);
+      testimonials = snapDocs
         .filter((f) => Number(f.rating) >= 4 && typeof f.comment === 'string' && f.comment.trim().length >= 20)
         .slice(0, 20)
         .map((f) => ({

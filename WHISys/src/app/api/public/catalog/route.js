@@ -4,6 +4,8 @@ import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { getAdminDb } from '@/lib/firebaseAdmin';
 import { stripFlyer } from '@/lib/catalogFlyer';
 import { compareByDeparture, isDeparted } from '@/lib/publicCatalogFormat';
+import { getCatalogStore } from '@/lib/catalogStore';
+import { addReads } from '@/lib/readBudget';
 
 // =====================================================================
 // Endpoint PUBLIK (TANPA login) — dipanggil dari luar sistem WHISys,
@@ -79,6 +81,18 @@ const CORS_HEADERS = {
 // Akibatnya angka di katalog bisa basi. Sekarang, kalau Admin SDK tersedia, sisa seat (dan
 // status aktif) diambil LIVE dari `packages` — cuma field itu yang dibaca & dikirim, field
 // internal paket tetap nggak ikut keluar. Kalau Admin SDK gagal, jatuh ke data cermin.
+// Versi hemat kuota: pakai salinan listener (tanpa baca Firestore). Hasil identik dengan overlayLiveSeats.
+function overlayFromStore(packages, liveMap) {
+  return packages
+    .filter((p) => { const l = liveMap.get(p.id); return !!l && l.isActive !== false; }) // dokumen packages hilang / nonaktif = disembunyikan (sama seperti jalur lama)
+    .map((p) => {
+      const l = liveMap.get(p.id);
+      const total = Number(l.quotaTotal ?? p.quotaTotal) || 0;
+      const remaining = Number(l.quotaRemaining ?? l.quotaTotal ?? p.quotaRemaining ?? 0);
+      return { ...p, quotaTotal: total, quotaRemaining: Math.max(0, remaining) };
+    });
+}
+
 async function overlayLiveSeats(packages) {
   try {
     const adb = getAdminDb();
@@ -143,8 +157,9 @@ function getListBody(origin) {
   const hit = listCache.get(origin);
   if (hit && Date.now() - hit.at < LIST_TTL_MS) return hit.promise;
   const promise = (async () => {
-    const mirrored = (await readCatalogDocs()).sort(compareByDeparture);
-    const live = await overlayLiveSeats(mirrored);
+    const store = await getCatalogStore().catch(() => null);
+    const mirrored = (store ? [...store.mirror.values()] : await readCatalogDocs().then((d) => { addReads('server:catalog-langsung', d.length); return d; })).sort(compareByDeparture);
+    const live = store ? overlayFromStore(mirrored, store.live) : await overlayLiveSeats(mirrored).then((r) => { addReads('server:seat-langsung', mirrored.length); return r; });
     // Paket yang tanggal berangkatnya sudah lewat otomatis nggak tampil di katalog
     // (nggak mengubah status Aktif paket di WHISys, cuma disembunyikan dari publik).
     const packages = live.filter((p) => !isDeparted(p)).map((p) => {
@@ -175,6 +190,15 @@ export async function GET(request) {
     };
     if (wantedId) {
       // Detail 1 paket (dipakai halaman /katalog/[id]) — nggak perlu narik semua paket.
+      const store = await getCatalogStore().catch(() => null);
+      if (store) {
+        const m = store.mirror.get(wantedId);
+        const [liveOne] = m ? overlayFromStore([m], store.live) : [];
+        if (!liveOne || isDeparted(liveOne)) {
+          return NextResponse.json({ error: 'Paket tidak ditemukan.' }, { status: 404, headers: CORS_HEADERS });
+        }
+        return NextResponse.json({ package: toPublic(liveOne) }, { headers: CORS_HEADERS });
+      }
       const one = await getDoc(doc(db, 'public_catalog', wantedId));
       if (!one.exists()) {
         return NextResponse.json({ error: 'Paket tidak ditemukan.' }, { status: 404, headers: CORS_HEADERS });
