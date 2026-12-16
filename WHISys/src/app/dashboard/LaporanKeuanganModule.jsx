@@ -1262,7 +1262,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
       </div>
 
       {activeTab === 'journal' && (
-        <JournalTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} currentUser={currentUser} onRefresh={fetchData} />
+        <JournalTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} currentUser={currentUser} onRefresh={fetchData} />
       )}
       {activeTab === 'ledger' && (
         <LedgerTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} companyProfile={companyProfile} />
@@ -1308,14 +1308,15 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
 // =====================================================================
 // TAB 1: JURNAL UMUM
 // =====================================================================
-function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUser, onRefresh }) {
+function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, financialAccounts = [], currentUser, onRefresh }) {
   const [expandedIds, setExpandedIds] = useState([]);
   const [filterStart, setFilterStart] = useState('');
   const [filterEnd, setFilterEnd] = useState('');
   const [filterSource, setFilterSource] = useState('all');
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualForm, setManualForm] = useState({
-    date: todayISODate(), description: '', debitAccount: '', creditAccount: '', amount: ''
+    date: todayISODate(), description: '', debitAccount: '', creditAccount: '', amount: '',
+    debitBankId: '', creditBankId: '', updateBalance: true
   });
   const [savingManual, setSavingManual] = useState(false);
 
@@ -1340,8 +1341,16 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
       alert('Pilih akun Debit dan akun Kredit dulu.');
       return;
     }
-    if (manualForm.debitAccount === manualForm.creditAccount) {
-      alert('Akun Debit dan Kredit tidak boleh sama.');
+    // Akun 1101 Kas & Bank WAJIB dirinci ke rekening (financial_accounts) —
+    // biar Buku Besar per rekening, Arus Kas & Rekonsiliasi Bank nggak
+    // kemasukan baris "Rekening Tanpa Nama". Debit & Kredit sama-sama 1101
+    // boleh, asal rekeningnya beda (= pindah dana antar rekening).
+    const debitIsBank = manualForm.debitAccount === ACC.KAS_BANK;
+    const creditIsBank = manualForm.creditAccount === ACC.KAS_BANK;
+    if (debitIsBank && !manualForm.debitBankId) { alert('Pilih rekening Kas/Bank untuk sisi Debit.'); return; }
+    if (creditIsBank && !manualForm.creditBankId) { alert('Pilih rekening Kas/Bank untuk sisi Kredit.'); return; }
+    if (manualForm.debitAccount === manualForm.creditAccount && !(debitIsBank && manualForm.debitBankId !== manualForm.creditBankId)) {
+      alert(debitIsBank ? 'Rekening Debit dan Kredit tidak boleh sama.' : 'Akun Debit dan Kredit tidak boleh sama.');
       return;
     }
     if (!(amt > 0)) {
@@ -1352,19 +1361,46 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
     try {
       const debitAcc = chartOfAccounts.find(a => a.code === manualForm.debitAccount);
       const creditAcc = chartOfAccounts.find(a => a.code === manualForm.creditAccount);
+      const debitBank = debitIsBank ? financialAccounts.find(a => a.id === manualForm.debitBankId) : null;
+      const creditBank = creditIsBank ? financialAccounts.find(a => a.id === manualForm.creditBankId) : null;
+      const bankDetail = (b) => (b ? { accountId: b.id, financialAccountName: b.name } : {});
+      const manualId = `manual_${Date.now()}`;
+      const entryDate = new Date(`${manualForm.date}T12:00:00+07:00`).toISOString();
+      const desc = manualForm.description || 'Jurnal Koreksi Manual';
       await postJournalEntry({
-        date: new Date(manualForm.date).toISOString(),
-        description: manualForm.description || 'Jurnal Koreksi Manual',
-        source: 'manual', sourceDocId: `manual_${Date.now()}`, reference: '',
+        date: entryDate,
+        description: desc,
+        source: 'manual', sourceDocId: manualId, reference: '',
         lines: [
-          { accountCode: debitAcc.code, accountName: debitAcc.name, debit: amt, credit: 0 },
-          { accountCode: creditAcc.code, accountName: creditAcc.name, debit: 0, credit: amt },
+          { accountCode: debitAcc.code, accountName: debitAcc.name, debit: amt, credit: 0, ...bankDetail(debitBank) },
+          { accountCode: creditAcc.code, accountName: creditAcc.name, debit: 0, credit: amt, ...bankDetail(creditBank) },
         ],
         createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email,
         isManual: true
       });
+      // Opsional (default ON): samakan juga saldo rekening di Kas & Bank +
+      // catat di riwayat mutasi rekening (account_mutations), pola sama
+      // dengan transaksi lain — biar saldo rekening & jurnal nggak selisih.
+      if (manualForm.updateBalance && (debitBank || creditBank)) {
+        try {
+          const mb = writeBatch(db);
+          const addMut = (bank, type) => {
+            mb.update(doc(db, 'financial_accounts', bank.id), { balance: increment(type === 'in' ? amt : -amt) });
+            mb.set(doc(collection(db, 'account_mutations')), {
+              accountId: bank.id, accountName: bank.name, type, amount: amt,
+              description: `Jurnal Manual: ${desc}`, reference: '',
+              source: 'manual_journal', sourceDocId: manualId, createdAt: entryDate,
+            });
+          };
+          if (debitBank) addMut(debitBank, 'in');
+          if (creditBank) addMut(creditBank, 'out');
+          await mb.commit();
+        } catch (balErr) {
+          alert('Jurnal tersimpan, TAPI saldo/mutasi rekening gagal diperbarui: ' + balErr.message + '. Sesuaikan saldo rekening secara manual di menu Kas & Bank.');
+        }
+      }
       setShowManualModal(false);
-      setManualForm({ date: todayISODate(), description: '', debitAccount: '', creditAccount: '', amount: '' });
+      setManualForm({ date: todayISODate(), description: '', debitAccount: '', creditAccount: '', amount: '', debitBankId: '', creditBankId: '', updateBalance: true });
       onRefresh();
     } catch (err) {
       alert('Gagal menyimpan jurnal manual: ' + err.message);
@@ -1469,17 +1505,29 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
               </div>
               <div>
                 <label className="block mb-1 font-medium">Akun Debit</label>
-                <select required className={`w-full ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.debitAccount} onChange={e => setManualForm({ ...manualForm, debitAccount: e.target.value })}>
+                <select required className={`w-full ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.debitAccount} onChange={e => setManualForm({ ...manualForm, debitAccount: e.target.value, debitBankId: '' })}>
                   <option value="">-- Pilih Akun --</option>
                   {chartOfAccounts.map(a => <option key={a.code} value={a.code}>{a.code} - {a.name}</option>)}
                 </select>
+                {manualForm.debitAccount === ACC.KAS_BANK && (
+                  <select required className={`w-full mt-2 ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.debitBankId} onChange={e => setManualForm({ ...manualForm, debitBankId: e.target.value })}>
+                    <option value="">-- Pilih Rekening Kas/Bank --</option>
+                    {financialAccounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.accountNumber ? ` - ${a.accountNumber}` : ''}</option>)}
+                  </select>
+                )}
               </div>
               <div>
                 <label className="block mb-1 font-medium">Akun Kredit</label>
-                <select required className={`w-full ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.creditAccount} onChange={e => setManualForm({ ...manualForm, creditAccount: e.target.value })}>
+                <select required className={`w-full ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.creditAccount} onChange={e => setManualForm({ ...manualForm, creditAccount: e.target.value, creditBankId: '' })}>
                   <option value="">-- Pilih Akun --</option>
                   {chartOfAccounts.map(a => <option key={a.code} value={a.code}>{a.code} - {a.name}</option>)}
                 </select>
+                {manualForm.creditAccount === ACC.KAS_BANK && (
+                  <select required className={`w-full mt-2 ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.creditBankId} onChange={e => setManualForm({ ...manualForm, creditBankId: e.target.value })}>
+                    <option value="">-- Pilih Rekening Kas/Bank --</option>
+                    {financialAccounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.accountNumber ? ` - ${a.accountNumber}` : ''}</option>)}
+                  </select>
+                )}
               </div>
               <div>
                 <label className="block mb-1 font-medium">Nominal (Rp)</label>
@@ -1489,6 +1537,12 @@ function JournalTab({ styles, isDark, journalEntries, chartOfAccounts, currentUs
                 <label className="block mb-1 font-medium">Keterangan</label>
                 <input type="text" className={`w-full ${styles.inputBg} rounded-lg p-2.5 border`} value={manualForm.description} onChange={e => setManualForm({ ...manualForm, description: e.target.value })} placeholder="Koreksi saldo..." />
               </div>
+              {(manualForm.debitAccount === ACC.KAS_BANK || manualForm.creditAccount === ACC.KAS_BANK) && (
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input type="checkbox" className="mt-0.5" checked={manualForm.updateBalance} onChange={e => setManualForm({ ...manualForm, updateBalance: e.target.checked })} />
+                  <span>Ikut perbarui saldo rekening &amp; catat di mutasi rekening <span className="opacity-70">(matikan kalau jurnal ini cuma membetulkan pencatatan dan saldo rekening di menu Kas &amp; Bank sudah benar)</span></span>
+                </label>
+              )}
               <div className={`pt-4 flex justify-end gap-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                 <button type="button" onClick={() => setShowManualModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>Batal</button>
                 <button type="submit" disabled={savingManual} className="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium disabled:opacity-60">{savingManual ? 'Menyimpan...' : 'Simpan Jurnal'}</button>
