@@ -71,6 +71,10 @@ function useStyles(isDark) {
 const Tone = { good: 'text-emerald-500', warn: 'text-amber-500', bad: 'text-rose-500', base: '' };
 
 // Status seat: Sold out = kuota > 0 dan sisa <= 0 (aturan yang sama dengan katalog publik); Menipis = sisa 1-10.
+// Perpindahan saldo internal (bukan uang baru dari pelanggan) tidak dihitung pada kartu "Closing Hari Ini".
+const INTERNAL_METHODS = ['Saldo Deposit', 'Pindah ke Deposit', 'Carry-Over Reschedule'];
+const isInternalPay = (p) => !!p.internal || INTERNAL_METHODS.includes(p.method);
+const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const SEAT_LOW = 10;
 const seatStatus = (p) => (p.quota <= 0 ? 'none' : p.seatLeft <= 0 ? 'sold' : p.seatLeft <= SEAT_LOW ? 'low' : 'open');
 const SEAT_LABEL = { sold: 'Sold out', low: 'Menipis', open: 'Tersedia', none: 'Tanpa kuota' };
@@ -204,7 +208,7 @@ function Bar({ s, value, max, color = 'bg-brand-600' }) {
 }
 
 const TABS = [
-  ['ringkasan', 'Ringkasan'], ['seat', 'Ketersediaan Seat'], ['piutang', 'Piutang'], ['keberangkatan', 'Keberangkatan'], ['tim', 'Sales & Sumber'], ['crm', 'Funnel CRM'],
+  ['ringkasan', 'Ringkasan'], ['hariini', 'Closing Hari Ini'], ['seat', 'Ketersediaan Seat'], ['piutang', 'Piutang'], ['keberangkatan', 'Keberangkatan'], ['tim', 'Sales & Sumber'], ['crm', 'Funnel CRM'],
   ['pembayaran', 'Pembayaran'], ['pembatalan', 'Pembatalan'], ['detail', 'Detail Pemesanan'], ['kualitas', 'Kualitas Data'],
 ];
 
@@ -218,6 +222,7 @@ export default function ManagerDashboardModule({ theme = 'dark' }) {
   const [f, setF] = useState({ from: '', to: '', sales: '', source: '', pkg: '', state: '' });
   const [q, setQ] = useState('');
   const [onlyUpcoming, setOnlyUpcoming] = useState(true);
+  const [dayPick, setDayPick] = useState('');
   const [seatF, setSeatF] = useState({ status: '', type: '', q: '', upcoming: true, inactive: false });
 
   const load = useCallback(async () => {
@@ -283,6 +288,31 @@ export default function ManagerDashboardModule({ theme = 'dark' }) {
 
   const salesMonths = useMemo(() => { const ms = [...new Set(filtered.map((g) => g.created.slice(0, 7)).filter(Boolean))].sort().slice(-4); return ms; }, [filtered]);
   const pkgs = useMemo(() => (report?.packages || []).filter((p) => (!onlyUpcoming || p.departure >= today) && (!f.pkg || p.id === f.pkg || p.name === f.pkg)), [report, onlyUpcoming, today, f.pkg]);
+
+  // ---- closing / order pada satu hari (WIB). Memakai SEMUA pemesanan (tidak terkena filter di atas). Satu pemesanan = satu kode grup.
+  const dayView = useMemo(() => {
+    if (!report) return null;
+    const day = dayPick || report.today;
+    const byCode = new Map(groups.map((g) => [g.code, g]));
+    const dayGroups = groups.filter((g) => g.created === day);
+    const allPays = (report.payments || []).filter((p) => p.act && p.date === day);
+    const real = allPays.filter((p) => !isInternalPay(p)), internal = allPays.filter(isInternalPay);
+    const trxRows = allPays.map((p) => { const g = byCode.get(p.group); return { ...p, orderer: g?.orderer || '-', packageName: g?.packageName || '-', sales: g?.sales || '-', isInternal: isInternalPay(p) }; });
+    const agg = (rows, keyFn) => { const m = new Map(); rows.forEach((g) => { const k = keyFn(g); const a = m.get(k) || { key: k, count: 0, pax: 0, total: 0, paid: 0 }; a.count += 1; a.pax += g.pax; a.total += g.total; a.paid += g.paid; m.set(k, a); }); return [...m.values()].sort((x, y) => y.count - x.count || y.total - x.total); };
+    const pkgAgg = (() => { const m = new Map(); dayGroups.forEach((g) => { const k = g.packageId || g.packageName; const a = m.get(k) || { key: k, name: g.packageName || g.packageCode || '(tanpa paket)', code: g.packageCode, departure: g.departure, count: 0, pax: 0, total: 0 }; a.count += 1; a.pax += g.pax; a.total += g.total; m.set(k, a); }); return [...m.values()].sort((x, y) => y.count - x.count || y.total - x.total); })();
+    const sum = (rows, k) => rows.reduce((t, x) => t + (Number(x[k]) || 0), 0);
+    const prev = addDays(day, -1);
+    const prevGroups = groups.filter((g) => g.created === prev);
+    const prevReal = (report.payments || []).filter((p) => p.act && p.date === prev && !isInternalPay(p));
+    const cancelled = (report.cancelled || []).filter((c) => c.cancelledAt === day);
+    const pax = sum(dayGroups, 'pax'), total = sum(dayGroups, 'total'), kas = sum(real, 'amount');
+    return {
+      day, groups: dayGroups, trxRows, real, internal, cancelled, bySales: agg(dayGroups, (g) => g.sales), pkgAgg, byMethod: (() => { const m = new Map(); real.forEach((p) => { const a = m.get(p.method) || { key: p.method, trx: 0, amount: 0 }; a.trx += 1; a.amount += p.amount; m.set(p.method, a); }); return [...m.values()].sort((x, y) => y.amount - x.amount); })(),
+      count: dayGroups.length, pax, total, paid: sum(dayGroups, 'paid'), avgOrder: dayGroups.length ? total / dayGroups.length : 0, avgPax: pax ? total / pax : 0,
+      trx: real.length, kas, avgTrx: real.length ? kas / real.length : 0, internalAmount: sum(internal, 'amount'),
+      prev: { day: prev, count: prevGroups.length, pax: sum(prevGroups, 'pax'), total: sum(prevGroups, 'total'), trx: prevReal.length, kas: sum(prevReal, 'amount') },
+    };
+  }, [report, groups, dayPick]);
 
   // ---- ketersediaan seat (sisa seat RESMI = quotaRemaining paket, sama dengan katalog publik & form Booking)
   const seatBase = useMemo(() => (report?.packages || []).filter((p) => (seatF.inactive || p.isActive) && (!seatF.upcoming || p.departure >= today) && (!seatF.type || p.type === seatF.type)), [report, seatF.inactive, seatF.upcoming, seatF.type, today]);
@@ -437,6 +467,59 @@ export default function ManagerDashboardModule({ theme = 'dark' }) {
                 {lowSeatList.length > 8 && <li className={s.muted}>+ {lowSeatList.length - 8} paket lain</li>}
               </ul>
             ) : <p className={`text-xs ${s.muted}`}>Tidak ada paket dengan seat menipis.</p>}
+          </Card>
+        </div>
+      )}
+
+      {tab === 'hariini' && dayView && (
+        <div className="space-y-5" data-testid="manager-day">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className={`text-sm font-bold ${s.head}`}>Closing &amp; transaksi {dayView.day === today ? 'hari ini' : 'tanggal terpilih'} — <span data-testid="day-label">{fmtDate(dayView.day)}</span></h3>
+              <p className={`text-[11px] ${s.muted}`}>Satu closing = satu pemesanan (kode grup) yang dibuat pada tanggal itu (WIB). Transaksi = setoran yang tercatat pada tanggal itu. Tab ini memakai semua data dan tidak terkena filter di atas.</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-2 text-xs">
+              <button type="button" onClick={() => setDayPick('')} aria-pressed={dayView.day === today} className={`rounded-full px-3 py-1.5 font-semibold ${dayView.day === today ? 'bg-brand-600 text-white' : s.chip}`} data-testid="day-today">Hari ini</button>
+              <button type="button" onClick={() => setDayPick(addDays(today, -1))} aria-pressed={dayView.day === addDays(today, -1)} className={`rounded-full px-3 py-1.5 font-semibold ${dayView.day === addDays(today, -1) ? 'bg-brand-600 text-white' : s.chip}`} data-testid="day-yesterday">Kemarin</button>
+              <label className="flex flex-col gap-1"><span className={s.muted}>Pilih tanggal</span><input type="date" className={sel} value={dayView.day} max={today} onChange={(e) => setDayPick(e.target.value && e.target.value < today ? e.target.value : '')} data-testid="day-input" /></label>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="manager-day-kpi">
+            <Kpi s={s} testid="day-kpi-count" label="Closing / order" value={nf.format(dayView.count)} sub={<span>{nf.format(dayView.pax)} peserta • kemarin {dayView.prev.count} ({dayView.prev.pax} peserta)</span>} />
+            <Kpi s={s} testid="day-kpi-total" label="Nilai tagihan closing" value={rpShort(dayView.total)} sub={`${rp(dayView.total)} • terbayar sejauh ini ${rp(dayView.paid)}`} />
+            <Kpi s={s} testid="day-kpi-trx" label="Transaksi (setoran masuk)" value={nf.format(dayView.trx)} sub={`${rp(dayView.kas)} • kemarin ${dayView.prev.trx} trx / ${rpShort(dayView.prev.kas)}`} tone="good" />
+            <Kpi s={s} testid="day-kpi-avg-trx" label="Rata-rata per transaksi" value={dayView.trx ? rpShort(dayView.avgTrx) : '-'} sub={dayView.trx ? rp(dayView.avgTrx) : 'belum ada transaksi'} />
+            <Kpi s={s} testid="day-kpi-avg-order" label="Rata-rata nilai per closing" value={dayView.count ? rpShort(dayView.avgOrder) : '-'} sub={dayView.count ? rp(dayView.avgOrder) : 'belum ada closing'} />
+            <Kpi s={s} testid="day-kpi-avg-pax" label="Rata-rata per peserta" value={dayView.pax ? rpShort(dayView.avgPax) : '-'} sub={dayView.pax ? rp(dayView.avgPax) : 'belum ada peserta'} />
+          </div>
+          {(dayView.internal.length > 0 || dayView.cancelled.length > 0) && (
+            <p className={`text-[11px] ${s.muted}`} data-testid="day-notes">
+              {dayView.internal.length > 0 && <span>Tidak termasuk {dayView.internal.length} perpindahan saldo internal ({rp(dayView.internalAmount)}: Saldo Deposit / Pindah ke Deposit / Carry-Over Reschedule). </span>}
+              {dayView.cancelled.length > 0 && <span>Pembatalan pada tanggal ini: {dayView.cancelled.length} booking (tidak mengurangi angka closing di atas).</span>}
+            </p>
+          )}
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Card s={s} title="Closing per sales (TC closing)" testid="day-by-sales">
+              <DataTable s={s} rows={dayView.bySales} defaultSort={{ key: 'count', dir: 'desc' }} empty="Belum ada closing pada tanggal ini." testid="day-by-sales-table"
+                columns={[{ key: 'key', label: 'Sales' }, { key: 'count', label: 'Closing', align: 'right' }, { key: 'pax', label: 'Peserta', align: 'right' }, { key: 'total', label: 'Tagihan', align: 'right', render: (r) => rp(r.total) }, { key: 'avg', label: 'Rata-rata', align: 'right', value: (r) => (r.count ? r.total / r.count : 0), render: (r) => rp(r.count ? r.total / r.count : 0) }]}
+                footer={{ key: 'Total', count: dayView.count, pax: dayView.pax, total: rp(dayView.total), avg: rp(dayView.avgOrder) }} />
+            </Card>
+            <Card s={s} title="Closing per paket" testid="day-by-package">
+              <DataTable s={s} rows={dayView.pkgAgg} defaultSort={{ key: 'count', dir: 'desc' }} empty="Belum ada closing pada tanggal ini." testid="day-by-package-table"
+                columns={[{ key: 'name', label: 'Paket', className: 'min-w-[12rem]', render: (r) => <span><b>{r.name}</b><span className={`block ${s.muted}`}>{r.code}{r.departure ? ` • berangkat ${fmtDate(r.departure)}` : ''}</span></span> }, { key: 'count', label: 'Closing', align: 'right' }, { key: 'pax', label: 'Peserta', align: 'right' }, { key: 'total', label: 'Tagihan', align: 'right', render: (r) => rp(r.total) }]}
+                footer={{ name: 'Total', count: dayView.count, pax: dayView.pax, total: rp(dayView.total) }} />
+            </Card>
+          </div>
+          <Card s={s} title="Daftar closing" testid="day-orders"
+            right={<button type="button" onClick={() => downloadCsv(`closing-${dayView.day}.csv`, ['Kode', 'Pemesan', 'Paket', 'Kode paket', 'Berangkat', 'Pax', 'Tagihan', 'Terbayar', 'Status', 'TC closing', 'Dicatat oleh', 'Sumber'], dayView.groups.map((g) => [g.code, g.orderer, g.packageName, g.packageCode, g.departure, g.pax, g.total, g.paid, STATE_LABEL[g.state] || g.state, g.sales, g.createdBy, g.source]))} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${s.chip}`} data-testid="day-orders-export"><Download className="h-3.5 w-3.5" /> CSV</button>}>
+            <DataTable s={s} rows={dayView.groups} defaultSort={{ key: 'total', dir: 'desc' }} empty="Belum ada closing pada tanggal ini." testid="day-orders-table"
+              columns={[{ key: 'code', label: 'Kode' }, { key: 'orderer', label: 'Pemesan' }, { key: 'packageName', label: 'Paket', className: 'min-w-[12rem]' }, { key: 'pax', label: 'Pax', align: 'right' }, { key: 'total', label: 'Tagihan', align: 'right', render: (g) => rp(g.total) }, { key: 'paid', label: 'Terbayar', align: 'right', render: (g) => rp(g.paid) }, { key: 'state', label: 'Status', render: (g) => STATE_LABEL[g.state] || g.state }, { key: 'sales', label: 'Sales' }, { key: 'source', label: 'Sumber' }]} />
+          </Card>
+          <Card s={s} title="Transaksi (setoran masuk)" testid="day-trx"
+            right={<button type="button" onClick={() => downloadCsv(`transaksi-${dayView.day}.csv`, ['Kode pemesanan', 'Pemesan', 'Paket', 'Sales', 'Metode', 'Tahap', 'Jumlah', 'Internal'], dayView.trxRows.map((p) => [p.group, p.orderer, p.packageName, p.sales, p.method, p.stage, p.amount, p.isInternal ? 'ya' : '']))} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${s.chip}`} data-testid="day-trx-export"><Download className="h-3.5 w-3.5" /> CSV</button>}>
+            <div className="mb-3 flex flex-wrap gap-2 text-[11px]" data-testid="day-by-method">{dayView.byMethod.map((m) => <span key={m.key} className={`rounded-full px-2.5 py-1 ${s.chip}`}>{m.key}: <b>{m.trx}</b> trx • {rp(m.amount)}</span>)}</div>
+            <DataTable s={s} rows={dayView.trxRows} defaultSort={{ key: 'amount', dir: 'desc' }} empty="Belum ada transaksi pada tanggal ini." testid="day-trx-table"
+              columns={[{ key: 'group', label: 'Kode pemesanan' }, { key: 'orderer', label: 'Pemesan' }, { key: 'packageName', label: 'Paket', className: 'min-w-[12rem]' }, { key: 'sales', label: 'Sales' }, { key: 'method', label: 'Metode', render: (p) => <span>{p.method}{p.isInternal ? <span className={s.muted}>{' (internal)'}</span> : null}</span> }, { key: 'stage', label: 'Tahap' }, { key: 'amount', label: 'Jumlah', align: 'right', render: (p) => rp(p.amount) }]} />
           </Card>
         </div>
       )}
