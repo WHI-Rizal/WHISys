@@ -6,7 +6,7 @@ import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, getDoc, setDoc,
 import { BookOpen, Plus, Search, CheckCircle, Clock, X, Edit, Trash2, Wallet, History, Printer, FileCheck, Check, AlertCircle, MessageSquare, Ban, RotateCcw, DoorOpen, Wand2, Filter, MoreHorizontal, Star, UserPlus, Eye, Link2, Upload, Loader2 } from 'lucide-react';
 import { validateUploadFile, uploadDocumentFile, ALLOWED_UPLOAD_TYPES } from '@/lib/documentUpload';
 import { logActivity } from '../../lib/activityLog';
-import { calculatePPN, addPPN, splitGroupPPN } from '../../lib/ppn';
+import { calculatePPN, addPPN, splitGroupPPN, deriveGroupDppList } from '../../lib/ppn';
 import { TRANSFER_TO_GROUP_METHOD, planGroupCancelTransfer, splitRefundByPaid } from '../../lib/groupCancelTransfer';
 import { getNextCustomerCode } from '../../lib/customerCode';
 import { postBookingCreated, postIncomePayment, postDepositTopup, postExcessToDeposit, postBookingCancelRefund, postJournalEntry, deleteJournalEntriesBySource, deleteAllJournalEntriesForBooking, resyncBookingCreatedJournalDate, ACC } from '../../lib/journal';
@@ -5684,7 +5684,17 @@ Terimakasih🙏`;
     // DITAMBAHKAN ke atasnya jadi totalAmount (= nilai akhir yang
     // ditagihkan). ppnDpp = DPP utuh, didapat balik dari totalAmount karena
     // dokumen booking cuma nyimpen nilai akhirnya.
-    const { dpp: ppnDpp, ppn: ppnAmount } = calculatePPN(totalAmount);
+    // 17 Des 2026: DPP & PPN diurai PER PAX pakai deriveGroupDppList (lib/ppn)
+    // — kebalikan persis dari splitGroupPPN. Dulu DPP tiap pax dihitung
+    // mundur sendiri-sendiri (total / 1,011) sehingga bisa meleset Rp1
+    // (harga per pax tampil 23.899.999). DPP & PPN grup = jumlah per pax.
+    const { dppList: groupDppList, ppnList: groupPpnList } = deriveGroupDppList(
+      items.map(b => Number(b.totalAmount) || 0),
+      items.map(b => (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0)
+        - (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0))
+    );
+    const ppnDpp = groupDppList.reduce((acc, d) => acc + d, 0);
+    const ppnAmount = groupPpnList.reduce((acc, d) => acc + d, 0);
     // Harga Paket PER PAX (bukan cuma dibagi rata dari agregat) — dihitung
     // per booking individual di grup ini, biar tetap akurat kalau ada pax
     // dengan tipe kamar/harga beda dalam 1 grup yang sama. Tiap harga per
@@ -5693,11 +5703,10 @@ Terimakasih🙏`;
     // potongan harga porsi dia) — bebas PPN, sesuai skema exclude, biar PPN
     // nggak keikut nempel di baris "Harga Paket" (invoice keliatan seperti
     // skema include lagi kalau nempel).
-    const perPaxPriceList = items.map(b => {
-      const itemTotalAmount = Number(b.totalAmount) || 0;
+    const perPaxPriceList = items.map((b, idx) => {
       const itemCharges = (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
       const itemDiscounts = (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
-      const itemDpp = calculatePPN(itemTotalAmount).dpp;
+      const itemDpp = groupDppList[idx];
       return itemDpp - itemCharges + itemDiscounts;
     });
     // Total Harga Paket seluruh peserta = jumlah harga per-pax di atas —
