@@ -1,3 +1,4 @@
+import { itineraryDayLabel, cleanItineraryDayTitle, stripLeadingDateLine } from './itineraryDays';
 // ============================================================================
 // Dokumen cetak "Detail Paket Wisata" (kop surat + info paket + Fasilitas &
 // Layanan + Deskripsi/Flight + Itinerary Program) — dipakai bareng oleh DUA
@@ -151,16 +152,20 @@ export function buildItineraryPrintHtml(pkg, days, options = {}) {
   `;
 
   // ===== HALAMAN 3+: Itinerary Program =====
-  const dayRowsHtml = dayList.map((d, idx) => `
+  const dayRowsHtml = dayList.map((d, idx) => {
+    const dayTitle = cleanItineraryDayTitle(d.title, idx);
+    const dayDesc = stripLeadingDateLine(d.description);
+    return `
     <div class="itinerary-day">
-      <h3>Hari ke-${idx + 1}${d.title ? ' &mdash; ' + d.title : ''}</h3>
-      <p class="itinerary-desc">${d.description || '-'}</p>
+      <h3>${itineraryDayLabel(pkg.departureDate, idx)}${dayTitle ? ' &mdash; ' + dayTitle : ''}</h3>
+      <p class="itinerary-desc">${dayDesc || '-'}</p>
       <div class="itinerary-meta">
         ${d.hotel ? `🏨 Hotel: <strong>${d.hotel}</strong><br/>` : ''}
         ${d.meals ? `🍽️ Makan: <strong>${d.meals}</strong>` : ''}
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   const page3 = `
     <h2 class="doc-title">ITINERARY PROGRAM</h2>
