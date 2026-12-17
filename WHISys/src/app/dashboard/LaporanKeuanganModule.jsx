@@ -5,12 +5,14 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, limit, writeBatch, documentId, increment } from 'firebase/firestore';
 import {
   BookOpen, Wallet, TrendingUp, Scale, Users, RefreshCw, Download,
-  ChevronDown, ChevronRight, ShieldCheck, X, BarChart3, CheckCircle2, RotateCcw,
+  ChevronDown, ChevronRight, ShieldCheck, X, BarChart3, CheckCircle2, RotateCcw, Receipt, ListChecks,
   Clock, ArrowDownLeft, ArrowUpRight, Eye, Pencil, Trash2, AlertTriangle, ArrowLeftRight
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DateFieldID from '@/components/DateFieldID';
+import TaxPpnTab from './TaxPpnTab';
+import TrialBalanceTab from './TrialBalanceTab';
 import { logActivity } from '../../lib/activityLog';
 import { calculatePPN } from '../../lib/ppn';
 import { buildRevenueTransactions, refundBookingIdsHittingRevenue, latestRecognitionEntry } from '../../lib/revenueAdjustments';
@@ -1241,12 +1243,14 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
           { key: 'journal', label: 'Jurnal Umum', icon: BookOpen },
           { key: 'cash_bank', label: 'Kas & Bank', icon: Wallet },
           { key: 'ledger', label: 'Buku Besar', icon: Wallet },
+          { key: 'trial_balance', label: 'Neraca Saldo', icon: ListChecks },
           { key: 'balance_sheet', label: 'Neraca', icon: Scale },
           { key: 'profit_loss', label: 'Laba Rugi (P&L)', icon: BarChart3 },
           { key: 'cash_flow', label: 'Arus Kas', icon: TrendingUp },
           { key: 'ar_ap', label: 'Piutang & Hutang', icon: Users },
           { key: 'margin_analysis', label: 'Analisa Margin', icon: ArrowUpRight },
           { key: 'bank_reconciliation', label: 'Rekonsiliasi Bank', icon: RefreshCw },
+          { key: 'tax_ppn', label: 'Pajak (PPN)', icon: Receipt },
           ...(isSuperAdmin || (currentUser?.role || '').toLowerCase() === 'finance'
             ? [{ key: 'intercompany', label: 'Hutang Piutang Antar PT', icon: ArrowLeftRight }]
             : []),
@@ -1266,6 +1270,12 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
       )}
       {activeTab === 'ledger' && (
         <LedgerTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} companyProfile={companyProfile} />
+      )}
+      {activeTab === 'trial_balance' && (
+        <TrialBalanceTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} />
+      )}
+      {activeTab === 'tax_ppn' && (
+        <TaxPpnTab styles={styles} isDark={isDark} currentUser={currentUser} journalEntries={journalEntries} financialAccounts={financialAccounts} onRefresh={fetchData} />
       )}
       {activeTab === 'balance_sheet' && (
         <BalanceSheetTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} companyProfile={companyProfile} generatingPdf={generatingPdf} setGeneratingPdf={setGeneratingPdf} />
@@ -1293,7 +1303,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
         />
       )}
       {activeTab === 'cash_bank' && (
-        <CashBankTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} onRefresh={fetchData} />
+        <CashBankTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} journalEntries={journalEntries} migrationDone={migrationDone} onRefresh={fetchData} />
       )}
       {activeTab === 'intercompany' && (
         <IntercompanyTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} operationalExpenses={operationalExpenses} onChanged={fetchData} />
@@ -4365,7 +4375,47 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
 // =====================================================================
 // TAB 7: KAS & BANK — dipindah dari FinanceModule.jsx tab "Laporan"
 // =====================================================================
-function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh }) {
+function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEntries = [], migrationDone = false, onRefresh }) {
+  // 9 Des 2026: saldo awal akun Kas/Bank WAJIB ikut dijurnal (Debit 1101
+  // Kas & Bank, Kredit 3101 Modal/Laba Ditahan) — dulu cuma akun yang ikut
+  // "Migrasi Data Awal" yang dijurnal, akun yang ditambah sesudahnya nggak,
+  // jadi saldo Kas di Neraca beda dari saldo di daftar akun. Sebelum migrasi
+  // jalan, jurnalnya dibiarkan ke migrasi (biar nggak dobel).
+  const postOpeningBalanceJournal = async (accId, accName, amount, createdAt) => {
+    const amt = Math.round(Number(amount) || 0);
+    if (!accId || amt === 0) return;
+    const kas = { accountCode: ACC.KAS_BANK, accountName: 'Kas & Bank', accountId: accId, financialAccountName: accName };
+    const modal = { accountCode: ACC.MODAL, accountName: 'Modal / Laba Ditahan' };
+    await postJournalEntry({
+      date: createdAt || new Date().toISOString(),
+      description: `Saldo Awal - ${accName}`,
+      source: 'opening_balance', sourceDocId: accId, reference: accName,
+      lines: amt > 0
+        ? [{ ...kas, debit: amt, credit: 0 }, { ...modal, debit: 0, credit: amt }]
+        : [{ ...modal, debit: -amt, credit: 0 }, { ...kas, debit: 0, credit: -amt }],
+      createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email,
+    });
+  };
+  const accountsMissingOpeningJournal = migrationDone
+    ? financialAccounts.filter(a => Math.round(Number(a.openingBalance) || 0) !== 0
+        && !journalEntries.some(e => e.source === 'opening_balance' && e.sourceDocId === a.id))
+    : [];
+  const [fixingOpening, setFixingOpening] = useState(false);
+  const handleFixOpeningJournals = async () => {
+    if (!confirm(`Jurnalkan saldo awal ${accountsMissingOpeningJournal.length} akun ini (Debit Kas & Bank, Kredit Modal/Laba Ditahan) sesuai saldo awal yang diisi waktu akunnya dibuat?`)) return;
+    setFixingOpening(true);
+    try {
+      for (const a of accountsMissingOpeningJournal) {
+        await postOpeningBalanceJournal(a.id, a.name, a.openingBalance, a.createdAt);
+      }
+      onRefresh && onRefresh();
+    } catch (err) {
+      alert('Gagal menjurnal saldo awal: ' + err.message);
+    } finally {
+      setFixingOpening(false);
+    }
+  };
+
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [editingAccountId, setEditingAccountId] = useState(null);
   const [accountForm, setAccountForm] = useState({
@@ -4567,9 +4617,16 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
         });
       } else {
         const openingBalanceVal = Number(accountForm.openingBalance || 0);
-        await addDoc(collection(db, 'financial_accounts'), {
-          ...payload, openingBalance: openingBalanceVal, balance: openingBalanceVal, createdAt: new Date().toISOString()
+        const accCreatedAt = new Date().toISOString();
+        const newAccRef = await addDoc(collection(db, 'financial_accounts'), {
+          ...payload, openingBalance: openingBalanceVal, balance: openingBalanceVal, createdAt: accCreatedAt
         });
+        if (migrationDone && openingBalanceVal !== 0) {
+          await postOpeningBalanceJournal(newAccRef.id, payload.name, openingBalanceVal, accCreatedAt).catch(jErr => {
+            console.error('Gagal menjurnal saldo awal akun baru:', jErr);
+            alert(`Akun tersimpan, TAPI jurnal saldo awalnya GAGAL diposting (${jErr.message}). Pakai tombol "Jurnalkan Saldo Awal" yang muncul di tab Kas & Bank untuk mengulang.`);
+          });
+        }
         logActivity({
           userId: currentUser?.uid, userName: currentUser?.fullName || currentUser?.email, userRole: currentUser?.role,
           action: 'create', module: 'Akun Keuangan', targetLabel: payload.name,
@@ -4707,6 +4764,18 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, onRefresh
 
   return (
     <div className="space-y-4">
+      {accountsMissingOpeningJournal.length > 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-500 p-3 rounded-xl text-xs flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <span>
+            <b>{accountsMissingOpeningJournal.length} akun</b> punya saldo awal yang belum dijurnal ({accountsMissingOpeningJournal.map(a => a.name).join(', ')}), jadi saldo Kas & Bank di Neraca belum sama dengan saldo di daftar akun.
+          </span>
+          {(roleLowerCB.includes('super') || roleLowerCB === 'finance') && (
+            <button onClick={handleFixOpeningJournals} disabled={fixingOpening} className="self-start md:self-auto px-3 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white rounded-lg font-semibold whitespace-nowrap">
+              {fixingOpening ? 'Menjurnal...' : 'Jurnalkan Saldo Awal'}
+            </button>
+          )}
+        </div>
+      )}
       <div className={`${styles.cardBg} border rounded-xl p-4 flex justify-between items-center`}>
         <div>
           <p className={`text-xs font-medium ${styles.textSub}`}>Total Saldo Seluruh Akun</p>
