@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, getDoc, doc, query, where, writeBatch, increment } from 'firebase/firestore';
-import { Loader2, Plus, X, ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
+import { collection, getDocs, getDoc, doc, query, where, writeBatch, increment, deleteDoc } from 'firebase/firestore';
+import { Loader2, Plus, X, ChevronDown, ChevronRight, RotateCcw, Pencil } from 'lucide-react';
 import DateFieldID from '@/components/DateFieldID';
 import { logActivity } from '../../lib/activityLog';
 import { postIntercompanyTransaction, postIntercompanySettlement, deleteJournalEntriesBySource } from '../../lib/journal';
@@ -78,6 +78,10 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
 
   const [showTxnModal, setShowTxnModal] = useState(false);
   const [txnForm, setTxnForm] = useState(emptyTxnForm());
+  // Mode edit: berisi baris transaksi yang sedang diedit (null = catat baru).
+  // editLocked = sudah ada pelunasan, jadi cuma keterangan/catatan/kategori yang boleh diubah.
+  const [editTxn, setEditTxn] = useState(null);
+  const editLocked = !!editTxn && settlements.some((s) => s.txnId === editTxn.id);
   const [savingTxn, setSavingTxn] = useState(false);
   const savingTxnRef = useRef(false);
 
@@ -155,6 +159,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
   // ------------------------------------------------------------------
   const handleTxnSubmit = async (e) => {
     e.preventDefault();
+    if (editTxn) { await handleEditSubmit(); return; }
     if (savingTxnRef.current) return;
     if (!canManage) { alert('Cuma Finance dan Super Admin yang boleh mencatat hutang piutang antar PT.'); return; }
     const f = txnForm;
@@ -231,6 +236,147 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
   };
 
   // ------------------------------------------------------------------
+  // Edit transaksi (17 Des 2026)
+  // Alur pencatatan dijaga sama persis dengan "catat baru":
+  //  - Kalau nominal / jenis / siapa yang bayar / rekening / tanggal berubah:
+  //    efek lama DIBALIK dulu (saldo rekening dikembalikan, mutasi lama
+  //    dihapus) lalu efek baru dicatat (saldo, mutasi baru, biaya
+  //    operasional), semuanya dalam 1 batch.
+  //  - Jurnal: jurnal baru diposting dulu, baru jurnal lama dihapus — jadi
+  //    kalau posting gagal, jurnal lama masih ada (tidak hilang).
+  //  - Sudah ada pelunasan  -> cuma keterangan/catatan/kategori yang boleh
+  //    diubah (nominal dikunci, batalkan pelunasannya dulu).
+  //  - Mutasi rekening sudah dicocokkan di Rekonsiliasi Bank -> nominal,
+  //    rekening & tanggal dikunci.
+  // ------------------------------------------------------------------
+  const openEdit = (r) => {
+    setEditTxn(r);
+    setTxnForm({
+      kind: r.kind || 'talangan', paidBy: r.paidBy || 'whindo', date: r.transactionDate || todayISODate(),
+      description: r.description || '', total: String(Number(r.totalAmount) || ''),
+      ownShare: r.kind === 'biaya_bersama' ? String(Number(r.ownShare) || 0) : '',
+      category: r.category || DEFAULT_CATEGORY, accountId: r.accountId || '', notes: r.notes || ''
+    });
+    setShowTxnModal(true);
+  };
+
+  const handleEditSubmit = async () => {
+    if (savingTxnRef.current || !editTxn) return;
+    if (!canManage) { alert('Cuma Finance dan Super Admin yang boleh mengubah transaksi antar PT.'); return; }
+    const f = txnForm;
+    const { total, own, claim } = computeAmounts(f);
+    const desc = (f.description || '').trim();
+    if (!desc) { alert('Isi keterangan transaksinya dulu.'); return; }
+    if (total <= 0) { alert('Isi nominal yang valid (lebih dari 0).'); return; }
+    if (f.kind === 'biaya_bersama') {
+      if (own < 0 || own > total) { alert('Porsi beban WHINTER harus antara 0 dan total biaya.'); return; }
+      if (claim <= 0) { alert(f.paidBy === 'whinter' ? 'Porsi WHINDO nggak boleh 0 (nggak ada yang ditagihkan). Kurangi porsi WHINTER.' : 'Porsi WHINTER harus lebih dari 0.'); return; }
+    }
+    const category = (f.category || '').trim() || DEFAULT_CATEGORY;
+
+    savingTxnRef.current = true;
+    setSavingTxn(true);
+    try {
+      const id = editTxn.id;
+      const tSnap = await getDoc(doc(db, 'intercompany_transactions', id));
+      if (!tSnap.exists()) { alert('Transaksi ini sudah dibatalkan. Muat ulang buat lihat kondisi terbaru.'); setShowTxnModal(false); setEditTxn(null); await load(); return; }
+      const t = tSnap.data();
+      const oldTotal = Number(t.totalAmount) || 0;
+      const newAccId = f.paidBy === 'whinter' ? f.accountId : '';
+      const financialChanged = f.kind !== t.kind || f.paidBy !== t.paidBy || total !== oldTotal
+        || own !== (Number(t.ownShare) || 0) || newAccId !== (t.accountId || '') || (f.date || '') !== (t.transactionDate || '');
+      const textChanged = desc !== (t.description || '') || (f.notes || '').trim() !== (t.notes || '')
+        || (own > 0 ? category : '') !== (t.category || '');
+      if (!financialChanged && !textChanged) { setShowTxnModal(false); setEditTxn(null); return; }
+
+      const stSnap = await getDocs(query(collection(db, 'intercompany_settlements'), where('txnId', '==', id)));
+      if (financialChanged && !stSnap.empty) {
+        alert('Transaksi ini sudah punya catatan pelunasan, jadi nominal, jenis, pihak yang bayar, rekening, dan tanggalnya dikunci. Yang bisa diubah sekarang cuma keterangan, catatan, dan kategori. Kalau nominalnya memang salah, batalkan dulu pelunasannya.');
+        return;
+      }
+      const mutSnap = await getDocs(query(collection(db, 'account_mutations'), where('sourceDocId', '==', id)));
+      if (financialChanged && t.accountId && await isReconciled(t.accountId, mutSnap.docs.map((d) => d.id))) { alert(RECON_MSG.replace('dibatalkan', 'diubah nominal/rekening/tanggalnya')); return; }
+
+      const acc = f.paidBy === 'whinter' ? financialAccounts.find((a) => a.id === f.accountId) : null;
+      if (f.paidBy === 'whinter' && !acc) { alert('Pilih rekening yang dipakai buat bayar.'); return; }
+      if (financialChanged && acc) {
+        const available = (Number(acc.balance) || 0) + (t.accountId === acc.id ? oldTotal : 0);
+        if (available < total && !confirm(`Saldo ${acc.name} setelah koreksi akan jadi ${fmt(available - total)} (minus). Tetap lanjut?`)) return;
+      }
+      if (!confirm(financialChanged
+        ? `Simpan perubahan "${desc}"? Saldo rekening, mutasi, biaya operasional, dan jurnalnya ikut dikoreksi otomatis.`
+        : `Simpan perubahan keterangan/catatan/kategori "${desc}"?`)) return;
+
+      const journalDate = financialChanged && (f.date || '') !== (t.transactionDate || '') ? toIsoWithNowTime(f.date) : (t.createdAt || toIsoWithNowTime(f.date));
+      const batch = writeBatch(db);
+      if (financialChanged) {
+        if (t.accountId) batch.update(doc(db, 'financial_accounts', t.accountId), { balance: increment(oldTotal) });
+        mutSnap.docs.forEach((d) => batch.delete(d.ref));
+        if (acc) {
+          batch.update(doc(db, 'financial_accounts', acc.id), { balance: increment(-total) });
+          batch.set(doc(collection(db, 'account_mutations')), {
+            accountId: acc.id, accountName: acc.name, type: 'out', amount: total,
+            description: `${f.kind === 'talangan' ? 'Talangan untuk' : 'Biaya bersama dengan'} ${COUNTERPARTY} - ${desc}`,
+            reference: COUNTERPARTY, source: 'intercompany_txn', sourceDocId: id, createdAt: journalDate
+          });
+        }
+      }
+      batch.update(doc(db, 'intercompany_transactions', id), {
+        kind: f.kind, paidBy: f.paidBy, description: desc, notes: (f.notes || '').trim(),
+        totalAmount: total, ownShare: own, claimAmount: claim,
+        category: own > 0 ? category : '',
+        accountId: acc ? acc.id : '', accountName: acc ? acc.name : '',
+        transactionDate: f.date || t.transactionDate || todayISODate(), createdAt: journalDate,
+        updatedAt: new Date().toISOString(), updatedByUid: currentUser?.uid || '', updatedByName: currentUser?.fullName || currentUser?.email || ''
+      });
+      const expRef = doc(db, 'expenses_operational', `${id}_exp`);
+      if (own > 0) {
+        batch.set(expRef, {
+          category, amount: own, notes: `[Antar PT ${COUNTERPARTY}] ${desc}`,
+          expenseDate: f.date || t.transactionDate || todayISODate(), source: 'intercompany', sourceDocId: id, createdAt: journalDate
+        });
+      } else {
+        batch.delete(expRef);
+      }
+      if (desc !== (t.description || '')) stSnap.docs.forEach((d) => batch.update(d.ref, { txnDescription: desc }));
+      await batch.commit();
+
+      // Jurnal: posting yang baru dulu, baru hapus yang lama.
+      try {
+        const oldJ = await getDocs(query(collection(db, 'journal_entries'), where('source', '==', 'intercompany_txn'), where('sourceDocId', '==', id)));
+        await postIntercompanyTransaction({
+          txnId: id, label: desc, paidBy: f.paidBy, totalAmount: total, ownShare: own, claimAmount: claim,
+          category, accountId: acc?.id, accountName: acc?.name, date: journalDate, ...byActor()
+        });
+        await Promise.all(oldJ.docs.map((d) => deleteDoc(d.ref)));
+      } catch (jErr) {
+        console.error('Gagal koreksi jurnal antar PT:', jErr);
+        alert(`Perubahan tersimpan, TAPI koreksi jurnalnya GAGAL (${jErr.message}). Cek Jurnal Umum untuk transaksi "${desc}" (bisa tidak ada atau dobel) dan segera lapor ke tim IT/Finance.`);
+      }
+
+      const changes = [];
+      if (desc !== (t.description || '')) changes.push(`keterangan "${t.description}" -> "${desc}"`);
+      if (total !== oldTotal) changes.push(`total ${fmt(oldTotal)} -> ${fmt(total)}`);
+      if (claim !== (Number(t.claimAmount) || 0)) changes.push(`tagihan ${fmt(t.claimAmount)} -> ${fmt(claim)}`);
+      if (f.paidBy !== t.paidBy) changes.push(`dibayar ${t.paidBy} -> ${f.paidBy}`);
+      if (newAccId !== (t.accountId || '')) changes.push(`rekening ${t.accountName || '-'} -> ${acc?.name || '-'}`);
+      if ((f.date || '') !== (t.transactionDate || '')) changes.push(`tanggal ${t.transactionDate} -> ${f.date}`);
+      logBy({ action: 'update', targetLabel: desc, details: `Mengubah transaksi antar PT: ${changes.join(', ') || 'catatan/kategori'}` });
+
+      setShowTxnModal(false);
+      setEditTxn(null);
+      setTxnForm(emptyTxnForm());
+      await load();
+      if (onChanged) onChanged();
+    } catch (err) {
+      alert('Gagal menyimpan perubahan: ' + err.message);
+    } finally {
+      savingTxnRef.current = false;
+      setSavingTxn(false);
+    }
+  };
+
+  // ------------------------------------------------------------------
   // Pelunasan / cicilan
   // ------------------------------------------------------------------
   const openSettle = (r) => {
@@ -254,9 +400,18 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
     savingSettleRef.current = true;
     setSavingSettle(true);
     try {
+      // Baca ulang transaksinya dulu (bukan dari tampilan) — biar dua orang
+      // yang input pelunasan barengan nggak bisa melebihi sisa tagihan, dan
+      // transaksi yang barusan dibatalkan/diedit orang lain nggak ikut kebayar.
+      const freshSnap = await getDoc(doc(db, 'intercompany_transactions', r.id));
+      if (!freshSnap.exists()) { alert('Transaksi ini sudah dibatalkan. Muat ulang buat lihat kondisi terbaru.'); setSettleTxn(null); await load(); return; }
+      const fresh = freshSnap.data();
+      const freshClaim = Number(fresh.claimAmount) || 0;
+      const freshPaid = Number(fresh.paidAmount) || 0;
+      if (amt > freshClaim - freshPaid) { alert(`Nominal melebihi sisa tagihan terbaru (${fmt(Math.max(0, freshClaim - freshPaid))}). Mungkin ada pelunasan lain yang baru dicatat.`); await load(); return; }
       const createdAt = toIsoWithNowTime(settleForm.date);
       const sid = `ics_${Date.now()}`;
-      const newPaid = r.paid + amt;
+      const newPaid = freshPaid + amt;
       const isIn = r.direction === 'receivable';
       const batch = writeBatch(db);
       batch.set(doc(db, 'intercompany_settlements', sid), {
@@ -265,7 +420,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
         settlementDate: settleForm.date || todayISODate(), createdAt, ...byActor()
       });
       batch.update(doc(db, 'intercompany_transactions', r.id), {
-        paidAmount: increment(amt), status: newPaid >= r.claim ? 'paid' : 'partial'
+        paidAmount: increment(amt), status: newPaid >= freshClaim ? 'paid' : 'partial'
       });
       batch.update(doc(db, 'financial_accounts', acc.id), { balance: increment(isIn ? amt : -amt) });
       batch.set(doc(collection(db, 'account_mutations')), {
@@ -404,7 +559,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
           <h3 className={`text-sm font-bold ${styles.textTitle}`}>Hutang Piutang Antar PT</h3>
         </div>
         <button
-          onClick={() => { setTxnForm(emptyTxnForm()); setShowTxnModal(true); }}
+          onClick={() => { setEditTxn(null); setTxnForm(emptyTxnForm()); setShowTxnModal(true); }}
           className="px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium flex items-center gap-1.5"
         >
           <Plus className="w-3.5 h-3.5" /> Catat Transaksi
@@ -491,6 +646,9 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                               {r.direction === 'receivable' ? 'Terima pelunasan' : 'Bayar'}
                             </button>
                           )}
+                          <button onClick={() => openEdit(r)} title="Edit transaksi" className={`p-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-sky-500 rounded-lg`}>
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                           {rowSettlements.length === 0 && (
                             <button onClick={() => handleCancelTxn(r)} disabled={busyId === r.id} className={`px-2.5 py-1.5 ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} text-rose-500 rounded-lg text-[0.6875rem] font-medium whitespace-nowrap disabled:opacity-60`}>
                               {busyId === r.id ? '...' : 'Batalkan'}
@@ -544,23 +702,30 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
           <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto relative`}>
             <div className={`p-5 border-b ${borderCls} flex justify-between items-start gap-4`}>
               <div>
-                <h3 className={`text-lg font-bold ${styles.textTitle}`}>Catat Transaksi Antar PT</h3>
+                <h3 className={`text-lg font-bold ${styles.textTitle}`}>{editTxn ? 'Edit Transaksi Antar PT' : 'Catat Transaksi Antar PT'}</h3>
                 <p className={`text-xs ${styles.textSub} mt-1`}>Talangan biaya atau biaya bersama antara WHINTER dan {COUNTERPARTY}.</p>
               </div>
-              <button onClick={() => setShowTxnModal(false)} className={`p-1.5 ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'} rounded-lg`}><X className="w-5 h-5" /></button>
+              <button onClick={() => { setShowTxnModal(false); setEditTxn(null); }} className={`p-1.5 ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'} rounded-lg`}><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleTxnSubmit} className="p-5 space-y-4 text-sm">
+              {editTxn && (
+                <div className={`rounded-lg p-3 text-[0.6875rem] border ${editLocked ? 'bg-amber-500/10 border-amber-500/30 text-amber-600' : 'bg-sky-500/10 border-sky-500/30 text-sky-600'}`}>
+                  {editLocked
+                    ? 'Transaksi ini sudah ada pelunasannya, jadi nominal, jenis, pihak yang bayar, rekening, dan tanggal dikunci. Yang bisa diubah: keterangan, catatan, kategori. Kalau nominalnya salah, batalkan dulu pelunasannya.'
+                    : 'Saldo rekening, mutasi, biaya operasional, dan jurnal akan dikoreksi otomatis sesuai isian baru.'}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block mb-1 font-medium text-xs">Jenis</label>
-                  <select className={`w-full ${styles.inputBg} rounded-lg p-2.5`} value={txnForm.kind} onChange={(e) => setTxnForm({ ...txnForm, kind: e.target.value, ownShare: '' })}>
+                  <select disabled={editLocked} className={`w-full ${styles.inputBg} rounded-lg p-2.5 disabled:opacity-60`} value={txnForm.kind} onChange={(e) => setTxnForm({ ...txnForm, kind: e.target.value, ownShare: '' })}>
                     <option value="talangan">Talangan biaya</option>
                     <option value="biaya_bersama">Biaya bersama dibagi</option>
                   </select>
                 </div>
                 <div>
                   <label className="block mb-1 font-medium text-xs">Siapa yang bayar</label>
-                  <select className={`w-full ${styles.inputBg} rounded-lg p-2.5`} value={txnForm.paidBy} onChange={(e) => setTxnForm({ ...txnForm, paidBy: e.target.value, accountId: '', ownShare: '' })}>
+                  <select disabled={editLocked} className={`w-full ${styles.inputBg} rounded-lg p-2.5 disabled:opacity-60`} value={txnForm.paidBy} onChange={(e) => setTxnForm({ ...txnForm, paidBy: e.target.value, accountId: '', ownShare: '' })}>
                     <option value="whindo">{COUNTERPARTY} (kita jadi berhutang)</option>
                     <option value="whinter">WHINTER (kita menalangi)</option>
                   </select>
@@ -582,22 +747,24 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block mb-1 font-medium text-xs">{txnForm.kind === 'talangan' ? 'Nominal (Rp)' : 'Total biaya (Rp)'}</label>
-                  <input type="number" min="1" inputMode="numeric" required placeholder="0" className={`w-full ${styles.inputBg} rounded-lg p-2.5`} value={txnForm.total} onChange={(e) => setTxnForm({ ...txnForm, total: e.target.value })} />
+                  <input type="number" min="1" inputMode="numeric" required placeholder="0" disabled={editLocked} className={`w-full ${styles.inputBg} rounded-lg p-2.5 disabled:opacity-60`} value={txnForm.total} onChange={(e) => setTxnForm({ ...txnForm, total: e.target.value })} />
                 </div>
                 <div>
                   <label className="block mb-1 font-medium text-xs">Tanggal</label>
-                  <DateFieldID value={txnForm.date} onChange={(val) => setTxnForm({ ...txnForm, date: val })} className={`w-full ${styles.inputBg} rounded-lg p-2.5`} />
+                  {editLocked
+                    ? <input type="text" disabled value={fmtDate(txnForm.date)} className={`w-full ${styles.inputBg} rounded-lg p-2.5 opacity-60`} />
+                    : <DateFieldID value={txnForm.date} onChange={(val) => setTxnForm({ ...txnForm, date: val })} className={`w-full ${styles.inputBg} rounded-lg p-2.5`} />}
                 </div>
               </div>
               {txnForm.kind === 'biaya_bersama' && (
                 <div>
                   <label className="block mb-1 font-medium text-xs">Porsi beban WHINTER (Rp)</label>
-                  <input type="number" min="0" inputMode="numeric" placeholder="0" className={`w-full ${styles.inputBg} rounded-lg p-2.5`} value={txnForm.ownShare} onChange={(e) => setTxnForm({ ...txnForm, ownShare: e.target.value })} />
+                  <input type="number" min="0" inputMode="numeric" placeholder="0" disabled={editLocked} className={`w-full ${styles.inputBg} rounded-lg p-2.5 disabled:opacity-60`} value={txnForm.ownShare} onChange={(e) => setTxnForm({ ...txnForm, ownShare: e.target.value })} />
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {[30, 40, 50, 60, 70].map((p) => (
                       <button
                         key={p} type="button"
-                        disabled={preview.total <= 0}
+                        disabled={preview.total <= 0 || editLocked}
                         onClick={() => setTxnForm({ ...txnForm, ownShare: String(Math.round(preview.total * p / 100)) })}
                         className={`px-2 py-1 rounded-md text-[0.6875rem] border ${borderCls} ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'} disabled:opacity-50`}
                       >
@@ -610,7 +777,7 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
               {txnForm.paidBy === 'whinter' && (
                 <div>
                   <label className="block mb-1 font-medium text-xs">Dibayar dari rekening</label>
-                  <select required className={`w-full ${styles.inputBg} rounded-lg p-2.5`} value={txnForm.accountId} onChange={(e) => setTxnForm({ ...txnForm, accountId: e.target.value })}>
+                  <select required disabled={editLocked} className={`w-full ${styles.inputBg} rounded-lg p-2.5 disabled:opacity-60`} value={txnForm.accountId} onChange={(e) => setTxnForm({ ...txnForm, accountId: e.target.value })}>
                     <option value="">- Pilih rekening -</option>
                     {financialAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} (saldo {fmt(a.balance)})</option>)}
                   </select>
@@ -639,8 +806,8 @@ export default function IntercompanyTab({ isDark, styles, currentUser, financial
                 </div>
               )}
               <div className={`pt-3 flex justify-end gap-3 border-t ${borderCls}`}>
-                <button type="button" onClick={() => setShowTxnModal(false)} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>Batal</button>
-                <button type="submit" disabled={savingTxn} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60">{savingTxn ? 'Menyimpan...' : 'Simpan'}</button>
+                <button type="button" onClick={() => { setShowTxnModal(false); setEditTxn(null); }} className={`px-4 py-2 ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'} rounded-lg`}>Batal</button>
+                <button type="submit" disabled={savingTxn} className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium disabled:opacity-60">{savingTxn ? 'Menyimpan...' : (editTxn ? 'Simpan Perubahan' : 'Simpan')}</button>
               </div>
             </form>
           </div>
