@@ -8,7 +8,7 @@
 // tests-crm/t_invoice.mjs membandingkan keluaran modul ini dengan kode di BookingsModule.jsx,
 // jadi kalau tampilan invoice di dashboard diubah, tes itu gagal sebagai pengingat untuk menyamakan.
 // =====================================================================
-import { calculatePPN } from './ppn';
+import { calculatePPN, deriveGroupDppList } from './ppn';
 import { CrmError } from './crmConst';
 import { normalizePhone, findJamaahIdsByPhone } from './crmData';
 
@@ -255,7 +255,17 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
     // DITAMBAHKAN ke atasnya jadi totalAmount (= nilai akhir yang
     // ditagihkan). ppnDpp = DPP utuh, didapat balik dari totalAmount karena
     // dokumen booking cuma nyimpen nilai akhirnya.
-    const { dpp: ppnDpp, ppn: ppnAmount } = calculatePPN(totalAmount);
+    // 17 Des 2026: DPP & PPN diurai PER PAX pakai deriveGroupDppList (lib/ppn)
+    // — kebalikan persis dari splitGroupPPN. Dulu DPP tiap pax dihitung
+    // mundur sendiri-sendiri (total / 1,011) sehingga bisa meleset Rp1
+    // (harga per pax tampil 23.899.999). DPP & PPN grup = jumlah per pax.
+    const { dppList: groupDppList, ppnList: groupPpnList } = deriveGroupDppList(
+      items.map(b => Number(b.totalAmount) || 0),
+      items.map(b => (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0)
+        - (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0))
+    );
+    const ppnDpp = groupDppList.reduce((acc, d) => acc + d, 0);
+    const ppnAmount = groupPpnList.reduce((acc, d) => acc + d, 0);
     // Harga Paket PER PAX (bukan cuma dibagi rata dari agregat) — dihitung
     // per booking individual di grup ini, biar tetap akurat kalau ada pax
     // dengan tipe kamar/harga beda dalam 1 grup yang sama. Tiap harga per
@@ -264,11 +274,10 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
     // potongan harga porsi dia) — bebas PPN, sesuai skema exclude, biar PPN
     // nggak keikut nempel di baris "Harga Paket" (invoice keliatan seperti
     // skema include lagi kalau nempel).
-    const perPaxPriceList = items.map(b => {
-      const itemTotalAmount = Number(b.totalAmount) || 0;
+    const perPaxPriceList = items.map((b, idx) => {
       const itemCharges = (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
       const itemDiscounts = (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
-      const itemDpp = calculatePPN(itemTotalAmount).dpp;
+      const itemDpp = groupDppList[idx];
       return itemDpp - itemCharges + itemDiscounts;
     });
     // Total Harga Paket seluruh peserta = jumlah harga per-pax di atas —
