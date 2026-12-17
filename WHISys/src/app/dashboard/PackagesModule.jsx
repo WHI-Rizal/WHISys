@@ -10,6 +10,7 @@ import { logActivity } from '../../lib/activityLog';
 import { postJournalEntry, ACC } from '../../lib/journal';
 import { addPPN } from '../../lib/ppn';
 import { printItineraryDocument } from '../../lib/itineraryPrintDoc';
+import { itineraryDayLabel, cleanItineraryDayTitle, stripLeadingDateLine } from '../../lib/itineraryDays';
 import { importItineraryFromDocx } from '../../lib/itineraryImport';
 import { reserveNextPackageCode } from '../../lib/packageCode';
 
@@ -987,8 +988,10 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   const buildItineraryText = (pkg, days) => {
     const header = `*ITINERARY PERJALANAN*\n*${pkg.name}*\n${pkg.code} • ${pkg.durationDays || '-'} • Berangkat ${formatDateDDMMYYYY(pkg.departureDate)}\n--------------------------------------------------`;
     const body = days.map((d, idx) => {
-      const lines = [`\n*Hari ke-${idx + 1}${d.title ? ': ' + d.title : ''}*`];
-      if (d.description) lines.push(d.description);
+      const dayTitle = cleanItineraryDayTitle(d.title, idx);
+      const dayDesc = stripLeadingDateLine(d.description);
+      const lines = [`\n*${itineraryDayLabel(pkg.departureDate, idx)}${dayTitle ? ': ' + dayTitle : ''}*`];
+      if (dayDesc) lines.push(dayDesc);
       if (d.hotel) lines.push(`🏨 Hotel: ${d.hotel}`);
       if (d.meals) lines.push(`🍽️ Makan: ${d.meals}`);
       return lines.join('\n');
@@ -3011,7 +3014,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               {itineraryDays.map((d, idx) => (
                 <div key={idx} className={`${styles.innerBg} p-4 rounded-xl border space-y-2.5`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-purple-500">Hari ke-{idx + 1}</span>
+                    <span className="text-xs font-bold text-purple-500">{itineraryDayLabel(selectedPackageForItinerary?.departureDate, idx)}</span>
                     {canManagePackages && (
                       <div className="flex items-center gap-1">
                         <button type="button" onClick={() => handleMoveDay(idx, -1)} disabled={idx === 0} className={`p-1 rounded ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'} disabled:opacity-30`} title="Pindah ke atas">
