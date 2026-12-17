@@ -10,6 +10,7 @@ import {
   formatTanggalPanjang, formatRupiah, hargaMulai, isSoldOut,
 } from '@/lib/publicCatalogFormat';
 import { printItineraryDocument } from '@/lib/itineraryPrintDoc';
+import { itineraryDayLabel, cleanItineraryDayTitle, stripLeadingDateLine } from '@/lib/itineraryDays';
 
 // ============================================================================
 // DETAIL PAKET PUBLIK — halaman ala "cetakan itinerary/brosur", diakses
@@ -309,11 +310,15 @@ export default function DetailPaketPage({ params }) {
             <div className="space-y-4">
               {pkg.itinerary.map((day, idx) => {
                 const meals = renderMeals(day.meals);
+                // Label hari + tanggal dihitung otomatis dari tanggal berangkat (lib/itineraryDays)
+                const dayTitle = cleanItineraryDayTitle(day.title, idx);
+                const dayDesc = stripLeadingDateLine(day.description);
                 return (
                   <div key={idx} className="border border-slate-200 rounded-lg p-4">
-                    <p className="font-bold text-slate-900 text-sm mb-1">{day.title || `Hari ke-${idx + 1}`}</p>
-                    {day.description && (
-                      <p className="text-sm text-slate-700 whitespace-pre-wrap mb-2">{day.description}</p>
+                    <p className="text-xs font-semibold text-brand-600 mb-0.5">{itineraryDayLabel(pkg.departureDate, idx)}</p>
+                    {dayTitle && <p className="font-bold text-slate-900 text-sm mb-1">{dayTitle}</p>}
+                    {dayDesc && (
+                      <p className="text-sm text-slate-700 whitespace-pre-wrap mb-2">{dayDesc}</p>
                     )}
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                       {meals && <span>🍽️ {meals}</span>}
