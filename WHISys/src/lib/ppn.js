@@ -74,3 +74,51 @@ export const splitGroupPPN = (dppList) => {
   for (let k = order.length - 1; rest < 0 && order.length; k = (k - 1 + order.length) % order.length, rest++) shares[order[k].i] -= 1;
   return shares;
 };
+
+/**
+ * Kebalikan dari splitGroupPPN — dipakai INVOICE GRUP untuk menguraikan
+ * total tagihan tiap pax (yang tersimpan sudah + PPN) kembali menjadi DPP
+ * dan PPN per pax, TANPA selisih Rp1.
+ *
+ * Kenapa perlu: dokumen booking cuma menyimpan totalAmount. Kalau DPP tiap
+ * pax dihitung mundur sendiri-sendiri (total / 1,011), hasilnya bisa meleset
+ * Rp1 karena porsi PPN tiap pax dibulatkan berbeda (lihat splitGroupPPN),
+ * sehingga "Harga Paket per pax" di invoice tampil 23.899.999 padahal
+ * harganya 23.900.000.
+ *
+ * Booking lama (dibuat sebelum 16 Des 2026) PPN-nya dibulatkan per pax
+ * (addPPN per pax), booking baru pakai splitGroupPPN. Dua cara penguraian
+ * dicoba; yang dipakai adalah yang TEPAT menghasilkan kembali semua total
+ * per pax, dan kalau dua-duanya cocok dipilih yang harga paket per pax-nya
+ * paling seragam (adjList = biaya tambahan - potongan per pax).
+ *
+ * @param {number[]} totals  - totalAmount tiap pax (sudah + PPN)
+ * @param {number[]} adjList - (biaya tambahan - potongan) tiap pax
+ * @returns {{ dppList: number[], ppnList: number[] }}
+ */
+export const deriveGroupDppList = (totals, adjList = []) => {
+  const T = (totals || []).map(v => Math.round(Number(v) || 0));
+  const n = T.length;
+  if (n === 0) return { dppList: [], ppnList: [] };
+  const adj = T.map((_, i) => Number(adjList[i]) || 0);
+  // A: cara lama — DPP per pax dihitung mundur sendiri-sendiri
+  const dppA = T.map(t => calculatePPN(t).dpp);
+  const okA = dppA.every((d, i) => d + Math.round(d * PPN_RATE) === T[i]);
+  // B: cara baru — DPP grup dihitung mundur dari total grup, dibagi ke pax
+  // (pecahan terbesar dapat sisa rupiahnya), lalu dicek dengan splitGroupPPN
+  const groupDpp = calculatePPN(T.reduce((a, b) => a + b, 0)).dpp;
+  const exact = T.map(t => t / (1 + PPN_RATE));
+  const dppB = exact.map(v => Math.floor(v));
+  let rest = groupDpp - dppB.reduce((a, b) => a + b, 0);
+  const order = exact.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i));
+  for (let k = 0; rest > 0 && k < order.length; k++, rest--) dppB[order[k].i] += 1;
+  for (let k = order.length - 1; rest < 0 && k >= 0; k--, rest++) dppB[order[k].i] -= 1;
+  const shareB = splitGroupPPN(dppB);
+  const okB = rest === 0 && dppB.every((d, i) => d + shareB[i] === T[i]);
+  const distinct = (dpp) => new Set(dpp.map((d, i) => d - adj[i])).size;
+  let dppList;
+  if (okA && okB) dppList = distinct(dppB) <= distinct(dppA) ? dppB : dppA;
+  else if (okB) dppList = dppB;
+  else dppList = dppA; // fallback: perilaku lama
+  return { dppList, ppnList: dppList.map((d, i) => T[i] - d) };
+};
