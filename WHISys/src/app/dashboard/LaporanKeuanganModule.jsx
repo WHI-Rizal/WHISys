@@ -1277,7 +1277,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
         <TrialBalanceTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} />
       )}
       {activeTab === 'sales_report' && (
-        <SalesReportTab styles={styles} isDark={isDark} bookingsList={bookingsList} packagesList={packagesList} companyProfile={companyProfile} currentUser={currentUser} />
+        <SalesReportTab styles={styles} isDark={isDark} bookingsList={bookingsList} packagesList={packagesList} paymentsIncome={paymentsIncome} companyProfile={companyProfile} currentUser={currentUser} />
       )}
       {activeTab === 'tax_ppn' && (
         <TaxPpnTab styles={styles} isDark={isDark} currentUser={currentUser} journalEntries={journalEntries} financialAccounts={financialAccounts} onRefresh={fetchData} />
