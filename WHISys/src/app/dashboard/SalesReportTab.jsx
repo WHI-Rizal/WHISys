@@ -183,7 +183,14 @@ export default function SalesReportTab({ styles, isDark, bookingsList = [], pack
                 <td className={td}>{r.nik || (loadingNik ? '…' : <span className="text-amber-500">-</span>)}</td>
                 <td className={`${td} text-right`}>{formatRp(r.hargaPaket)}</td>
                 {Array.from({ length: nUpd }, (_, k) => (
-                  <td key={k} className={`${td} text-right`} title={r.updateNames[k] || ''}>{r.updates[k] != null ? formatRp(r.updates[k]) : ''}</td>
+                  <td key={k} className={`${td} text-right align-top`}>
+                    {r.updates[k] != null && (
+                      <>
+                        {formatRp(r.updates[k])}
+                        <span className={`block text-[10px] leading-tight max-w-[140px] ml-auto whitespace-normal ${styles.textSub}`}>{r.updateNames[k]}</span>
+                      </>
+                    )}
+                  </td>
                 ))}
                 <td className={`${td} text-right`}>{r.diskon ? formatRp(r.diskon) : ''}</td>
                 <td className={`${td} text-right`}>{formatRp(r.dpp)}</td>
@@ -195,7 +202,7 @@ export default function SalesReportTab({ styles, isDark, bookingsList = [], pack
         </table>
       </div>
       <p className={`text-[11px] ${styles.textSub}`}>
-        Booking batal/reschedule dan Tour Leader tidak dimasukkan. Arahkan kursor ke angka Update untuk melihat nama biayanya; di Excel tercantum di kolom Keterangan Update.
+        Booking batal/reschedule dan Tour Leader tidak dimasukkan. Nama biaya tambahan tampil di bawah nominal tiap Update; di Excel tiap Update punya kolom Keterangan dan Nominal.
       </p>
     </div>
   );
