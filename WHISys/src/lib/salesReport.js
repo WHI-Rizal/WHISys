@@ -127,6 +127,9 @@ export function buildSalesReport({ bookings = [], packages = [], jamaahById = {}
 /**
  * Bangun worksheet SheetJS sesuai template konsultan. DPP dan Total Tagihan
  * berupa RUMUS Excel (=SUM...) supaya konsultan bisa menelusuri hitungannya.
+ * Tiap "Update N" (biaya tambahan opsional) dapat 2 kolom: Keterangan (nama
+ * biayanya, mis. "Single Supplement") dan Nominal. SUM di Excel mengabaikan
+ * sel teks, jadi rumus DPP tetap benar walau kolom keterangan ikut di range.
  */
 export function buildSalesReportSheet(XLSX, { rows, maxUpdates, masa, basis, companyName }) {
   const nUpd = Math.max(1, maxUpdates);
@@ -134,25 +137,28 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, masa, basis, com
   // indeks kolom
   const C = { trip: 0, tgl: 1, nama: 2, nik: 3, harga: 4 };
   const updStart = 5;
-  const cDiskon = updStart + nUpd;
+  const cUpdName = (k) => updStart + 2 * k;
+  const cUpdAmt = (k) => updStart + 2 * k + 1;
+  const cDiskon = updStart + 2 * nUpd;
   const cDpp = cDiskon + 1;
   const cPpn = cDpp + 1;
   const cTotal = cPpn + 1;
-  const cKet = cTotal + 1;
-  const cKode = cKet + 1;
+  const cKode = cTotal + 1;
   const lastCol = cKode;
+  const isNameCol = (c) => c >= updStart && c < cDiskon && (c - updStart) % 2 === 0;
 
   const aoa = [];
   aoa.push([`Laporan Penjualan ${companyName || 'PT Wisata Halal Indonesia'}`]);
   aoa.push([`Masa ${masaLabel(masa)} — berdasarkan ${basis === 'transaction' ? 'tanggal transaksi booking' : 'tanggal keberangkatan'}. Nominal Harga Paket, Update dan Diskon sebelum PPN (skema exclude, PPN 1,1% = 11% x 10% DPP Nilai Lain).`]);
   const h1 = new Array(lastCol + 1).fill('');
   h1[C.harga] = 'Harga';
+  for (let k = 0; k < nUpd; k++) h1[cUpdName(k)] = `Update ${k + 1}`;
   const h2 = new Array(lastCol + 1).fill('');
   h2[C.trip] = 'Trip'; h2[C.tgl] = 'Tanggal Keberangkatan'; h2[C.nama] = 'Nama'; h2[C.nik] = 'NIK';
   h2[C.harga] = 'Harga Paket';
-  for (let k = 0; k < nUpd; k++) h2[updStart + k] = `Update ${k + 1}`;
+  for (let k = 0; k < nUpd; k++) { h2[cUpdName(k)] = 'Keterangan'; h2[cUpdAmt(k)] = 'Nominal'; }
   h2[cDiskon] = 'Diskon'; h2[cDpp] = 'DPP'; h2[cPpn] = 'PPN 1,1%'; h2[cTotal] = 'Total Tagihan';
-  h2[cKet] = 'Keterangan Update'; h2[cKode] = 'Kode Booking';
+  h2[cKode] = 'Kode Booking';
   aoa.push(h1, h2);
   const firstDataRow = aoa.length + 1; // 1-based Excel row
 
@@ -160,10 +166,12 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, masa, basis, com
     const line = new Array(lastCol + 1).fill('');
     line[C.trip] = r.trip; line[C.tgl] = r.tanggalTrip; line[C.nama] = r.nama; line[C.nik] = r.nik;
     line[C.harga] = r.hargaPaket;
-    for (let k = 0; k < nUpd; k++) line[updStart + k] = r.updates[k] ?? '';
+    for (let k = 0; k < nUpd; k++) {
+      line[cUpdName(k)] = r.updateNames[k] ?? '';
+      line[cUpdAmt(k)] = r.updates[k] ?? '';
+    }
     line[cDiskon] = r.diskon || '';
     line[cPpn] = r.ppn;
-    line[cKet] = r.updateNames.map((n, i) => `Update ${i + 1}: ${n}`).join('; ');
     line[cKode] = r.bookingCode;
     aoa.push(line);
   });
@@ -178,24 +186,22 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, masa, basis, com
   const setF = (c, r, f) => { ws[`${col(c)}${r}`] = { t: 'n', f, z: numFmt }; };
   const setFmt = (c, r) => { const cell = ws[`${col(c)}${r}`]; if (cell && cell.t === 'n') cell.z = numFmt; };
   for (let r = firstDataRow; r <= lastDataRow; r++) {
-    // DPP = Harga Paket + semua Update - Diskon ; Total = DPP + PPN
+    // DPP = Harga Paket + semua Nominal Update - Diskon ; Total = DPP + PPN
     setF(cDpp, r, `SUM(${col(C.harga)}${r}:${col(cDiskon - 1)}${r})-${col(cDiskon)}${r}`);
     setF(cTotal, r, `${col(cDpp)}${r}+${col(cPpn)}${r}`);
-    for (let c = C.harga; c <= cPpn; c++) setFmt(c, r);
+    for (let c = C.harga; c <= cPpn; c++) if (!isNameCol(c)) setFmt(c, r);
     const nikCell = ws[`${col(C.nik)}${r}`];
     if (nikCell) { nikCell.t = 's'; nikCell.v = String(nikCell.v || ''); }
   }
   if (rows.length) {
-    for (let c = C.harga; c <= cTotal; c++) setF(c, totalRow, `SUM(${col(c)}${firstDataRow}:${col(c)}${lastDataRow})`);
+    for (let c = C.harga; c <= cTotal; c++) if (!isNameCol(c)) setF(c, totalRow, `SUM(${col(c)}${firstDataRow}:${col(c)}${lastDataRow})`);
   }
   ws['!ref'] = XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: lastCol, r: totalRow - 1 } });
-  ws['!merges'] = [
-    { s: { r: 2, c: C.harga }, e: { r: 2, c: cDiskon } },
-  ];
+  ws['!merges'] = Array.from({ length: nUpd }, (_, k) => ({ s: { r: 2, c: cUpdName(k) }, e: { r: 2, c: cUpdAmt(k) } }));
   ws['!cols'] = [
     { wch: 34 }, { wch: 38 }, { wch: 28 }, { wch: 19 }, { wch: 14 },
-    ...new Array(nUpd).fill({ wch: 12 }),
-    { wch: 12 }, { wch: 15 }, { wch: 12 }, { wch: 16 }, { wch: 40 }, { wch: 16 },
+    ...Array.from({ length: nUpd }, () => [{ wch: 24 }, { wch: 12 }]).flat(),
+    { wch: 12 }, { wch: 15 }, { wch: 12 }, { wch: 16 }, { wch: 16 },
   ];
   ws['!autofilter'] = { ref: `A4:${col(lastCol)}${lastDataRow}` };
   return ws;
