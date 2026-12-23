@@ -56,6 +56,7 @@ import EquipmentModule from './EquipmentModule';
 import AgentsModule from './AgentsModule';
 import ActivityLogModule from './ActivityLogModule';
 import ManagerDashboardModule from './ManagerDashboardModule';
+import ChatPanel from '../../components/ChatPanel';
 
 const formatDateDDMMYYYY = (dateString) => {
   if (!dateString || dateString === '-') return '-';
@@ -1151,6 +1152,9 @@ export default function DashboardPage() {
         )}
 
       </main>
+
+      {/* RUANG OBROLAN — panel melayang pojok kanan bawah, untuk semua staf login */}
+      {userProfile && !userProfile.roleUnassigned && <ChatPanel profile={userProfile} theme={theme} />}
 
       {/* MODAL GANTI PASSWORD (SELF-SERVICE) — bisa dibuka user role apapun
           lewat ikon kunci di pojok kiri bawah sidebar, di sebelah tombol Logout. */}
