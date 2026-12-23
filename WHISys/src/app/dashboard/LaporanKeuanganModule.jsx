@@ -6,7 +6,7 @@ import { collection, getDocs, doc, getDoc, addDoc, updateDoc, deleteDoc, query, 
 import {
   BookOpen, Wallet, TrendingUp, Scale, Users, RefreshCw, Download,
   ChevronDown, ChevronRight, ShieldCheck, X, BarChart3, CheckCircle2, RotateCcw, Receipt, ListChecks,
-  Clock, ArrowDownLeft, ArrowUpRight, Eye, Pencil, Trash2, AlertTriangle, ArrowLeftRight
+  Clock, ArrowDownLeft, ArrowUpRight, Eye, Pencil, Trash2, AlertTriangle, ArrowLeftRight, FileText
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -28,6 +28,7 @@ import {
 } from '../../lib/journal';
 import { parseBankStatementFile } from '../../lib/bankStatementParser';
 import IntercompanyTab from './IntercompanyTab';
+import SalesReportTab from './SalesReportTab';
 
 const DEFAULT_COMPANY_PROFILE = {
   name: 'PT. WISATA HALAL INTERNASIONAL',
@@ -1251,6 +1252,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
           { key: 'margin_analysis', label: 'Analisa Margin', icon: ArrowUpRight },
           { key: 'bank_reconciliation', label: 'Rekonsiliasi Bank', icon: RefreshCw },
           { key: 'tax_ppn', label: 'Pajak (PPN)', icon: Receipt },
+          { key: 'sales_report', label: 'Sales Report', icon: FileText },
           ...(isSuperAdmin || (currentUser?.role || '').toLowerCase() === 'finance'
             ? [{ key: 'intercompany', label: 'Hutang Piutang Antar PT', icon: ArrowLeftRight }]
             : []),
@@ -1273,6 +1275,9 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
       )}
       {activeTab === 'trial_balance' && (
         <TrialBalanceTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} />
+      )}
+      {activeTab === 'sales_report' && (
+        <SalesReportTab styles={styles} isDark={isDark} bookingsList={bookingsList} packagesList={packagesList} companyProfile={companyProfile} currentUser={currentUser} />
       )}
       {activeTab === 'tax_ppn' && (
         <TaxPpnTab styles={styles} isDark={isDark} currentUser={currentUser} journalEntries={journalEntries} financialAccounts={financialAccounts} onRefresh={fetchData} />
