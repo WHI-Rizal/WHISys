@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   collection, query, orderBy, limit, onSnapshot, addDoc, updateDoc, doc, setDoc, getDocs,
-  serverTimestamp, arrayUnion, arrayRemove, FieldPath, startAfter,
+  serverTimestamp, arrayUnion, arrayRemove, FieldPath, startAfter, where, Timestamp,
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { MessageCircle, X, Send, Smile, Trash2, Loader2 } from 'lucide-react';
@@ -98,16 +98,30 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
   }, [uid, myName, myRole]);
 
-  // --- baca daftar online: sekali saat panel dibuka + tiap 5 menit selama terbuka ---
+  // --- daftar online: listener LANGSUNG (bukan getDocs) selama panel terbuka ---
+  // Dulu pakai getDocs, padahal getDocs koleksi utuh ikut di-cache per tab oleh
+  // fsShim (90 dtk × mode hemat/ketat sampai 15 menit) — akibatnya staf yang
+  // baru online nggak kelihatan. onSnapshot tidak di-cache. Filter lastSeen
+  // supaya yang dibaca cuma staf yang aktif ~11 menit terakhir; listener
+  // dipasang ulang tiap 5 menit biar batas waktunya ikut maju.
+  const [presenceTick, setPresenceTick] = useState(0);
   useEffect(() => {
     if (!open || !uid) return undefined;
-    const load = () => getDocs(collection(db, 'chat_presence'))
-      .then((s) => setPresence(s.docs.map((d) => ({ id: d.id, ...d.data() }))))
-      .catch(() => {});
-    load();
-    const t = setInterval(load, PRESENCE_EVERY_MS);
+    const t = setInterval(() => setPresenceTick((x) => x + 1), PRESENCE_EVERY_MS);
     return () => clearInterval(t);
   }, [open, uid]);
+  useEffect(() => {
+    if (!open || !uid) return undefined;
+    const since = Timestamp.fromMillis(Date.now() - ONLINE_WITHIN_MS);
+    const unsub = onSnapshot(query(collection(db, 'chat_presence'), where('lastSeen', '>=', since)),
+      (s) => setPresence(s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))),
+      () => {});
+    return () => unsub();
+  }, [open, uid, presenceTick]);
+
+  // jam lokal untuk menghitung ulang "online" walau tidak ada data baru
+  const [nowTick, setNowTick] = useState(Date.now());
+  useEffect(() => { if (!open) return undefined; const t = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(t); }, [open]);
 
   const all = useMemo(() => {
     const seen = new Set(); const out = [];
@@ -117,10 +131,10 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
 
   const unread = useMemo(() => messages.filter((m) => m.uid !== uid && !m.deleted && toMillis(m) > lastRead).length, [messages, uid, lastRead]);
   const online = useMemo(() => {
-    const now = Date.now();
+    const now = nowTick;
     return presence.filter((p) => p.lastSeen?.toMillis && now - p.lastSeen.toMillis() < ONLINE_WITHIN_MS)
       .sort((a, b) => (a.id === uid ? -1 : b.id === uid ? 1 : String(a.name).localeCompare(String(b.name))));
-  }, [presence, uid]);
+  }, [presence, uid, nowTick]);
   const nameOf = (id) => (id === uid ? 'Anda' : presence.find((p) => p.id === id)?.name || 'Staf');
 
   // --- tandai sudah dibaca saat panel terbuka ---
