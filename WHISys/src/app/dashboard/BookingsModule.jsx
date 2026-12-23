@@ -7,6 +7,7 @@ import { BookOpen, Plus, Search, CheckCircle, Clock, X, Edit, Trash2, Wallet, Hi
 import { validateUploadFile, uploadDocumentFile, ALLOWED_UPLOAD_TYPES } from '@/lib/documentUpload';
 import { logActivity } from '../../lib/activityLog';
 import { calculatePPN, addPPN, splitGroupPPN, deriveGroupDppList } from '../../lib/ppn';
+import { postSystemChat } from '../../lib/chat';
 import { TRANSFER_TO_GROUP_METHOD, planGroupCancelTransfer, splitRefundByPaid } from '../../lib/groupCancelTransfer';
 import { getNextCustomerCode } from '../../lib/customerCode';
 import { postBookingCreated, postIncomePayment, postDepositTopup, postExcessToDeposit, postBookingCancelRefund, postJournalEntry, deleteJournalEntriesBySource, deleteAllJournalEntriesForBooking, resyncBookingCreatedJournalDate, ACC } from '../../lib/journal';
@@ -1204,6 +1205,38 @@ Terimakasih🙏`;
     return 'DP Paid';
   };
 
+  // RUANG OBROLAN (23 Des 2026): kabar otomatis ke ruang obrolan saat sebuah
+  // booking (atau seluruh anggota grup) baru saja LUNAS. Dicek dari status
+  // sebelumnya di daftar booking yang sedang dimuat, jadi booking yang memang
+  // sudah lunas dari dulu tidak diumumkan ulang. Gagal kirim = diabaikan.
+  const lunasSeenRef = useRef(new Set());
+  const announceLunas = (bookingId, status) => {
+    try {
+      if (status !== 'Full Payment') return;
+      const prior = bookings.find(b => b.id === bookingId);
+      if (!prior || prior.paymentStatus === 'Full Payment' || prior.status === 'cancelled' || prior.status === 'rescheduled') return;
+      lunasSeenRef.current.add(bookingId);
+      const tc = prior.closingSourceName ? ` · closing ${prior.closingSourceName}` : '';
+      if (prior.groupBookingCode) {
+        const members = bookings.filter(b => b.groupBookingCode === prior.groupBookingCode && b.status !== 'cancelled' && b.status !== 'rescheduled');
+        const allPaid = members.every(b => b.paymentStatus === 'Full Payment' || lunasSeenRef.current.has(b.id));
+        if (!allPaid) return;
+        postSystemChat(`💰 Grup ${prior.groupBookingCode} (${members.length} pax) — ${prior.packageName || 'paket'} sudah LUNAS${tc}. Alhamdulillah! 🎉`, `lunas_${prior.groupBookingCode}`);
+      } else {
+        postSystemChat(`💰 Booking ${prior.bookingCode || ''} — ${prior.packageName || 'paket'} sudah LUNAS${tc}. Alhamdulillah! 🎉`, `lunas_${prior.bookingCode || bookingId}`);
+      }
+    } catch { /* kabar obrolan bukan bagian penting transaksi */ }
+  };
+
+  // RUANG OBROLAN: kabar otomatis "closing baru" setelah booking tersimpan.
+  const announceClosing = (pax, pkg, code) => {
+    try {
+      const who = formData.closingSourceName || currentUser?.fullName || 'Tim WHI';
+      const dep = pkg?.departureDate ? ` (${String(pkg.departureDate).slice(0, 10).split('-').reverse().join('/')})` : '';
+      postSystemChat(`🎉 Closing baru! ${who} closing ${pax} pax — ${pkg?.name || 'paket'}${dep}. Barakallah! 🙌`, `closing_${code}`);
+    } catch { /* abaikan */ }
+  };
+
   const syncBookingTotalPaid = async (bookingId, totalTagihan) => {
     try {
       const q = query(collection(db, 'payments_income'), where('bookingId', '==', bookingId));
@@ -1218,6 +1251,7 @@ Terimakasih🙏`;
         dp2Paid,
         pelunasanPaid
       });
+      announceLunas(bookingId, status);
       return { totalPaidReal, status, dp2Paid, pelunasanPaid };
     } catch (err) {
       console.error("Gagal sinkronisasi pembayaran:", err);
@@ -6526,6 +6560,7 @@ Terimakasih🙏`;
             details: `Membuat booking baru ${bookingCode} untuk ${selectedJamaah.fullName || '-'}, paket ${selectedPkg.name}.`
           });
           lastCreatedCodesRef.current = [bookingCode];
+          announceClosing(1, selectedPkg, bookingCode);
 
         } else {
           // ===== REGISTRASI GROUP / MULTI-PAX (jadi 1 manifest, kode grup sama) =====
@@ -6707,6 +6742,7 @@ Terimakasih🙏`;
             details: `Membuat booking grup baru ${groupBookingCode} (${paxCount} peserta), paket ${selectedPkg.name}.`
           });
           lastCreatedCodesRef.current = [groupBookingCode];
+          announceClosing(paxCount, selectedPkg, groupBookingCode);
         }
       }
 
