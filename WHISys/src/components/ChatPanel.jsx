@@ -36,6 +36,32 @@ const dayStr = (ms) => {
 };
 const LAST_READ_KEY = (uid) => `whisys_chat_lastread_${uid}`;
 
+// ---- MENTION (@nama) — 23 Des 2026 ----
+// Mention disimpan sebagai teks biasa "@Nama Lengkap" di isi pesan (tidak
+// perlu ubah aturan Firestore). "@semua" = menyebut semua staf.
+const MENTION_ALL = 'semua';
+const escRe = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mentionsName = (text, name) => {
+  if (!text || !name) return false;
+  const re = new RegExp(`(^|\\s)@${escRe(name)}(?![\\p{L}\\p{N}])`, 'iu');
+  return re.test(text);
+};
+// Pecah teks jadi potongan biasa & potongan mention (untuk ditebalkan)
+const splitMentions = (text, names) => {
+  const list = [...new Set([MENTION_ALL, ...names.filter(Boolean)])].sort((a, b) => b.length - a.length);
+  if (!text || !list.length) return [{ t: text }];
+  const re = new RegExp(`@(${list.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+  const out = []; let last = 0; let m;
+  while ((m = re.exec(text))) {
+    if (m.index > 0 && !/\s/.test(text[m.index - 1])) continue;
+    if (m.index > last) out.push({ t: text.slice(last, m.index) });
+    out.push({ t: m[0], mention: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ t: text.slice(last) });
+  return out;
+};
+
 export default function ChatPanel({ profile, theme = 'dark' }) {
   const isDark = theme !== 'light' && theme !== 'terang';
   const uid = auth.currentUser?.uid || '';
@@ -49,6 +75,10 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState('');
+  const [directory, setDirectory] = useState([]);     // daftar staf untuk @mention
+  const [mentionQ, setMentionQ] = useState(null);     // { start, q } saat mengetik "@..."
+  const [mentionIdx, setMentionIdx] = useState(0);
+  const dirLoadedRef = useRef(false);
   const [sending, setSending] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [reactFor, setReactFor] = useState(null);
@@ -130,6 +160,58 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
   }, [older, messages]);
 
   const unread = useMemo(() => messages.filter((m) => m.uid !== uid && !m.deleted && toMillis(m) > lastRead).length, [messages, uid, lastRead]);
+  const isMentioningMe = (m) => m.type !== 'system' && m.uid !== uid && !m.deleted
+    && (mentionsName(m.text, myName) || mentionsName(m.text, MENTION_ALL));
+  const unreadMentions = useMemo(() => messages.filter((m) => toMillis(m) > lastRead && isMentioningMe(m)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [messages, uid, lastRead, myName]);
+
+  // Daftar staf untuk saran @mention: semua yang pernah membuka WHISys sejak
+  // ruang obrolan ada (koleksi chat_presence) + penulis pesan yang termuat.
+  const loadDirectory = () => {
+    if (dirLoadedRef.current) return;
+    dirLoadedRef.current = true;
+    getDocs(collection(db, 'chat_presence'))
+      .then((s) => setDirectory(s.docs.map((d) => ({ id: d.id, name: d.data().name, role: d.data().role }))))
+      .catch(() => { dirLoadedRef.current = false; });
+  };
+  const people = useMemo(() => {
+    const map = new Map();
+    directory.forEach((p) => { if (p.name) map.set(p.id, p); });
+    messages.forEach((m) => { if (m.type !== 'system' && m.name && !map.has(m.uid)) map.set(m.uid, { id: m.uid, name: m.name, role: m.role }); });
+    return [...map.values()].filter((p) => p.id !== uid).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }, [directory, messages, uid]);
+  const knownNames = useMemo(() => [myName, ...people.map((p) => p.name)], [people, myName]);
+  const suggestions = useMemo(() => {
+    if (!mentionQ) return [];
+    const q = mentionQ.q.toLowerCase();
+    const all = [{ id: '__all', name: MENTION_ALL, role: 'Sebut semua staf' }, ...people];
+    return all.filter((p) => String(p.name).toLowerCase().includes(q)).slice(0, 6);
+  }, [mentionQ, people]);
+
+  const updateMentionQuery = (value, caret) => {
+    const before = value.slice(0, caret);
+    const at = before.lastIndexOf('@');
+    if (at < 0 || (at > 0 && !/\s/.test(before[at - 1]))) { setMentionQ(null); return; }
+    const q = before.slice(at + 1);
+    if (q.length > 30 || /\n/.test(q) || /\s{2}/.test(q)) { setMentionQ(null); return; }
+    loadDirectory();
+    setMentionQ({ start: at, q });
+    setMentionIdx(0);
+  };
+  const pickMention = (p) => {
+    if (!mentionQ) return;
+    const el = inputRef.current;
+    const caret = el?.selectionStart ?? text.length;
+    const ins = `@${p.name} `;
+    const next = text.slice(0, mentionQ.start) + ins + text.slice(caret);
+    setText(next);
+    setMentionQ(null);
+    setTimeout(() => { if (el) { el.focus(); el.selectionStart = el.selectionEnd = mentionQ.start + ins.length; } }, 0);
+  };
+  const renderText = (t, mine) => splitMentions(t, knownNames).map((part, i) => (part.mention
+    ? <span key={i} className={`font-semibold rounded px-0.5 ${mine ? 'bg-white/20' : 'text-brand-500 bg-brand-500/10'}`}>{part.t}</span>
+    : <React.Fragment key={i}>{part.t}</React.Fragment>));
   const online = useMemo(() => {
     const now = nowTick;
     return presence.filter((p) => p.lastSeen?.toMillis && now - p.lastSeen.toMillis() < ONLINE_WITHIN_MS)
@@ -151,8 +233,8 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const base = document.title.replace(/^\(\d+\)\s*/, '');
-    document.title = unread > 0 ? `(${unread}) ${base}` : base;
-  }, [unread]);
+    document.title = unread > 0 ? `(${unreadMentions.length ? '@' : ''}${unread}) ${base}` : base;
+  }, [unread, unreadMentions.length]);
 
   // --- auto-scroll ke bawah kalau memang sedang di bawah ---
   useEffect(() => {
@@ -191,7 +273,7 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
         type: 'user', text: t, uid, name: myName, role: myRole,
         createdAt: serverTimestamp(), clientAt: new Date().toISOString(), reactions: {}, deleted: false,
       });
-      setText(''); setShowEmoji(false); atBottomRef.current = true;
+      setText(''); setShowEmoji(false); setMentionQ(null); atBottomRef.current = true;
     } catch (err) {
       setError(err?.code === 'permission-denied' ? 'Pesan ditolak — aturan keamanan Firestore belum di-publish.' : 'Gagal mengirim: ' + err.message);
     } finally {
@@ -247,12 +329,22 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
         >
           <MessageCircle className="w-6 h-6" />
           {unread > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
-              {unread > 99 ? '99+' : unread}
+            <span className={`absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full text-white text-[11px] font-bold flex items-center justify-center border-2 border-white ${unreadMentions.length ? 'bg-amber-500 animate-pulse' : 'bg-rose-500'}`}>
+              {unreadMentions.length ? '@' : ''}{unread > 99 ? '99+' : unread}
             </span>
           )}
         </button>
       )}
+      {!open && unreadMentions.length > 0 && (() => {
+        const m = unreadMentions[unreadMentions.length - 1];
+        return (
+          <button onClick={() => setOpen(true)}
+            className={`fixed bottom-[84px] right-5 z-40 max-w-[280px] text-left px-3 py-2 rounded-xl border shadow-xl text-xs ${isDark ? 'bg-slate-800 border-amber-500/40 text-slate-100' : 'bg-white border-amber-300 text-slate-800'}`}>
+            <span className="font-bold text-amber-500">@ {m.name}</span> menyebut Anda{unreadMentions.length > 1 ? ` (+${unreadMentions.length - 1})` : ''}
+            <span className="block mt-0.5 line-clamp-2 opacity-80">{m.text}</span>
+          </button>
+        );
+      })()}
 
       {open && (
         <div className={`fixed z-40 inset-0 sm:inset-auto sm:bottom-5 sm:right-5 sm:w-[380px] sm:h-[560px] sm:max-h-[calc(100vh-40px)] sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${C.panel}`}>
@@ -327,11 +419,11 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
                         {!mine && !grouped && <span className={`text-[10px] font-semibold mb-0.5 ml-1 ${C.sub}`}>{m.name}{m.role ? ` · ${m.role}` : ''}</span>}
                         <div className="relative group">
                           <div
-                            className={`px-3 py-1.5 rounded-2xl text-sm whitespace-pre-wrap break-words cursor-pointer ${m.deleted ? `italic opacity-60 ${C.bubble}` : (mine ? C.mine : C.bubble)} ${mine ? 'rounded-br-md' : 'rounded-bl-md'}`}
+                            className={`px-3 py-1.5 rounded-2xl text-sm whitespace-pre-wrap break-words cursor-pointer ${m.deleted ? `italic opacity-60 ${C.bubble}` : (mine ? C.mine : C.bubble)} ${mine ? 'rounded-br-md' : 'rounded-bl-md'} ${isMentioningMe(m) ? 'ring-2 ring-amber-400' : ''}`}
                             onClick={(e) => { e.stopPropagation(); if (!m.deleted) setReactFor(reactFor === m.id ? null : m.id); }}
                             title={timeStr(ms)}
                           >
-                            {m.deleted ? 'Pesan ini sudah dihapus' : m.text}
+                            {m.deleted ? 'Pesan ini sudah dihapus' : renderText(m.text, mine)}
                             <span className={`block text-[9px] mt-0.5 text-right ${mine ? 'text-white/70' : C.sub}`}>{timeStr(ms)}</span>
                           </div>
                           {!m.deleted && (mine || isSuper) && (
@@ -353,6 +445,21 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
 
           {error && <div className="px-3 py-1.5 text-[11px] bg-rose-500/10 text-rose-500 border-t border-rose-500/20">{error}</div>}
 
+          {/* Saran @mention */}
+          {mentionQ && suggestions.length > 0 && (
+            <div className={`border-t py-1 max-h-48 overflow-y-auto ${C.head}`}>
+              <p className={`px-3 pt-1 pb-0.5 text-[10px] ${C.sub}`}>Sebut seseorang (↑↓ pilih, Enter/Tab masukkan)</p>
+              {suggestions.map((p, i) => (
+                <button key={p.id} onMouseDown={(e) => { e.preventDefault(); pickMention(p); }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 text-left text-sm ${i === mentionIdx ? 'bg-brand-500/15' : 'hover:bg-black/10'}`}>
+                  <span className="w-6 h-6 rounded-full text-[9px] font-bold text-white flex items-center justify-center shrink-0" style={{ background: p.id === '__all' ? '#f59e0b' : `hsl(${hue(p.id)} 55% 45%)` }}>{p.id === '__all' ? '@' : initials(p.name)}</span>
+                  <span className="truncate">{p.name}</span>
+                  {p.role && <span className={`ml-auto text-[10px] truncate ${C.sub}`}>{p.role}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Pemilih emoji */}
           {showEmoji && (
             <div className={`border-t px-2 py-2 grid grid-cols-8 gap-0.5 max-h-40 overflow-y-auto ${C.head}`}>
@@ -370,9 +477,19 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
               rows={1}
               value={text}
               maxLength={CHAT_MAX_LEN}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-              placeholder="Tulis pesan... (Enter kirim, Shift+Enter baris baru)"
+              onChange={(e) => { setText(e.target.value); updateMentionQuery(e.target.value, e.target.selectionStart ?? e.target.value.length); }}
+              onClick={(e) => updateMentionQuery(e.target.value, e.target.selectionStart ?? 0)}
+              onBlur={() => setTimeout(() => setMentionQ(null), 150)}
+              onKeyDown={(e) => {
+                if (mentionQ && suggestions.length) {
+                  if (e.key === 'ArrowDown') { e.preventDefault(); setMentionIdx((i) => (i + 1) % suggestions.length); return; }
+                  if (e.key === 'ArrowUp') { e.preventDefault(); setMentionIdx((i) => (i - 1 + suggestions.length) % suggestions.length); return; }
+                  if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) { e.preventDefault(); pickMention(suggestions[mentionIdx] || suggestions[0]); return; }
+                  if (e.key === 'Escape') { e.preventDefault(); setMentionQ(null); return; }
+                }
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
+              }}
+              placeholder="Tulis pesan... (@ untuk sebut nama, Enter kirim)"
               className={`flex-1 resize-none rounded-xl border px-3 py-2 text-sm max-h-28 focus:outline-none focus:ring-2 focus:ring-brand-500/40 ${C.input}`}
             />
             <button onClick={send} disabled={!text.trim() || sending} className="p-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-40" aria-label="Kirim">
