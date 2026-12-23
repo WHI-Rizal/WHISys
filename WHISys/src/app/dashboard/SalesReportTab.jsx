@@ -1,0 +1,202 @@
+'use client';
+
+// Tab "Sales Report" di Laporan Keuangan (23 Des 2026) — laporan penjualan
+// per jamaah untuk pelaporan PPN (permintaan konsultan pajak, persiapan PKP).
+// Template: Trip | Tgl Keberangkatan | Nama | NIK | Harga Paket |
+// Update 1..N (biaya tambahan opsional) | Diskon | DPP | PPN | Total Tagihan.
+// Logika hitung: src/lib/salesReport.js.
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where, documentId } from 'firebase/firestore';
+import { Download, FileSpreadsheet, AlertTriangle } from 'lucide-react';
+import { buildSalesReport, buildSalesReportSheet, masaLabel } from '../../lib/salesReport';
+import { logActivity } from '../../lib/activityLog';
+
+const formatRp = (n) => Math.round(Number(n) || 0).toLocaleString('id-ID');
+const thisMonth = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+
+export default function SalesReportTab({ styles, isDark, bookingsList = [], packagesList = [], companyProfile, currentUser }) {
+  const [masa, setMasa] = useState(thisMonth());
+  const [basis, setBasis] = useState('departure');
+  const [pkgType, setPkgType] = useState('');
+  const [search, setSearch] = useState('');
+  const [jamaahById, setJamaahById] = useState({});
+  const [loadingNik, setLoadingNik] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const pkgTypes = useMemo(() => [...new Set(packagesList.map((p) => p.type).filter(Boolean))].sort(), [packagesList]);
+  const pkgOk = useMemo(() => {
+    if (!pkgType) return null;
+    return new Set(packagesList.filter((p) => p.type === pkgType).map((p) => p.id));
+  }, [pkgType, packagesList]);
+
+  const report = useMemo(() => buildSalesReport({
+    bookings: pkgOk ? bookingsList.filter((b) => pkgOk.has(b.packageId)) : bookingsList,
+    packages: packagesList, jamaahById, masa, basis,
+  }), [bookingsList, packagesList, jamaahById, masa, basis, pkgOk]);
+
+  // NIK diambil dari master jamaah — cuma jamaah yang ada di laporan ini
+  // (bukan seluruh koleksi) supaya hemat kuota baca Firestore.
+  const neededIds = useMemo(() => {
+    const ids = new Set();
+    for (const r of report.rows) {
+      const b = bookingsList.find((x) => x.id === r.id);
+      if (b?.jamaahId && !jamaahById[b.jamaahId]) ids.add(b.jamaahId);
+    }
+    return [...ids];
+  }, [report.rows, bookingsList, jamaahById]);
+
+  useEffect(() => {
+    if (!neededIds.length) return undefined;
+    let cancelled = false;
+    (async () => {
+      setLoadingNik(true);
+      try {
+        const found = {};
+        for (let i = 0; i < neededIds.length; i += 30) {
+          const chunk = neededIds.slice(i, i + 30);
+          const snap = await getDocs(query(collection(db, 'jamaah'), where(documentId(), 'in', chunk)));
+          snap.docs.forEach((d) => { found[d.id] = d.data(); });
+          chunk.forEach((id) => { if (!found[id]) found[id] = {}; });
+        }
+        if (!cancelled) setJamaahById((prev) => ({ ...prev, ...found }));
+      } catch (err) {
+        console.error('Gagal memuat NIK jamaah:', err);
+      } finally {
+        if (!cancelled) setLoadingNik(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [neededIds]);
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return report.rows;
+    return report.rows.filter((r) => [r.trip, r.nama, r.nik, r.bookingCode].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [report.rows, search]);
+
+  const nUpd = Math.max(1, report.maxUpdates);
+  const missingNik = report.rows.filter((r) => !r.nik).length;
+
+  const handleExport = async () => {
+    if (!report.rows.length || exporting) return;
+    setExporting(true);
+    try {
+      const XLSX = await import('xlsx');
+      const ws = buildSalesReportSheet(XLSX, {
+        rows: report.rows, maxUpdates: report.maxUpdates, masa, basis,
+        companyName: companyProfile?.name,
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Laporan Penjualan');
+      const label = masaLabel(masa).replace(/\s+/g, ' ');
+      XLSX.writeFile(wb, `Sales Report ${label}${pkgType ? ` - ${pkgType}` : ''}.xlsx`);
+      logActivity({
+        userId: currentUser?.uid, userName: currentUser?.fullName || currentUser?.email, userRole: currentUser?.role,
+        action: 'export', module: 'Laporan Keuangan', targetLabel: `Sales Report ${label}`,
+        details: `Unduh Sales Report masa ${label} (${basis === 'transaction' ? 'tgl transaksi' : 'tgl keberangkatan'}), ${report.rows.length} pax.`,
+      });
+    } catch (err) {
+      alert('Gagal membuat file Excel: ' + err.message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const th = `px-3 py-2 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap`;
+  const td = `px-3 py-2 text-xs whitespace-nowrap`;
+
+  return (
+    <div className="space-y-4">
+      <div className={`${styles.cardBg} border rounded-xl p-4 space-y-3`}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className={`text-base font-bold flex items-center gap-2 ${styles.textTitle}`}>
+              <FileSpreadsheet className="w-4 h-4 text-emerald-500" /> Sales Report (Laporan Penjualan)
+            </h3>
+            <p className={`text-xs ${styles.textSub}`}>Per jamaah, untuk pelaporan PPN. Harga Paket, Update dan Diskon adalah nilai sebelum PPN.</p>
+          </div>
+          <button onClick={handleExport} disabled={!report.rows.length || exporting}
+            className="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 disabled:opacity-40">
+            <Download className="w-3.5 h-3.5" /> {exporting ? 'Membuat...' : 'Unduh Excel'}
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2 items-end">
+          <label className={`text-[11px] ${styles.textSub}`}>Masa (bulan)
+            <input type="month" value={masa} onChange={(e) => setMasa(e.target.value)} className={`block mt-1 border rounded-lg px-2 py-1.5 text-xs ${styles.inputBg}`} />
+          </label>
+          <label className={`text-[11px] ${styles.textSub}`}>Dasar periode
+            <select value={basis} onChange={(e) => setBasis(e.target.value)} className={`block mt-1 border rounded-lg px-2 py-1.5 text-xs ${styles.inputBg}`}>
+              <option value="departure">Tanggal keberangkatan trip</option>
+              <option value="transaction">Tanggal transaksi booking</option>
+            </select>
+          </label>
+          <label className={`text-[11px] ${styles.textSub}`}>Jenis paket
+            <select value={pkgType} onChange={(e) => setPkgType(e.target.value)} className={`block mt-1 border rounded-lg px-2 py-1.5 text-xs ${styles.inputBg}`}>
+              <option value="">Semua</option>
+              {pkgTypes.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <label className={`text-[11px] flex-1 min-w-[180px] ${styles.textSub}`}>Cari
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Trip, nama, NIK, kode booking" className={`block w-full mt-1 border rounded-lg px-2 py-1.5 text-xs ${styles.inputBg}`} />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            ['Jumlah pax', report.rows.length.toLocaleString('id-ID')],
+            ['DPP', `Rp ${formatRp(report.totals.dpp)}`],
+            ['PPN 1,1%', `Rp ${formatRp(report.totals.ppn)}`],
+            ['Total Tagihan', `Rp ${formatRp(report.totals.total)}`],
+          ].map(([k, v]) => (
+            <div key={k} className={`${styles.innerBg} border rounded-lg px-3 py-2`}>
+              <p className={`text-[10px] uppercase ${styles.textSub}`}>{k}</p>
+              <p className={`text-sm font-bold ${styles.textTitle}`}>{v}</p>
+            </div>
+          ))}
+        </div>
+        {(missingNik > 0 && !loadingNik) && (
+          <p className="text-[11px] text-amber-500 flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> {missingNik} jamaah belum ada NIK di Master Jamaah.</p>
+        )}
+      </div>
+
+      <div className={`${styles.cardBg} border rounded-xl overflow-x-auto`}>
+        <table className="w-full text-left">
+          <thead className={styles.tableHeaderBg}>
+            <tr>
+              <th className={th}>Trip</th><th className={th}>Tanggal Keberangkatan</th><th className={th}>Nama</th><th className={th}>NIK</th>
+              <th className={`${th} text-right`}>Harga Paket</th>
+              {Array.from({ length: nUpd }, (_, k) => <th key={k} className={`${th} text-right`}>Update {k + 1}</th>)}
+              <th className={`${th} text-right`}>Diskon</th><th className={`${th} text-right`}>DPP</th>
+              <th className={`${th} text-right`}>PPN 1,1%</th><th className={`${th} text-right`}>Total Tagihan</th>
+            </tr>
+          </thead>
+          <tbody className={`divide-y ${styles.tableRowBorder}`}>
+            {shown.length === 0 && (
+              <tr><td colSpan={9 + nUpd} className={`px-3 py-8 text-center text-xs ${styles.textSub}`}>Tidak ada penjualan di masa {masaLabel(masa)}.</td></tr>
+            )}
+            {shown.map((r) => (
+              <tr key={r.id} className={styles.textTitle}>
+                <td className={td}>{r.trip}<span className={`block text-[10px] ${styles.textSub}`}>{r.bookingCode}</span></td>
+                <td className={td}>{r.tanggalTrip}</td>
+                <td className={td}>{r.nama}</td>
+                <td className={td}>{r.nik || (loadingNik ? '…' : <span className="text-amber-500">-</span>)}</td>
+                <td className={`${td} text-right`}>{formatRp(r.hargaPaket)}</td>
+                {Array.from({ length: nUpd }, (_, k) => (
+                  <td key={k} className={`${td} text-right`} title={r.updateNames[k] || ''}>{r.updates[k] != null ? formatRp(r.updates[k]) : ''}</td>
+                ))}
+                <td className={`${td} text-right`}>{r.diskon ? formatRp(r.diskon) : ''}</td>
+                <td className={`${td} text-right`}>{formatRp(r.dpp)}</td>
+                <td className={`${td} text-right`}>{formatRp(r.ppn)}</td>
+                <td className={`${td} text-right font-semibold`}>{formatRp(r.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={`text-[11px] ${styles.textSub}`}>
+        Booking batal/reschedule dan Tour Leader tidak dimasukkan. Arahkan kursor ke angka Update untuk melihat nama biayanya; di Excel tercantum di kolom Keterangan Update.
+      </p>
+    </div>
+  );
+}
