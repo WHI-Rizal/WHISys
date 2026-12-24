@@ -173,7 +173,7 @@ export default function SalesReportTab({ styles, isDark, bookingsList = [], pack
         <table className="w-full text-left">
           <thead className={styles.tableHeaderBg}>
             <tr>
-              <th className={th}>Trip</th><th className={th}>Tanggal Keberangkatan</th><th className={th}>Nama</th><th className={th}>NIK</th>
+              <th className={th}>Trip</th><th className={th}>Jenis Paket</th><th className={th}>Tanggal Keberangkatan</th><th className={th}>Nama</th><th className={th}>NIK</th>
               <th className={`${th} text-right`}>Harga Paket</th>
               {Array.from({ length: nUpd }, (_, k) => <th key={k} className={`${th} text-right`}>Update {k + 1}</th>)}
               <th className={`${th} text-right`}>Diskon</th><th className={`${th} text-right`}>DPP</th>
@@ -184,11 +184,12 @@ export default function SalesReportTab({ styles, isDark, bookingsList = [], pack
           </thead>
           <tbody className={`divide-y ${styles.tableRowBorder}`}>
             {shown.length === 0 && (
-              <tr><td colSpan={15 + nUpd} className={`px-3 py-8 text-center text-xs ${styles.textSub}`}>Tidak ada penjualan di masa {masaLabel(masa)}.</td></tr>
+              <tr><td colSpan={16 + nUpd} className={`px-3 py-8 text-center text-xs ${styles.textSub}`}>Tidak ada penjualan di masa {masaLabel(masa)}.</td></tr>
             )}
             {shown.map((r) => (
               <tr key={r.id} className={styles.textTitle}>
                 <td className={td}>{r.trip}<span className={`block text-[10px] ${styles.textSub}`}>{r.bookingCode}</span></td>
+                <td className={td}>{r.jenis}</td>
                 <td className={td}>{r.tanggalTrip}</td>
                 <td className={td}>{r.nama}</td>
                 <td className={td}>{r.nik || (loadingNik ? '…' : <span className="text-amber-500">-</span>)}</td>
@@ -233,18 +234,19 @@ export default function SalesReportTab({ styles, isDark, bookingsList = [], pack
         <table className="w-full text-left">
           <thead className={styles.tableHeaderBg}>
             <tr>
-              <th className={th}>Trip</th><th className={th}>Nama</th><th className={th}>NIK</th><th className={th}>Tgl Uang Masuk</th>
+              <th className={th}>Trip</th><th className={th}>Jenis Paket</th><th className={th}>Nama</th><th className={th}>NIK</th><th className={th}>Tgl Uang Masuk</th>
               <th className={`${th} text-right`}>Uang Masuk</th><th className={`${th} text-right`}>Refund</th><th className={th}>Tgl Batal</th>
               <th className={`${th} text-right`}>DP Hangus</th><th className={`${th} text-right`}>DPP</th><th className={`${th} text-right`}>PPN 1,1%</th>
             </tr>
           </thead>
           <tbody className={`divide-y ${styles.tableRowBorder}`}>
             {cancel.rows.length === 0 && (
-              <tr><td colSpan={10} className={`px-3 py-6 text-center text-xs ${styles.textSub}`}>Tidak ada pembatalan dengan DP hangus yang uangnya masuk di {masaLabel(masa)}.</td></tr>
+              <tr><td colSpan={11} className={`px-3 py-6 text-center text-xs ${styles.textSub}`}>Tidak ada pembatalan dengan DP hangus yang uangnya masuk di {masaLabel(masa)}.</td></tr>
             )}
             {cancel.rows.map((r) => (
               <tr key={r.id} className={styles.textTitle}>
                 <td className={td}>{r.trip}<span className={`block text-[10px] ${styles.textSub}`}>{r.bookingCode}</span></td>
+                <td className={td}>{r.jenis}</td>
                 <td className={td}>{r.nama}</td>
                 <td className={td}>{r.nik || (loadingNik ? '…' : <span className="text-amber-500">-</span>)}</td>
                 <td className={td}>{r.tglMasuk.map(tglPendek).join(', ')}</td>
