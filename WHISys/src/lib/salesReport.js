@@ -139,6 +139,7 @@ export function buildSalesReport({ bookings = [], packages = [], jamaahById = {}
       id: b.id,
       bookingCode: b.groupBookingCode || b.bookingCode || '',
       trip: b.packageName || pkg?.name || '-',
+      jenis: pkg?.type || '-',
       departureDate: dep,
       tanggalTrip: pkg ? rentangTrip(pkg) : (dep ? tglPanjang(dep) : '-'),
       transactionDate: trx,
@@ -212,6 +213,7 @@ export function buildCancelReport({ bookings = [], packages = [], jamaahById = {
       id: b.id,
       bookingCode: b.bookingCode || b.groupBookingCode || '',
       trip: b.packageName || pkg?.name || '-',
+      jenis: pkg?.type || '-',
       tanggalTrip: pkg ? rentangTrip(pkg) : (dep ? tglPanjang(dep) : '-'),
       nama: String(b.jamaahName || j.fullName || '-').trim(),
       nik: String(j.nik || b.nik || '').replace(/\s/g, ''),
@@ -244,8 +246,8 @@ export function buildCancelReport({ bookings = [], packages = [], jamaahById = {
 export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, cancelRows = [], masa, basis, companyName }) {
   const nUpd = Math.max(1, maxUpdates);
   const col = (i) => XLSX.utils.encode_col(i);
-  const C = { trip: 0, tgl: 1, nama: 2, nik: 3, harga: 4 };
-  const updStart = 5;
+  const C = { trip: 0, jenis: 1, tgl: 2, nama: 3, nik: 4, harga: 5 };
+  const updStart = 6;
   const cUpdName = (k) => updStart + 2 * k;
   const cUpdAmt = (k) => updStart + 2 * k + 1;
   const cDiskon = updStart + 2 * nUpd;
@@ -274,7 +276,7 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, canc
   PAY_STAGES.forEach((st, k) => { h1[cStTgl(k)] = STAGE_LABEL[st]; });
   h1[cPaid] = 'Uang Masuk (termasuk PPN)';
   const h2 = new Array(lastCol + 1).fill('');
-  h2[C.trip] = 'Trip'; h2[C.tgl] = 'Tanggal Keberangkatan'; h2[C.nama] = 'Nama'; h2[C.nik] = 'NIK';
+  h2[C.trip] = 'Trip'; h2[C.jenis] = 'Jenis Paket'; h2[C.tgl] = 'Tanggal Keberangkatan'; h2[C.nama] = 'Nama'; h2[C.nik] = 'NIK';
   h2[C.harga] = 'Harga Paket';
   for (let k = 0; k < nUpd; k++) { h2[cUpdName(k)] = 'Keterangan'; h2[cUpdAmt(k)] = 'Nominal'; }
   h2[cDiskon] = 'Diskon'; h2[cDpp] = 'DPP'; h2[cPpn] = 'PPN 1,1%'; h2[cTotal] = 'Total Tagihan';
@@ -287,7 +289,7 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, canc
 
   rows.forEach((r) => {
     const line = new Array(lastCol + 1).fill('');
-    line[C.trip] = r.trip; line[C.tgl] = r.tanggalTrip; line[C.nama] = r.nama; line[C.nik] = r.nik;
+    line[C.trip] = r.trip; line[C.jenis] = r.jenis; line[C.tgl] = r.tanggalTrip; line[C.nama] = r.nama; line[C.nik] = r.nik;
     line[C.harga] = r.hargaPaket;
     for (let k = 0; k < nUpd; k++) {
       line[cUpdName(k)] = r.updateNames[k] ?? '';
@@ -311,14 +313,14 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, canc
   aoa.push(tline);
 
   // ----- Bagian Pembatalan (DP Hangus) -----
-  const K = { trip: 0, tgl: 1, nama: 2, nik: 3, tglMasuk: 4, masuk: 5, setor: 6, refund: 7, tglBatal: 8, hangus: 9, dpp: 10, ppn: 11, kode: 12, alasan: 13 };
+  const K = { trip: 0, jenis: 1, tgl: 2, nama: 3, nik: 4, tglMasuk: 5, masuk: 6, setor: 7, refund: 8, tglBatal: 9, hangus: 10, dpp: 11, ppn: 12, kode: 13, alasan: 14 };
   aoa.push([], []);
   const cancelTitleRow = aoa.length + 1;
   aoa.push([`Pembatalan — DP Hangus (diakui penjualan, kena PPN 1,1%, dilaporkan di masa uang masuk: ${masaLabel(masa)})`]);
-  aoa.push(['Trip', 'Tanggal Keberangkatan', 'Nama', 'NIK', 'Tgl Uang Masuk', 'Uang Masuk (masa ini)', 'Total Setoran', 'Refund', 'Tgl Batal', 'DP Hangus (masa ini)', 'DPP', 'PPN 1,1%', 'Kode Booking', 'Alasan Batal']);
+  aoa.push(['Trip', 'Jenis Paket', 'Tanggal Keberangkatan', 'Nama', 'NIK', 'Tgl Uang Masuk', 'Uang Masuk (masa ini)', 'Total Setoran', 'Refund', 'Tgl Batal', 'DP Hangus (masa ini)', 'DPP', 'PPN 1,1%', 'Kode Booking', 'Alasan Batal']);
   const cFirst = aoa.length + 1;
   cancelRows.forEach((r) => {
-    aoa.push([r.trip, r.tanggalTrip, r.nama, r.nik, r.tglMasuk.map(tglPendek).join(', '), r.uangMasuk, r.totalSetor, r.refund || '',
+    aoa.push([r.trip, r.jenis, r.tanggalTrip, r.nama, r.nik, r.tglMasuk.map(tglPendek).join(', '), r.uangMasuk, r.totalSetor, r.refund || '',
       tglPendek(r.tglBatal), r.hangus, '', '', r.bookingCode, r.alasan]);
   });
   if (!cancelRows.length) aoa.push(['Tidak ada pembatalan dengan DP hangus di masa ini.']);
@@ -375,7 +377,7 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, canc
     { s: { r: 2, c: cPaid }, e: { r: 2, c: cPpnPaid } },
   ];
   const widths = new Array(Math.max(lastCol, K.alasan) + 1).fill(14);
-  [34, 38, 28, 19, 14].forEach((w, i) => { widths[i] = w; });
+  [34, 24, 38, 28, 19, 14].forEach((w, i) => { widths[i] = w; });
   for (let k = 0; k < nUpd; k++) { widths[cUpdName(k)] = 24; widths[cUpdAmt(k)] = 12; }
   PAY_STAGES.forEach((_, k) => { widths[cStTgl(k)] = 12; widths[cStAmt(k)] = 13; });
   widths[cKode] = Math.max(widths[cKode], 16);
