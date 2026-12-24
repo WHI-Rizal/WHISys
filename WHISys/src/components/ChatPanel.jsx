@@ -100,7 +100,8 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
     if (!uid) return undefined;
     const q = query(collection(db, 'chat_messages'), orderBy('createdAt', 'desc'), limit(CHAT_PAGE));
     const unsub = onSnapshot(q, (snap) => {
-      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+      // Kabar otomatis LUNAS sudah tidak dipakai (24 Des 2026): yang lama ikut disembunyikan.
+      const rows = snap.docs.filter((d) => !d.id.startsWith('sys_lunas_')).map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
       rows.reverse();
       setMessages(rows);
       setHasMore(snap.size >= CHAT_PAGE);
@@ -253,7 +254,7 @@ export default function ChatPanel({ profile, theme = 'dark' }) {
     setLoadingOlder(true);
     try {
       const s = await getDocs(query(collection(db, 'chat_messages'), orderBy('createdAt', 'desc'), startAfter(oldest.createdAt), limit(CHAT_PAGE)));
-      const rows = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const rows = s.docs.filter((d) => !d.id.startsWith('sys_lunas_')).map((d) => ({ id: d.id, ...d.data() }));
       setOlder((prev) => [...rows, ...prev]);
       setHasMore(s.size >= CHAT_PAGE);
     } catch (err) {
