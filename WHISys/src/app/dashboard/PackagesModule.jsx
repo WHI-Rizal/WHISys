@@ -1508,7 +1508,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
     setSortBy('');
   };
 
-  const isTourOrLA = formData.type === 'Wisata Halal Internasional' || formData.type === 'Land Arrangement (LA) Only' || formData.type === 'Visa Only';
+  const isTourOrLA = formData.type === 'Wisata Halal Internasional' || formData.type === 'Land Arrangement (LA) Only' || formData.type === 'Visa Only' || formData.type === 'Tiket Only';
   const isLAOnly = formData.type === 'Land Arrangement (LA) Only';
   // Visa Only: jual jasa pengurusan visa saja, tanpa flight/hotel. Pakai field Cakupan Layanan (laScope).
   const isVisaOnly = formData.type === 'Visa Only';
@@ -1722,10 +1722,11 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             >
               <option value="">-- Semua Destinasi / Jenis --</option>
               <option value="Umroh Regular">Umroh Regular</option>
-              <option value="Umroh VIP / Plus">Umroh VIP / Plus</option>
+              <option value="Umroh Plus">Umroh Plus</option>
               <option value="Haji Khusus / Furoda">Haji Khusus / Furoda</option>
               <option value="Wisata Halal Internasional">Wisata Halal Internasional</option>
               <option value="Land Arrangement (LA) Only">Land Arrangement (LA) Only</option>
+              <option value="Tiket Only">Tiket Only</option>
                     <option value="Visa Only">Visa Only</option>
             </select>
           </div>
@@ -1802,7 +1803,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                 <tr><td colSpan="7" className={`p-8 text-center ${styles.textSub}`}>Tidak ada paket yang sesuai dengan filter pencarian.</td></tr>
               ) : (
                 sortedPackages.map((pkg) => {
-                  const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only' || pkg.type === 'Visa Only';
+                  const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only' || pkg.type === 'Visa Only' || pkg.type === 'Tiket Only';
                   const { totalQuota, remainingQuota } = getPackageSeatInfo(pkg);
 
                   return (
@@ -1924,7 +1925,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
             <div className={`p-8 text-center text-xs ${styles.textSub}`}>Tidak ada paket yang sesuai dengan filter pencarian.</div>
           ) : (
             sortedPackages.map((pkg) => {
-              const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only' || pkg.type === 'Visa Only';
+              const isTourPkg = pkg.type === 'Wisata Halal Internasional' || pkg.type === 'Land Arrangement (LA) Only' || pkg.type === 'Visa Only' || pkg.type === 'Tiket Only';
               const { totalQuota, remainingQuota } = getPackageSeatInfo(pkg);
 
               return (
@@ -2310,10 +2311,11 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     }}
                   >
                     <option value="Umroh Regular">Umroh Regular</option>
-                    <option value="Umroh VIP / Plus">Umroh VIP / Plus</option>
+                    <option value="Umroh Plus">Umroh Plus</option>
                     <option value="Haji Khusus / Furoda">Haji Khusus / Furoda</option>
                     <option value="Wisata Halal Internasional">Wisata Halal Internasional</option>
                     <option value="Land Arrangement (LA) Only">Land Arrangement (LA) Only</option>
+                    <option value="Tiket Only">Tiket Only</option>
                     <option value="Visa Only">Visa Only</option>
                   </select>
                 </div>
