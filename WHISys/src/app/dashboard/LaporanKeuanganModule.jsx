@@ -210,6 +210,9 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('journal');
+  // Tab Kas & Bank sekarang punya 2 bagian (24 Des 2026): saldo & mutasi
+  // sistem, dan Rekonsiliasi Bank (dulu tab sendiri).
+  const [cashBankView, setCashBankView] = useState('system');
 
   const [journalEntries, setJournalEntries] = useState([]);
   const [chartOfAccounts, setChartOfAccounts] = useState(COA);
@@ -1250,7 +1253,6 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
           { key: 'cash_flow', label: 'Arus Kas', icon: TrendingUp },
           { key: 'ar_ap', label: 'Piutang & Hutang', icon: Users },
           { key: 'margin_analysis', label: 'Analisa Margin', icon: ArrowUpRight },
-          { key: 'bank_reconciliation', label: 'Rekonsiliasi Bank', icon: RefreshCw },
           { key: 'tax_ppn', label: 'Pajak (PPN)', icon: Receipt },
           { key: 'sales_report', label: 'Sales Report', icon: FileText },
           ...(isSuperAdmin || (currentUser?.role || '').toLowerCase() === 'finance'
@@ -1308,13 +1310,30 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
         />
       )}
       {activeTab === 'cash_bank' && (
-        <CashBankTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} journalEntries={journalEntries} migrationDone={migrationDone} onRefresh={fetchData} />
+        <div className="space-y-3">
+          <div className={`${styles.cardBg} border rounded-xl p-1.5 flex flex-wrap gap-1`}>
+            {[
+              { key: 'system', label: 'Saldo & Mutasi Sistem', icon: Wallet },
+              { key: 'reconciliation', label: 'Rekonsiliasi Bank (Mutasi Rekening Koran)', icon: RefreshCw },
+            ].map(v => (
+              <button
+                key={v.key}
+                onClick={() => setCashBankView(v.key)}
+                className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 border ${cashBankView === v.key ? styles.tabActive : `border-transparent ${styles.textSub} hover:${styles.textTitle}`}`}
+              >
+                <v.icon className="w-3.5 h-3.5" /> {v.label}
+              </button>
+            ))}
+          </div>
+          {cashBankView === 'system' ? (
+            <CashBankTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} journalEntries={journalEntries} migrationDone={migrationDone} onRefresh={fetchData} />
+          ) : (
+            <BankReconciliationTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} />
+          )}
+        </div>
       )}
       {activeTab === 'intercompany' && (
         <IntercompanyTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} operationalExpenses={operationalExpenses} onChanged={fetchData} />
-      )}
-      {activeTab === 'bank_reconciliation' && (
-        <BankReconciliationTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} />
       )}
     </div>
   );
@@ -3783,15 +3802,43 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
 
   const isSuperAdmin = (currentUser?.role || '').toLowerCase().includes('super');
 
-  const fetchReconciliationData = async () => {
+  // Data dimuat SESUAI FILTER TANGGAL (24 Des 2026). Dulu selalu 500 baris
+  // terbaru, jadi mutasi lama (mis. Sep–Okt) nggak pernah kelihatan & nggak
+  // bisa dicocokkan. Sekarang:
+  //  - tanpa tanggal  -> 500 baris terbaru (seperti dulu, hemat kuota)
+  //  - ada Dari/s.d   -> SEMUA baris bank di rentang itu (maks 3.000), plus
+  //    mutasi sistem rentang yang sama ±4 hari (buat saran kecocokan).
+  // Tanggal disimpan sebagai string ISO, jadi query rentang string aman.
+  const LINES_DEFAULT_LIMIT = 500;
+  const LINES_RANGE_LIMIT = 3000;
+  const [linesCapped, setLinesCapped] = useState(false);
+  const shiftDay = (ymd, days) => {
+    const d = new Date(`${ymd}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  const fetchReconciliationData = async (from = filterDateFrom, to = filterDateTo) => {
     setLoading(true);
     try {
+      const hasRange = Boolean(from || to);
+      const lineCons = [];
+      const mutCons = [];
+      if (from) {
+        lineCons.push(where('date', '>=', `${from}T00:00:00`));
+        mutCons.push(where('createdAt', '>=', `${shiftDay(from, -4)}T00:00:00`));
+      }
+      if (to) {
+        lineCons.push(where('date', '<=', `${to}T23:59:59.999Z`));
+        mutCons.push(where('createdAt', '<=', `${shiftDay(to, 4)}T23:59:59.999Z`));
+      }
+      const lineLimit = hasRange ? LINES_RANGE_LIMIT : LINES_DEFAULT_LIMIT;
       const [linesSnap, mutSnap] = await Promise.all([
-        getDocs(query(collection(db, 'bank_statement_lines'), orderBy('date', 'desc'), limit(500))),
-        getDocs(query(collection(db, 'account_mutations'), orderBy('createdAt', 'desc'), limit(500))),
+        getDocs(query(collection(db, 'bank_statement_lines'), ...lineCons, orderBy('date', 'desc'), limit(lineLimit))),
+        getDocs(query(collection(db, 'account_mutations'), ...mutCons, orderBy('createdAt', 'desc'), limit(hasRange ? 5000 : 500))),
       ]);
       setLines(linesSnap.docs.map(d => ({ id: d.id, ...d.data() })));
       setMutations(mutSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setLinesCapped(linesSnap.size >= lineLimit);
     } catch (err) {
       console.error('Gagal memuat data rekonsiliasi bank:', err);
       alert('Gagal memuat data rekonsiliasi bank: ' + err.message);
@@ -3799,7 +3846,14 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
     setLoading(false);
   };
 
-  useEffect(() => { fetchReconciliationData(); }, []);
+  // Muat ulang tiap kali rentang tanggal berubah (jeda 0,6 dtk biar nggak
+  // query berkali-kali selagi staf masih ngetik/klik tanggal).
+  useEffect(() => {
+    if (filterDateFrom && filterDateTo && filterDateFrom > filterDateTo) return undefined;
+    const t = setTimeout(() => { fetchReconciliationData(filterDateFrom, filterDateTo); }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterDateFrom, filterDateTo]);
 
   // Kandidat kecocokan buat 1 baris mutasi bank — dicari dari
   // account_mutations akun yang sama, arah yang sama (in/out), nominal
@@ -4099,6 +4153,13 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
           )}
         </div>
 
+        <div className={`mb-3 px-3 py-2 rounded-lg border text-[0.6875rem] ${linesCapped ? 'border-amber-500/40 bg-amber-500/10 text-amber-500' : `${styles.innerBg} ${styles.textSub}`}`}>
+          {(filterDateFrom || filterDateTo)
+            ? <>Menampilkan <b>semua</b> mutasi bank {filterDateFrom ? `dari ${formatDateDDMMYYYY(filterDateFrom)}` : ''} {filterDateTo ? `s/d ${formatDateDDMMYYYY(filterDateTo)}` : ''} ({lines.length} baris){linesCapped ? ` — terpotong di ${LINES_RANGE_LIMIT} baris, persempit rentang tanggalnya.` : '.'}</>
+            : <>Menampilkan {lines.length} baris mutasi bank <b>terbaru</b>{linesCapped ? ` (maks ${LINES_DEFAULT_LIMIT})` : ''}. Isi tanggal <b>Dari / s/d</b> di bawah untuk membuka periode yang lebih lama, mis. September–Oktober.</>}
+          {(filterDateFrom && filterDateTo && filterDateFrom > filterDateTo) && <span className="block text-rose-500">Tanggal "Dari" lebih besar dari "s/d".</span>}
+        </div>
+
         <div className="grid grid-cols-3 gap-2 mb-3">
           <div className={`p-3 rounded-lg ${styles.innerBg} border`}>
             <p className={`text-[0.6562rem] ${styles.textSub}`}>Belum Dicocokkan</p>
@@ -4264,7 +4325,7 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                       ) : (
                         <div className="flex items-center justify-between gap-2">
                           <p className={`text-[0.6562rem] ${styles.textSub} flex items-center gap-1`}>
-                            <AlertTriangle className="w-3 h-3 text-amber-500 flex-shrink-0" /> Nggak ada saran kecocokan otomatis — cek manual di tab Kas & Bank, atau tandai diabaikan kalau memang nggak ada padanannya.
+                            <AlertTriangle className="w-3 h-3 text-amber-500 flex-shrink-0" /> Nggak ada saran kecocokan otomatis — cek manual di bagian Saldo & Mutasi Sistem, atau tandai diabaikan kalau memang nggak ada padanannya.
                           </p>
                           <div className="flex gap-1.5 flex-shrink-0">
                             <button
