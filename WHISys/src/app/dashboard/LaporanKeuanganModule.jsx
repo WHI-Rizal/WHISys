@@ -4247,14 +4247,21 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
           </div>
         ) : (
           <div className="space-y-2">
+            <div className={`hidden md:grid grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] gap-2 px-3 text-[0.6562rem] font-semibold ${styles.textSub}`}>
+              <span>🏦 MUTASI BANK (rekening koran)</span><span /><span>💻 TRANSAKSI SISTEM (WHISys)</span>
+            </div>
             {filteredLines.map(line => {
               const suggested = findSuggestedMatch(line);
               const matchedMutation = line.matchedMutationId ? mutations.find(m => m.id === line.matchedMutationId) : null;
               return (
                 <div key={line.id} className={`p-3 rounded-lg border ${styles.innerBg} ${selectedLineIds.has(line.id) ? 'ring-2 ring-indigo-500' : ''}`}>
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                    <div className="flex items-start gap-2">
-                      {line.matchStatus === 'unmatched' && (
+                  {/* TAMPILAN 2 KOLOM (24 Des 2026): kiri = mutasi bank (rekening
+                      koran), kanan = transaksi sistem WHISys (saran / yang sudah
+                      dicocokkan). Di layar sempit kolomnya bertumpuk. */}
+                  <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] gap-2 items-stretch">
+                    {/* KIRI: mutasi bank */}
+                    <div className={`flex items-start gap-2 rounded-md border px-2.5 py-2 ${styles.cardBg}`}>
+                      {line.matchStatus === 'unmatched' ? (
                         <input
                           type="checkbox"
                           checked={selectedLineIds.has(line.id)}
@@ -4262,92 +4269,103 @@ function BankReconciliationTab({ styles, isDark, currentUser, financialAccounts 
                           className="mt-0.5 flex-shrink-0"
                           title="Centang buat cocokkan gabungan beberapa baris ke 1 mutasi sistem"
                         />
-                      )}
-                      <div>
-                        <p className={`text-xs font-medium ${styles.textTitle}`}>{line.description || '-'}</p>
-                        <p className={`text-[0.6562rem] ${styles.textSub} mt-0.5`}>
-                          {formatDateDDMMYYYY((line.date || '').slice(0, 10))} · {line.bankCode} · {accountLabel(line.accountId)}
+                      ) : <span className="w-[13px] flex-shrink-0" />}
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-[0.625rem] uppercase tracking-wide ${styles.textSub}`}>Mutasi bank · {formatDateDDMMYYYY((line.date || '').slice(0, 10))}</p>
+                        <p className={`text-xs font-medium break-words ${styles.textTitle}`}>{line.description || '-'}</p>
+                        <p className={`text-[0.6562rem] ${styles.textSub} mt-0.5`}>{accountLabel(line.accountId)}</p>
+                        <p className={`text-sm font-bold mt-1 ${(line.credit || 0) > 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                          {(line.credit || 0) > 0 ? '+' : '-'}{formatRp(line.debit || line.credit)}
                         </p>
                       </div>
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className={`text-sm font-bold ${(line.credit || 0) > 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                        {(line.credit || 0) > 0 ? '+' : '-'}{formatRp(line.debit || line.credit)}
-                      </p>
-                      <span className={`text-[0.6875rem] px-1.5 py-0.5 rounded-full font-bold ${
-                        line.matchStatus === 'matched' ? 'bg-emerald-500/15 text-emerald-500' :
-                        line.matchStatus === 'ignored' ? 'bg-slate-500/15 text-slate-400' : 'bg-amber-500/15 text-amber-500'
-                      }`}>
-                        {line.matchStatus === 'matched' ? 'COCOK' : line.matchStatus === 'ignored' ? 'DIABAIKAN' : 'BELUM COCOK'}
-                      </span>
+
+                    {/* PENGHUBUNG */}
+                    <div className={`hidden md:flex items-center justify-center text-base font-bold ${
+                      line.matchStatus === 'matched' ? 'text-emerald-500' : line.matchStatus === 'ignored' ? styles.textSub : suggested ? 'text-amber-500' : styles.textSub
+                    }`}>
+                      {line.matchStatus === 'matched' ? '=' : line.matchStatus === 'ignored' ? '–' : suggested ? '⇄' : '?'}
                     </div>
+
+                    {/* KANAN: transaksi sistem */}
+                    {line.matchStatus === 'matched' ? (
+                      <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 min-w-0">
+                        <p className="text-[0.625rem] uppercase tracking-wide text-emerald-500">Transaksi sistem · dicocokkan</p>
+                        {matchedMutation ? (
+                          <>
+                            <p className={`text-xs font-medium break-words ${styles.textTitle}`}>{matchedMutation.description}</p>
+                            <p className={`text-[0.6562rem] ${styles.textSub} mt-0.5`}>{formatDateDDMMYYYY((matchedMutation.createdAt || '').slice(0, 10))} · {accountLabel(matchedMutation.accountId)}</p>
+                            <p className={`text-sm font-bold mt-1 ${matchedMutation.type === 'in' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                              {matchedMutation.type === 'in' ? '+' : '-'}{formatRp(matchedMutation.amount)}
+                            </p>
+                          </>
+                        ) : (
+                          <p className={`text-[0.6562rem] ${styles.textSub}`}>Transaksi sistemnya di luar rentang tanggal yang dimuat — perlebar filter tanggal untuk melihat detailnya.</p>
+                        )}
+                      </div>
+                    ) : line.matchStatus === 'ignored' ? (
+                      <div className={`rounded-md border border-dashed px-2.5 py-2 min-w-0 ${styles.textSub}`}>
+                        <p className="text-[0.625rem] uppercase tracking-wide">Transaksi sistem</p>
+                        <p className="text-xs">Diabaikan — tidak perlu padanan di WHISys.</p>
+                      </div>
+                    ) : suggested ? (
+                      <div className="rounded-md border border-dashed border-amber-500/50 bg-amber-500/10 px-2.5 py-2 min-w-0">
+                        <p className="text-[0.625rem] uppercase tracking-wide text-amber-500">Transaksi sistem · saran</p>
+                        <p className={`text-xs font-medium break-words ${styles.textTitle}`}>{suggested.description}</p>
+                        <p className={`text-[0.6562rem] ${styles.textSub} mt-0.5`}>{formatDateDDMMYYYY((suggested.createdAt || '').slice(0, 10))} · {accountLabel(suggested.accountId)}</p>
+                        <p className={`text-sm font-bold mt-1 ${suggested.type === 'in' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                          {suggested.type === 'in' ? '+' : '-'}{formatRp(suggested.amount)}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className={`rounded-md border border-dashed px-2.5 py-2 min-w-0 flex flex-col justify-center ${styles.textSub}`}>
+                        <p className="text-[0.625rem] uppercase tracking-wide">Transaksi sistem</p>
+                        <p className="text-xs flex items-center gap-1"><AlertTriangle className="w-3 h-3 text-amber-500 flex-shrink-0" /> Belum ada padanan di WHISys</p>
+                        <p className="text-[0.6562rem] mt-0.5">Cek di bagian Saldo &amp; Mutasi Sistem, atau Abaikan kalau memang tidak perlu dicatat.</p>
+                      </div>
+                    )}
                   </div>
 
-                  {line.matchStatus === 'matched' && matchedMutation && (
-                    <div className={`mt-2 pt-2 border-t border-dashed text-[0.6562rem] ${styles.textSub} flex items-center justify-between gap-2`}>
-                      <span>Dicocokkan ke: {matchedMutation.description} ({formatDateDDMMYYYY((matchedMutation.createdAt || '').slice(0, 10))}) — oleh {line.matchedBy || '-'}</span>
-                      <button onClick={() => handleUnmatch(line)} disabled={savingLineId === line.id} className="text-rose-500 hover:text-rose-400 disabled:opacity-50 flex-shrink-0">Batalkan</button>
-                    </div>
-                  )}
-
-                  {line.matchStatus === 'unmatched' && (
-                    <div className="mt-2 pt-2 border-t border-dashed flex flex-col gap-1.5">
-                      {suggested ? (
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-1.5">
-                          <p className={`text-[0.6562rem] ${styles.textSub}`}>
-                            Saran kecocokan: <span className={styles.textTitle}>{suggested.description}</span> ({formatDateDDMMYYYY((suggested.createdAt || '').slice(0, 10))}, {formatRp(suggested.amount)})
-                          </p>
-                          <div className="flex gap-1.5 flex-shrink-0">
-                            <button
-                              onClick={() => handleConfirmMatch(line, suggested.id)}
-                              disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white text-[0.6562rem] font-medium rounded-md disabled:opacity-50"
-                            >
-                              Konfirmasi Cocok
-                            </button>
-                            <button
-                              onClick={() => handleIgnore(line)}
-                              disabled={savingLineId === line.id}
-                              className={`px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border ${styles.textSub}`}
-                            >
-                              Abaikan
-                            </button>
-                            <button
-                              onClick={() => handleDeleteLine(line)}
-                              disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
-                              title="Hapus permanen — dipakai buat beresin salah import (misal tanggal ketuker)"
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          <p className={`text-[0.6562rem] ${styles.textSub} flex items-center gap-1`}>
-                            <AlertTriangle className="w-3 h-3 text-amber-500 flex-shrink-0" /> Nggak ada saran kecocokan otomatis — cek manual di bagian Saldo & Mutasi Sistem, atau tandai diabaikan kalau memang nggak ada padanannya.
-                          </p>
-                          <div className="flex gap-1.5 flex-shrink-0">
-                            <button
-                              onClick={() => handleIgnore(line)}
-                              disabled={savingLineId === line.id}
-                              className={`px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border ${styles.textSub}`}
-                            >
-                              Abaikan
-                            </button>
-                            <button
-                              onClick={() => handleDeleteLine(line)}
-                              disabled={savingLineId === line.id}
-                              className="px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
-                              title="Hapus permanen — dipakai buat beresin salah import (misal tanggal ketuker)"
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* STATUS + TOMBOL */}
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className={`mr-auto text-[0.6875rem] px-1.5 py-0.5 rounded-full font-bold ${
+                      line.matchStatus === 'matched' ? 'bg-emerald-500/15 text-emerald-500' :
+                      line.matchStatus === 'ignored' ? 'bg-slate-500/15 text-slate-400' : 'bg-amber-500/15 text-amber-500'
+                    }`}>
+                      {line.matchStatus === 'matched' ? `COCOK${line.matchedBy ? ` · oleh ${line.matchedBy}` : ''}` : line.matchStatus === 'ignored' ? 'DIABAIKAN' : suggested ? 'BELUM COCOK · ADA SARAN' : 'BELUM COCOK'}
+                    </span>
+                    {line.matchStatus === 'matched' && (
+                      <button onClick={() => handleUnmatch(line)} disabled={savingLineId === line.id} className="px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50">Batalkan</button>
+                    )}
+                    {line.matchStatus === 'unmatched' && suggested && (
+                      <button
+                        onClick={() => handleConfirmMatch(line, suggested.id)}
+                        disabled={savingLineId === line.id}
+                        className="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white text-[0.6562rem] font-medium rounded-md disabled:opacity-50"
+                      >
+                        Konfirmasi Cocok
+                      </button>
+                    )}
+                    {line.matchStatus === 'unmatched' && (
+                      <>
+                        <button
+                          onClick={() => handleIgnore(line)}
+                          disabled={savingLineId === line.id}
+                          className={`px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border ${styles.textSub}`}
+                        >
+                          Abaikan
+                        </button>
+                        <button
+                          onClick={() => handleDeleteLine(line)}
+                          disabled={savingLineId === line.id}
+                          className="px-2.5 py-1 text-[0.6562rem] font-medium rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
+                          title="Hapus permanen — dipakai buat beresin salah import (misal tanggal ketuker)"
+                        >
+                          Hapus
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}
