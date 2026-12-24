@@ -131,7 +131,7 @@ export default function DetailPaketPage({ params }) {
   const harga = hargaMulai(pkg);
   const sold = isSoldOut(pkg);
   const isLAOnly = pkg.type === 'Land Arrangement (LA) Only';
-  const isUmrohHaji = pkg.type === 'Umroh Regular' || pkg.type === 'Umroh VIP / Plus' || pkg.type === 'Haji Khusus / Furoda';
+  const isUmrohHaji = pkg.type === 'Umroh Regular' || pkg.type === 'Umroh VIP / Plus' || pkg.type === 'Umroh Plus' || pkg.type === 'Haji Khusus / Furoda';
 
   const hargaRows = [
     { label: 'Harga Utama', value: pkg.priceMain },
