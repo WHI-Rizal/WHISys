@@ -14,7 +14,7 @@ import DateFieldID from '@/components/DateFieldID';
 import TaxPpnTab from './TaxPpnTab';
 import TrialBalanceTab from './TrialBalanceTab';
 import { logActivity } from '../../lib/activityLog';
-import { calculatePPN } from '../../lib/ppn';
+import { calculatePPN, isPpnExemptType } from '../../lib/ppn';
 import { buildRevenueTransactions, refundBookingIdsHittingRevenue, latestRecognitionEntry } from '../../lib/revenueAdjustments';
 import {
   COA, ACC, seedChartOfAccounts, fetchAllJournalEntries, fetchChartOfAccounts,
@@ -2393,7 +2393,8 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
 
   const plOmset = incomeInPeriod.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
   const plPpnBreakdown = incomeInPeriod.reduce((acc, curr) => {
-    const { dpp, ppn } = calculatePPN(curr.amount);
+    // Umroh Reguler / Haji: tanpa PPN (lib/ppn)
+    const { dpp, ppn } = calculatePPN(curr.amount, isPpnExemptType(findPackageForIncome(curr)));
     acc.dpp += dpp;
     acc.ppn += ppn;
     return acc;
@@ -2543,7 +2544,8 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       await updateDoc(doc(db, 'packages', pkgToRecognize.id), { revenueRecognized: true, recognizedAt: isoDate });
       await postRevenueRecognition({
         packageId: pkgToRecognize.id, packageName: pkgToRecognize.name, incomeTotal, vendorTotal,
-        date: isoDate, createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
+        date: isoDate, createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email,
+        ppnExempt: isPpnExemptType(pkgToRecognize)
       }).catch(err => console.error('Gagal posting jurnal akui pendapatan:', err));
       await onRefresh();
       setSelectedPackageForDetail(prev => prev && prev.id === pkgToRecognize.id ? { ...prev, revenueRecognized: true, recognizedAt: isoDate } : prev);
@@ -2592,7 +2594,8 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       } else {
         await postRevenueUnrecognition({
           packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
-          date: pkg.recognizedAt || new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email
+          date: pkg.recognizedAt || new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email,
+          ppnExempt: isPpnExemptType(pkg)
         }).catch(err => console.error('Gagal posting jurnal batal pengakuan pendapatan:', err));
       }
       await onRefresh();

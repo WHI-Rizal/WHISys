@@ -8,7 +8,7 @@
 // tests-crm/t_invoice.mjs membandingkan keluaran modul ini dengan kode di BookingsModule.jsx,
 // jadi kalau tampilan invoice di dashboard diubah, tes itu gagal sebagai pengingat untuk menyamakan.
 // =====================================================================
-import { calculatePPN, deriveGroupDppList } from './ppn';
+import { calculatePPN, deriveGroupDppList, isBookingPpnExempt } from './ppn';
 import { CrmError } from './crmConst';
 import { normalizePhone, findJamaahIdsByPhone } from './crmData';
 
@@ -259,10 +259,13 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
     // — kebalikan persis dari splitGroupPPN. Dulu DPP tiap pax dihitung
     // mundur sendiri-sendiri (total / 1,011) sehingga bisa meleset Rp1
     // (harga per pax tampil 23.899.999). DPP & PPN grup = jumlah per pax.
+    // Umroh Reguler / Haji: booking membawa flag ppnExempt (lib/ppn)
+    const invoicePpnExempt = isBookingPpnExempt(items[0], null);
     const { dppList: groupDppList, ppnList: groupPpnList } = deriveGroupDppList(
       items.map(b => Number(b.totalAmount) || 0),
       items.map(b => (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0)
-        - (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0))
+        - (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0)),
+      invoicePpnExempt
     );
     const ppnDpp = groupDppList.reduce((acc, d) => acc + d, 0);
     const ppnAmount = groupPpnList.reduce((acc, d) => acc + d, 0);
@@ -452,11 +455,11 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
             <td style="text-align: right; white-space: nowrap;">Rp ${ppnDpp.toLocaleString('id-ID')}</td>
           </tr>
           <tr style="font-size: 10px; color: #94a3b8;">
-            <td>PPN (1,1%):</td>
-            <td style="text-align: right; white-space: nowrap;">+ Rp ${ppnAmount.toLocaleString('id-ID')}</td>
+            <td>${invoicePpnExempt ? 'PPN:' : 'PPN (1,1%):'}</td>
+            <td style="text-align: right; white-space: nowrap;">${invoicePpnExempt ? 'Tidak dikenakan PPN' : `+ Rp ${ppnAmount.toLocaleString('id-ID')}`}</td>
           </tr>
           <tr style="border-top: 1px dashed #cbd5e1;">
-            <td style="font-weight: bold;">Total Tagihan (sudah + PPN):</td>
+            <td style="font-weight: bold;">${invoicePpnExempt ? 'Total Tagihan:' : 'Total Tagihan (sudah + PPN):'}</td>
             <td style="text-align: right; font-weight: bold; white-space: nowrap;">Rp ${totalAmount.toLocaleString('id-ID')}</td>
           </tr>
           <tr style="background-color: #f1f5f9; border-top: 1px solid #e2e8f0;">

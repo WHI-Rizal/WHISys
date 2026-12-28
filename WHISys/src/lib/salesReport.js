@@ -9,7 +9,7 @@
 // invoice). DPP & PPN per pax diurai persis seperti invoice grup
 // (deriveGroupDppList), jadi angkanya sama dengan yang tercetak di invoice.
 // =====================================================================
-import { deriveGroupDppList, calculatePPN } from './ppn';
+import { deriveGroupDppList, calculatePPN, isBookingPpnExempt } from './ppn';
 
 export const BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 export const masaLabel = (m) => { const [y, mm] = String(m || '').split('-'); return y && mm ? `${BULAN_ID[Number(mm) - 1]} ${y}` : (m || '-'); };
@@ -70,7 +70,7 @@ export const groupPaymentsByBooking = (payments = []) => {
 // Tahap tiap setoran — sama dengan modul Booking: pakai paymentStage kalau
 // ada; setoran lama tanpa tahap: ke-1 = DP Awal, ke-2 = DP 2, ke-3+ = Pelunasan.
 // Baris "Pindah ke Deposit" (isDepositConversion, nominal minus) = koreksi.
-export const summarizePayments = (list = []) => {
+export const summarizePayments = (list = [], ppnExempt = false) => {
   const stages = Object.fromEntries(PAY_STAGES.map((k) => [k, { amount: 0, dates: [] }]));
   let koreksi = 0;
   let idx = 0;
@@ -84,7 +84,7 @@ export const summarizePayments = (list = []) => {
     if (d && !stages[st].dates.includes(d)) stages[st].dates.push(d);
   }
   const totalPaid = PAY_STAGES.reduce((a, k) => a + stages[k].amount, 0) + koreksi;
-  const { dpp: dppPaid, ppn: ppnPaid } = calculatePPN(totalPaid);
+  const { dpp: dppPaid, ppn: ppnPaid } = calculatePPN(totalPaid, ppnExempt);
   return { stages, koreksi, totalPaid, dppPaid, ppnPaid };
 };
 
@@ -107,6 +107,7 @@ export function buildSalesReport({ bookings = [], packages = [], jamaahById = {}
 
   // DPP & PPN per pax — grup diurai bersama (sama seperti invoice grup)
   const dppOf = new Map();
+  const exemptOf = new Map();
   const groups = new Map();
   for (const b of active) {
     const key = b.groupBookingCode ? `g:${b.groupBookingCode}` : `s:${b.id}`;
@@ -114,10 +115,14 @@ export function buildSalesReport({ bookings = [], packages = [], jamaahById = {}
     groups.get(key).push(b);
   }
   for (const items of groups.values()) {
+    // Umroh Reguler / Haji: tanpa PPN (lib/ppn)
+    const exempt = isBookingPpnExempt(items[0], pkgById.get(items[0].packageId));
     const { dppList, ppnList } = deriveGroupDppList(
       items.map((b) => Number(b.totalAmount) || 0),
       items.map((b) => sumAmt(b.extraCharges) - sumAmt(b.extraDiscounts)),
+      exempt,
     );
+    items.forEach((b) => exemptOf.set(b.id, exempt));
     items.forEach((b, i) => dppOf.set(b.id, { dpp: dppList[i], ppn: ppnList[i] }));
   }
 
@@ -152,7 +157,8 @@ export function buildSalesReport({ bookings = [], packages = [], jamaahById = {}
       dpp,
       ppn,
       total: Math.round(Number(b.totalAmount) || 0),
-      pay: summarizePayments(payBy.get(b.id) || []),
+      pay: summarizePayments(payBy.get(b.id) || [], exemptOf.get(b.id) === true),
+      ppnExempt: exemptOf.get(b.id) === true,
     });
   }
   rows.sort((a, b) => (a.departureDate || '').localeCompare(b.departureDate || '')
@@ -208,7 +214,8 @@ export function buildCancelReport({ bookings = [], packages = [], jamaahById = {
     const pkg = pkgById.get(b.packageId) || null;
     const dep = String(pkg?.departureDate || b.departureDate || '').slice(0, 10);
     const j = jamaahById[b.jamaahId] || {};
-    const { dpp, ppn } = calculatePPN(hangusBulanIni);
+    const cancelExempt = isBookingPpnExempt(b, pkg);
+    const { dpp, ppn } = calculatePPN(hangusBulanIni, cancelExempt);
     rows.push({
       id: b.id,
       bookingCode: b.bookingCode || b.groupBookingCode || '',
@@ -223,7 +230,7 @@ export function buildCancelReport({ bookings = [], packages = [], jamaahById = {
       refund,
       tglBatal: wibDate(b.cancelledAt),
       hangus: hangusBulanIni,
-      dpp, ppn,
+      dpp, ppn, ppnExempt: cancelExempt,
       alasan: b.cancelReason || '',
     });
   }
@@ -340,7 +347,7 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, canc
     setF(cDpp, r, `SUM(${col(C.harga)}${r}:${col(cDiskon - 1)}${r})-${col(cDiskon)}${r}`);
     setF(cTotal, r, `${col(cDpp)}${r}+${col(cPpn)}${r}`);
     setF(cPaid, r, `SUM(${stageAmtRefs(r).join(',')})`);
-    setF(cDppPaid, r, `ROUND(${col(cPaid)}${r}/1.011,0)`);
+    setF(cDppPaid, r, rows[r - firstDataRow]?.ppnExempt ? `${col(cPaid)}${r}` : `ROUND(${col(cPaid)}${r}/1.011,0)`);
     setF(cPpnPaid, r, `${col(cPaid)}${r}-${col(cDppPaid)}${r}`);
     setF(cSisa, r, `${col(cTotal)}${r}-${col(cPaid)}${r}`);
     for (let cc = C.harga; cc <= cSisa; cc++) if (!textCols.has(cc)) setFmt(cc, r);
@@ -352,7 +359,7 @@ export function buildSalesReportSheet(XLSX, { rows, maxUpdates, hasKoreksi, canc
   }
   if (cancelRows.length) {
     for (let r = cFirst; r <= cLast; r++) {
-      setF(K.dpp, r, `ROUND(${col(K.hangus)}${r}/1.011,0)`);
+      setF(K.dpp, r, cancelRows[r - cFirst]?.ppnExempt ? `${col(K.hangus)}${r}` : `ROUND(${col(K.hangus)}${r}/1.011,0)`);
       setF(K.ppn, r, `${col(K.hangus)}${r}-${col(K.dpp)}${r}`);
       [K.masuk, K.setor, K.refund].forEach((cc) => setFmt(cc, r));
       setFmt(K.hangus, r);

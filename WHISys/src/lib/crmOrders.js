@@ -4,6 +4,8 @@ import { todayWIB, dateOnly } from './jarvisData';
 import { normalizePhone, findJamaahIdsByPhone, loadRoomTypeNames, MAX_PAX } from './crmData';
 import { LEAD_SOURCES, PAYMENT_STAGES, CRM_PAYMENT_METHODS, MAX_MONEY, MAX_EXTRA_ROWS, CrmError } from './crmConst';
 import { FILE_COLLECTION } from './crmFiles';
+import { isPpnExemptType } from './ppn';
+import { basePriceForRoom } from './roomPricing';
 
 export const REQUEST_COLLECTION = 'crm_order_requests';
 export const LOCK_COLLECTION = 'crm_order_locks';
@@ -183,9 +185,9 @@ export const validateOrderInput = async (db, input, opts = {}) => {
   const payment = ('keepPayment' in opts) ? (opts.keepPayment || null) : (input.payment ? await validatePayment(db, input.payment) : null);
   if (payment) {
     // Pagar salah ketik (mis. kelebihan nol): setoran tidak boleh jauh melebihi total estimasi order.
-    const unit = Number(roomMatch === 'Triple' ? (pkg.priceTriple || pkg.priceQuad || pkg.priceMain) : roomMatch === 'Double' ? (pkg.priceDouble || pkg.priceQuad || pkg.priceMain) : (pkg.priceQuad || pkg.priceMain));
+    const unit = basePriceForRoom(pkg, roomMatch);
     if (unit > 0) {
-      const est = unit * participants.length * 1.011 + extraCharges.reduce((a, r) => a + r.amount, 0);
+      const est = unit * participants.length * (isPpnExemptType(pkg) ? 1 : 1.011) + extraCharges.reduce((a, r) => a + r.amount, 0);
       if (payment.amount > est * 1.02 + 1000) throw new CrmError('PAYMENT_TOO_HIGH', `Nominal setoran (Rp ${payment.amount.toLocaleString('id-ID')}) melebihi total perkiraan order (Rp ${Math.round(est).toLocaleString('id-ID')}). Periksa lagi angkanya.`);
     }
   }

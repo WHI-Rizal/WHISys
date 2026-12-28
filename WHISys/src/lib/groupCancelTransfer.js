@@ -38,9 +38,11 @@ export const dppFromTotal = (total) => {
 };
 
 // Total baru setelah ditambah biaya (masuk DPP, PPN dihitung ulang dari total).
-export const totalWithExtraCharge = (oldTotal, charge) => {
+// exempt = booking Umroh Reguler / Haji (tanpa PPN): biaya langsung ditambahkan.
+export const totalWithExtraCharge = (oldTotal, charge, exempt = false) => {
   const c = Math.round(Number(charge) || 0);
   if (c === 0) return Math.round(Number(oldTotal) || 0);
+  if (exempt) return Math.round(Number(oldTotal) || 0) + c;
   const dpp = dppFromTotal(oldTotal);
   return dpp != null ? addPPNTotal(dpp + c) : Math.round(Number(oldTotal) || 0) + addPPNTotal(c);
 };
@@ -98,7 +100,7 @@ export const planGroupCancelTransfer = ({ cancelled, cancelledList, mates, cance
   const rows = mates.map((m, i) => {
     const oldTotal = Math.round(Number(m.totalAmount) || 0);
     const carriedShare = carried.reduce((a, c) => a + (c.shares[i] || 0), 0);
-    const newTotal = totalWithExtraCharge(oldTotal, (feeShares[i] || 0) + carriedShare);
+    const newTotal = totalWithExtraCharge(oldTotal, (feeShares[i] || 0) + carriedShare, m.ppnExempt === true);
     return {
       booking: m, feeShare: feeShares[i] || 0, carriedShare,
       carriedEntries: carried.map(c => ({ id: c.id, name: c.name, notes: c.notes, amount: c.shares[i] || 0 })).filter(c => c.amount > 0),

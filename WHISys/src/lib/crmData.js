@@ -3,8 +3,9 @@
 import { todayWIB, dateOnly, assessPassport, PASSPORT_ISSUE_LABEL, missingDocs, isActiveBooking, loadPackages } from './jarvisData';
 import { DOC_KEYS, DOC_LABELS } from './documentUpload';
 import { LEAD_SOURCES, PAYMENT_STAGES, CRM_PAYMENT_METHODS } from './crmConst';
+import { isPpnExemptType } from './ppn';
 
-export const BASE_ROOM_TYPES = ['Quad', 'Triple', 'Double'];
+export const BASE_ROOM_TYPES = ['Quint', 'Quad', 'Triple', 'Double'];
 export const MAX_PAX = 30;
 
 // ---------- nomor telepon ----------
@@ -167,7 +168,9 @@ export const publicPackageForCrm = (p) => {
     departureDate: dateOnly(p.departureDate), durationDays: Number(p.durationDays) || null,
     destinationCity: str(p.destinationCity, 60), airline: str(p.airline, 60),
     quotaRemaining: Number.isFinite(Number(p.quotaRemaining)) ? Number(p.quotaRemaining) : null,
-    prices: { Quad: quad, Triple: price(p.priceTriple) ?? quad, Double: price(p.priceDouble) ?? quad },
+    prices: { Quint: price(p.priceQuint) ?? quad, Quad: quad, Triple: price(p.priceTriple) ?? quad, Double: price(p.priceDouble) ?? quad },
+    // Umroh Reguler & Haji tidak dikenai PPN (lihat lib/ppn PPN_EXEMPT_TYPES)
+    ppnExempt: isPpnExemptType(p.type),
   };
 };
 

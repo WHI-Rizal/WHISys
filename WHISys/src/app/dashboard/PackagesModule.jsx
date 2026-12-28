@@ -8,7 +8,8 @@ import DateFieldID from '@/components/DateFieldID';
 import TourLeaderRecap from '@/components/TourLeaderRecap';
 import { logActivity } from '../../lib/activityLog';
 import { postJournalEntry, ACC } from '../../lib/journal';
-import { addPPN } from '../../lib/ppn';
+import { addPPN, isPpnExemptType } from '../../lib/ppn';
+import { basePriceForRoom } from '../../lib/roomPricing';
 import { printItineraryDocument } from '../../lib/itineraryPrintDoc';
 import { itineraryDayLabel, cleanItineraryDayTitle, stripLeadingDateLine } from '../../lib/itineraryDays';
 import { importItineraryFromDocx } from '../../lib/itineraryImport';
@@ -276,6 +277,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
     laScope: 'Bus, Mutawwif, Handling, Visas',
     quotaTotal: 45,
     priceMain: '',
+    priceQuint: '',
     priceTriple: '',
     priceDouble: '',
     priceChild: '',
@@ -447,6 +449,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
       laScope: 'Transport, Hotel, Handling LA',
       quotaTotal: 45,
       priceMain: '',
+      priceQuint: '',
       priceTriple: '',
       priceDouble: '',
       priceChild: '',
@@ -485,6 +488,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
       laScope: pkg.laScope || '',
       quotaTotal: pkg.quotaTotal || 45,
       priceMain: pkg.priceMain || pkg.priceQuad || '',
+      priceQuint: pkg.priceQuint || '',
       priceTriple: pkg.priceTriple || '',
       priceDouble: pkg.priceDouble || '',
       priceChild: pkg.priceChild || '',
@@ -559,7 +563,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
   const PUBLIC_CATALOG_FIELDS = [
     'code', 'name', 'type', 'departureDate', 'durationDays', 'airline',
     'hotelMakkah', 'hotelMadinah', 'destinationCity', 'hotelTour', 'laScope',
-    'quotaTotal', 'quotaRemaining', 'priceMain', 'priceQuad', 'priceTriple',
+    'quotaTotal', 'quotaRemaining', 'priceMain', 'priceQuint', 'priceQuad', 'priceTriple',
     'priceDouble', 'priceChild', 'priceIncludes', 'priceExcludes',
     'flightSegments', 'itinerary', 'specialNote', 'flyerImageDataUrl',
   ];
@@ -571,6 +575,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
     out.quotaRemaining = Number(data.quotaRemaining ?? data.quotaTotal ?? 0);
     out.priceMain = Number(data.priceMain || data.priceQuad) || 0;
     out.priceQuad = Number(data.priceQuad || data.priceMain) || 0;
+    out.priceQuint = Number(data.priceQuint) || 0;
     out.priceTriple = Number(data.priceTriple) || 0;
     out.priceDouble = Number(data.priceDouble) || 0;
     out.priceChild = Number(data.priceChild) || 0;
@@ -1183,6 +1188,7 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         quotaTotal: Number(formData.quotaTotal),
         priceMain: Number(formData.priceMain || 0),
         priceQuad: Number(formData.priceMain || 0),
+        priceQuint: Number(formData.priceQuint || 0),
         priceTriple: Number(formData.priceTriple || 0),
         priceDouble: Number(formData.priceDouble || 0),
         priceChild: Number(formData.priceChild || 0),
@@ -1205,9 +1211,9 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         // 7 Des 2026: harga paket yang omzetnya sudah "Diakui" nggak boleh
         // diubah (perubahan harga otomatis ngubah tagihan semua booking aktif,
         // padahal jurnal pengakuannya udah dibekukan). Data lain tetap boleh.
-        if (originalPkg?.revenueRecognized && ['priceMain', 'priceQuad', 'priceTriple', 'priceDouble'].some(
+        if (originalPkg?.revenueRecognized && (['priceMain', 'priceQuint', 'priceQuad', 'priceTriple', 'priceDouble'].some(
           k => Number(originalPkg?.[k] || 0) !== Number(payload[k] || 0)
-        )) {
+        ) || isPpnExemptType(originalPkg) !== isPpnExemptType(payload))) {
           alert(`Harga paket "${originalPkg.name}" tidak bisa diubah karena omzet & HPP-nya sudah "Diakui" dan sudah masuk Laporan Laba Rugi (perubahan harga ikut mengubah tagihan semua booking aktif).\n\nBatalkan dulu pengakuan pendapatan paket ini (Laporan Keuangan → Laba Rugi → "Batalkan Pengakuan"), ubah harganya, lalu klik "Akui Pendapatan" lagi. Data paket selain harga tetap bisa disimpan tanpa perlu itu.`);
           return;
         }
@@ -1270,9 +1276,9 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
         // dilewatin — data mereka udah nggak relevan lagi.
         let syncedBookingCount = 0;
         let departureDateSyncedCount = 0;
-        const priceChanged = ['priceMain', 'priceQuad', 'priceTriple', 'priceDouble'].some(
+        const priceChanged = ['priceMain', 'priceQuint', 'priceQuad', 'priceTriple', 'priceDouble'].some(
           k => Number(originalPkg?.[k] || 0) !== Number(payload[k] || 0)
-        );
+        ) || isPpnExemptType(originalPkg) !== isPpnExemptType(payload); // ganti jenis paket = PPN bisa berubah
         const departureDateChanged = (originalPkg?.departureDate || '') !== (payload.departureDate || '');
         if (originalPkg && (priceChanged || departureDateChanged)) {
           try {
@@ -1296,15 +1302,18 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
               // Harga — hitung ulang & siapin jurnal penyesuaian kalau beda.
               let delta = 0;
               if (priceChanged) {
-                let newBasePrice = Number(payload.priceQuad || payload.priceMain || 0);
-                if (b.roomType === 'Triple') newBasePrice = Number(payload.priceTriple || newBasePrice);
-                if (b.roomType === 'Double') newBasePrice = Number(payload.priceDouble || newBasePrice);
+                const newBasePrice = basePriceForRoom(payload, b.roomType);
+                const pkgPpnExempt = isPpnExemptType(payload); // Umroh Reguler / Haji: tanpa PPN
                 const chargesTotal = (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
                 const discountsTotal = (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
-                const newTotalAmount = addPPN(newBasePrice + chargesTotal - discountsTotal).total;
+                const newTotalAmount = addPPN(newBasePrice + chargesTotal - discountsTotal, pkgPpnExempt).total;
                 delta = newTotalAmount - Number(b.totalAmount || 0);
                 if (delta !== 0) {
                   bookingUpdate.totalAmount = newTotalAmount;
+                  bookingTouched = true;
+                }
+                if (b.ppnExempt !== pkgPpnExempt) {
+                  bookingUpdate.ppnExempt = pkgPpnExempt;
                   bookingTouched = true;
                 }
               }
@@ -2591,7 +2600,16 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block mb-1 font-medium">Harga Quint (5 Orang)</label>
+                      <input
+                        type="number" placeholder="28500000 (Opsional)"
+                        className={`w-full ${styles.inputBg} rounded-lg p-2`}
+                        value={formData.priceQuint}
+                        onChange={e => setFormData({ ...formData, priceQuint: e.target.value })}
+                      />
+                    </div>
                     <div>
                       <label className="block mb-1 font-medium">Harga Quad (4 Orang)</label>
                       <input
@@ -2621,6 +2639,12 @@ export default function PackagesModule({ theme = 'dark', userRole = '', currentU
                     </div>
                   </div>
                 )}
+                <p className={`text-[0.6875rem] ${styles.textSub}`}>
+                  {isPpnExemptType(formData.type)
+                    ? 'Jenis paket ini TIDAK dikenai PPN — tagihan jamaah = harga di atas.'
+                    : 'Harga di atas sebelum PPN. Saat booking, PPN 1,1% ditambahkan di atas harga.'}
+                  {!isTourOrLA && ' Harga tipe kamar yang dikosongkan memakai Harga Quad.'}
+                </p>
               </div>
 
               {/* FASILITAS & LAYANAN (Harga Termasuk/Tidak Termasuk) — dipakai

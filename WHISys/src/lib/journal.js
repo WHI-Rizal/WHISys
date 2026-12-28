@@ -44,7 +44,7 @@ import { db } from './firebase';
 import {
   collection, addDoc, doc, getDoc, setDoc, deleteDoc, query, where, getDocs, orderBy, writeBatch
 } from 'firebase/firestore';
-import { calculatePPN } from './ppn';
+import { calculatePPN, isPpnExemptType } from './ppn';
 
 // ---------------------------------------------------------------------
 // Chart of Accounts (COA) — daftar akun tetap/sistem. Kode dipakai juga
@@ -595,11 +595,13 @@ export const postOperationalExpense = async ({ expenseId, category, amount, acco
 //    `incomeTotal` = total payments_income paket itu (PERSIS metrik yang
 //    sama dipakai P&L existing), `vendorTotal` = total payments_vendor
 //    paket itu. PPN dipecah pakai calculatePPN yang sama dgn breakdown P&L.
-export const postRevenueRecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName }) => {
+// ppnExempt (28 Des 2026): paket Umroh Reguler / Haji -> seluruh omset jadi
+// Pendapatan, tanpa PPN Keluaran.
+export const postRevenueRecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName, ppnExempt = false }) => {
   const lines = [];
   const inc = Number(incomeTotal) || 0;
   if (inc > 0) {
-    const { dpp, ppn } = calculatePPN(inc);
+    const { dpp, ppn } = calculatePPN(inc, ppnExempt);
     lines.push(glLine(ACC.PENDAPATAN_DITERIMA_DIMUKA, inc, 0));
     lines.push(glLine(ACC.PENDAPATAN, 0, dpp));
     if (ppn > 0) lines.push(glLine(ACC.PPN_KELUARAN, 0, ppn));
@@ -618,11 +620,11 @@ export const postRevenueRecognition = async ({ packageId, packageName, incomeTot
 };
 
 // 8. Batalkan Pengakuan Pendapatan — kebalikan persis dari #7.
-export const postRevenueUnrecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName }) => {
+export const postRevenueUnrecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName, ppnExempt = false }) => {
   const lines = [];
   const inc = Number(incomeTotal) || 0;
   if (inc > 0) {
-    const { dpp, ppn } = calculatePPN(inc);
+    const { dpp, ppn } = calculatePPN(inc, ppnExempt);
     lines.push(glLine(ACC.PENDAPATAN, dpp, 0));
     if (ppn > 0) lines.push(glLine(ACC.PPN_KELUARAN, ppn, 0));
     lines.push(glLine(ACC.PENDAPATAN_DITERIMA_DIMUKA, 0, inc));
@@ -943,7 +945,8 @@ export const runInitialJournalMigration = async ({
       .reduce((acc, v) => acc + (Number(v.amount) || 0), 0);
     await safe(() => postRevenueRecognition({
       packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
-      date: pkg.recognizedAt || new Date().toISOString(), createdByUid, createdByName
+      date: pkg.recognizedAt || new Date().toISOString(), createdByUid, createdByName,
+      ppnExempt: isPpnExemptType(pkg)
     }), `Akui Pendapatan ${pkg.name || pkg.id}`);
   }
 

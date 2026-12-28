@@ -37,7 +37,7 @@ export function formatRupiah(n) {
 }
 
 export function hargaMulai(pkg) {
-  const candidates = [pkg.priceQuad, pkg.priceTriple, pkg.priceDouble, pkg.priceMain]
+  const candidates = [pkg.priceQuint, pkg.priceQuad, pkg.priceTriple, pkg.priceDouble, pkg.priceMain]
     .map((v) => Number(v))
     .filter((v) => v > 0);
   if (candidates.length === 0) return null;

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Calculator, Plus, Trash2, Printer, Copy, Check, Loader2, AlertTriangle, ArrowLeft, Search, Calendar, X } from 'lucide-react';
 import { formatTanggalPanjang, monthYearKey, monthYearLabel } from '@/lib/publicCatalogFormat';
-import { addPPN } from '@/lib/ppn';
+import { addPPN, isPpnExemptType } from '@/lib/ppn';
 
 // ============================================================================
 // KALKULATOR HARGA PAKET (PUBLIK, TANPA LOGIN) — https://.../kalkulator
@@ -34,7 +34,7 @@ export default function KalkulatorHargaPage() {
   const [fBulan, setFBulan] = useState('');
   const [fTujuan, setFTujuan] = useState('');
   const [fJenis, setFJenis] = useState('');
-  const [pax, setPax] = useState({ main: '', triple: '', double: '', child: '' });
+  const [pax, setPax] = useState({ quint: '', main: '', triple: '', double: '', child: '' });
   const [exOn, setExOn] = useState({});
   const [exQty, setExQty] = useState({});
   const [exPrice, setExPrice] = useState({});
@@ -142,7 +142,9 @@ export default function KalkulatorHargaPage() {
   // Reset input tiap ganti paket biar nggak kebawa dari hitungan sebelumnya.
   const pilihPaket = (id) => {
     setPkgId(id);
-    setPax({ main: '', triple: '', double: '', child: '' });
+    setPax({ quint: '', main: '', triple: '', double: '', child: '' });
+    // Umroh Reguler / Haji tidak dikenai PPN
+    setWithPpn(!isPpnExemptType(packages.find((p) => p.id === id)));
     setExOn({});
     setExQty({});
     setExPrice({});
@@ -153,6 +155,7 @@ export default function KalkulatorHargaPage() {
     if (!pkg) return [];
     const main = num(pkg.priceMain) || num(pkg.priceQuad);
     return [
+      { key: 'quint', label: 'Quint', price: num(pkg.priceQuint) },
       { key: 'main', label: 'Quad', price: main },
       { key: 'triple', label: 'Triple', price: num(pkg.priceTriple) },
       { key: 'double', label: 'Double', price: num(pkg.priceDouble) },

@@ -6,7 +6,8 @@ import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, getDoc, setDoc,
 import { BookOpen, Plus, Search, CheckCircle, Clock, X, Edit, Trash2, Wallet, History, Printer, FileCheck, Check, AlertCircle, MessageSquare, Ban, RotateCcw, DoorOpen, Wand2, Filter, MoreHorizontal, Star, UserPlus, Eye, Link2, Upload, Loader2 } from 'lucide-react';
 import { validateUploadFile, uploadDocumentFile, ALLOWED_UPLOAD_TYPES } from '@/lib/documentUpload';
 import { logActivity } from '../../lib/activityLog';
-import { calculatePPN, addPPN, splitGroupPPN, deriveGroupDppList } from '../../lib/ppn';
+import { calculatePPN, addPPN, splitGroupPPN, deriveGroupDppList, isPpnExemptType, isBookingPpnExempt } from '../../lib/ppn';
+import { basePriceForRoom } from '../../lib/roomPricing';
 import { postSystemChat } from '../../lib/chat';
 import { TRANSFER_TO_GROUP_METHOD, planGroupCancelTransfer, splitRefundByPaid } from '../../lib/groupCancelTransfer';
 import { getNextCustomerCode } from '../../lib/customerCode';
@@ -264,7 +265,7 @@ const mergeExtraLists = (items, key) => {
 };
 
 // Kapasitas orang per tipe kamar (dipakai untuk Rooming List)
-const DEFAULT_ROOM_CAPACITY = { Quad: 4, Triple: 3, Double: 2 };
+const DEFAULT_ROOM_CAPACITY = { Quint: 5, Quad: 4, Triple: 3, Double: 2 };
 
 // Baca Tanggal Lahir (& jenis kelamin) dari 16 digit NIK KTP — dipakai di
 // SEMUA form "tambah jamaah cepat" (Pemesan Baru / Peserta Baru) di modul
@@ -734,8 +735,14 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
   const [savingTl, setSavingTl] = useState(false);
   const [newRoomType, setNewRoomType] = useState({ name: '', capacity: '' });
   const [savingRoomType, setSavingRoomType] = useState(false);
+  // Quint (5 orang, umroh) ditambahkan 28 Des 2026 — kalau daftar tipe kamar
+  // sudah tersimpan di database tapi belum ada Quint, tetap ikut ditampilkan.
   const ROOM_CAPACITY = roomTypeDocs.length > 0
-    ? Object.fromEntries(roomTypeDocs.map(r => [r.name, Number(r.capacity) || 1]))
+    ? (() => {
+        const m = Object.fromEntries(roomTypeDocs.map(r => [r.name, Number(r.capacity) || 1]));
+        if (!Object.keys(m).some(n => n.toLowerCase() === 'quint')) return { Quint: 5, ...m };
+        return m;
+      })()
     : DEFAULT_ROOM_CAPACITY;
   const canManageRoomTypes = roleLower.includes('super') || roleLower === 'admin' || isOperational;
 
@@ -3191,10 +3198,9 @@ Terimakasih🙏`;
         return;
       }
 
-      let newPrice = Number(newPkg.priceQuad || newPkg.priceMain || 0);
-      if (rescheduleForm.roomType === 'Triple') newPrice = Number(newPkg.priceTriple || newPrice);
-      if (rescheduleForm.roomType === 'Double') newPrice = Number(newPkg.priceDouble || newPrice);
-      newPrice = addPPN(newPrice).total; // + PPN 1,1% di atas harga paket tujuan reschedule
+      const newPkgPpnExempt = isPpnExemptType(newPkg);
+      let newPrice = basePriceForRoom(newPkg, rescheduleForm.roomType);
+      newPrice = addPPN(newPrice, newPkgPpnExempt).total; // + PPN 1,1% (Umroh Reguler/Haji: tanpa PPN)
 
       const carryOverAmount = Number(oldBooking.totalPaid || 0);
       const newBookingCode = await generateUniqueBookingCode('BK');
@@ -3215,6 +3221,7 @@ Terimakasih🙏`;
         roomType: rescheduleForm.roomType,
         busGroup: rescheduleForm.busGroup,
         totalAmount: newPrice,
+        ppnExempt: newPkgPpnExempt,
         totalPaid: carryOverAmount,
         paymentStatus: resolvePaymentStatus(carryOverAmount, newPrice),
         documents: oldBooking.documents || {
@@ -4111,10 +4118,9 @@ Terimakasih🙏`;
         newJamaahData = { id: existing.id, fullName: existing.fullName, passportNumber: existing.passportNumber || '-' };
       }
 
-      let price = Number(pkg.priceQuad || pkg.priceMain || 0);
-      if (addPaxForm.roomType === 'Triple') price = Number(pkg.priceTriple || price);
-      if (addPaxForm.roomType === 'Double') price = Number(pkg.priceDouble || price);
-      price = addPPN(price).total; // + PPN 1,1% di atas harga paket
+      const addPaxPpnExempt = isPpnExemptType(pkg);
+      let price = basePriceForRoom(pkg, addPaxForm.roomType);
+      price = addPPN(price, addPaxPpnExempt).total; // + PPN 1,1% (Umroh Reguler/Haji: tanpa PPN)
 
       const existingIndexes = groupEditTarget.items.map(b => Number(b.groupPaxIndex) || 0);
       const newIndex = (existingIndexes.length > 0 ? Math.max(...existingIndexes) : groupEditTarget.items.length) + 1;
@@ -4150,6 +4156,7 @@ Terimakasih🙏`;
         extraCharges: [],
         extraDiscounts: [],
         totalAmount: price,
+        ppnExempt: addPaxPpnExempt,
         totalPaid: 0,
         paymentStatus: 'Belum Bayar',
         documents: emptyDocChecklist,
@@ -4291,9 +4298,8 @@ Terimakasih🙏`;
       const ordererId = selectedOrderer?.id || null;
       const ordererName = selectedOrderer?.fullName || '';
 
-      let price = Number(newPkg.priceQuad || newPkg.priceMain || 0);
-      if (groupEditForm.roomType === 'Triple') price = Number(newPkg.priceTriple || price);
-      if (groupEditForm.roomType === 'Double') price = Number(newPkg.priceDouble || price);
+      const groupEditPpnExempt = isPpnExemptType(newPkg);
+      let price = basePriceForRoom(newPkg, groupEditForm.roomType);
 
       const oldPackageId = groupEditTarget.primary?.packageId;
       const packageChanged = newPkg.id !== oldPackageId;
@@ -4327,7 +4333,7 @@ Terimakasih🙏`;
       });
       // PPN dihitung atas total DPP grup lalu dibagi ke pax (lihat splitGroupPPN)
       // — mencegah selisih Rp1 antara total grup dan jumlah total per pax.
-      const perPaxPpn = splitGroupPPN(perPaxBase.map(x => x.paxDpp));
+      const perPaxPpn = splitGroupPPN(perPaxBase.map(x => x.paxDpp), groupEditPpnExempt);
       const perPaxExtras = perPaxBase.map((x, i) => ({
         paxCharges: x.paxCharges, paxDiscounts: x.paxDiscounts, totalAmount: x.paxDpp + perPaxPpn[i], // + porsi PPN grup 1,1%
       }));
@@ -4354,6 +4360,7 @@ Terimakasih🙏`;
         extraCharges: perPaxExtras[i].paxCharges,
         extraDiscounts: perPaxExtras[i].paxDiscounts,
         totalAmount: perPaxExtras[i].totalAmount,
+        ppnExempt: groupEditPpnExempt,
         updatedAt: new Date().toISOString()
       })));
 
@@ -4596,10 +4603,9 @@ Terimakasih🙏`;
         return;
       }
 
-      let newPrice = Number(newPkg.priceQuad || newPkg.priceMain || 0);
-      if (groupRescheduleForm.roomType === 'Triple') newPrice = Number(newPkg.priceTriple || newPrice);
-      if (groupRescheduleForm.roomType === 'Double') newPrice = Number(newPkg.priceDouble || newPrice);
-      newPrice = addPPN(newPrice).total; // + PPN 1,1% di atas harga paket tujuan reschedule
+      const groupReschedPpnExempt = isPpnExemptType(newPkg);
+      let newPrice = basePriceForRoom(newPkg, groupRescheduleForm.roomType);
+      newPrice = addPPN(newPrice, groupReschedPpnExempt).total; // + PPN 1,1% (Umroh Reguler/Haji: tanpa PPN)
 
       const newGroupBookingCode = await generateUniqueBookingCode('GRP');
       const nowIso = new Date().toISOString();
@@ -4628,6 +4634,7 @@ Terimakasih🙏`;
           roomType: groupRescheduleForm.roomType,
           busGroup: groupRescheduleForm.busGroup,
           totalAmount: newPrice,
+          ppnExempt: groupReschedPpnExempt,
           totalPaid: carryOverAmount,
           paymentStatus: resolvePaymentStatus(carryOverAmount, newPrice),
           documents: oldBooking.documents || {
@@ -5235,6 +5242,14 @@ Terimakasih🙏`;
   // Ubah tipe kamar dari Rooming List. Cuma ngubah field roomType, harga booking TIDAK dihitung ulang.
   const handleSaveRoomType = async (bookingId, roomType) => {
     try {
+      // Umroh / Haji (28 Des 2026): harga beda per tipe kamar. Rooming List cuma
+      // mengganti tipe kamar, tagihan TIDAK dihitung ulang — ingatkan kalau
+      // harga tipe kamar baru berbeda.
+      const bk = bookings.find(b => b.id === bookingId);
+      const pk = bk ? packagesList.find(p => p.id === bk.packageId) : null;
+      if (pk && /^(umroh|haji)/i.test(String(pk.type || '')) && basePriceForRoom(pk, roomType) !== basePriceForRoom(pk, bk.roomType)) {
+        if (!confirm(`Harga ${roomType} (Rp ${basePriceForRoom(pk, roomType).toLocaleString('id-ID')}) berbeda dengan ${bk.roomType} (Rp ${basePriceForRoom(pk, bk.roomType).toLocaleString('id-ID')}).\n\nDi Rooming List tagihan jamaah TIDAK ikut berubah. Kalau harganya perlu disesuaikan, ubah tipe kamar lewat Edit booking / Edit Grup.\n\nTetap ganti tipe kamar saja?`)) return;
+      }
       await updateDoc(doc(db, 'bookings', bookingId), { roomType });
       setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, roomType } : b));
     } catch (err) {
@@ -5408,7 +5423,8 @@ Terimakasih🙏`;
     // totalAmount (= nilai akhir yang ditagihkan). ppnDpp di sini = DPP utuh
     // (harga paket + charges - discounts, SEBELUM pajak), didapat balik dari
     // totalAmount karena dokumen booking cuma nyimpen nilai akhirnya.
-    const { dpp: ppnDpp, ppn: ppnAmount } = calculatePPN(totalAmount);
+    const invoicePpnExempt = isBookingPpnExempt(booking, packagesList.find(p => p.id === booking.packageId));
+    const { dpp: ppnDpp, ppn: ppnAmount } = calculatePPN(totalAmount, invoicePpnExempt);
     // Harga paket MURNI (belum kena tambahan/potongan/PPN): DPP utuh dikurangi
     // charges & ditambah balik discounts. PENTING dihitung dari ppnDpp
     // (DPP, bebas pajak), BUKAN dari totalAmount (yang udah kena PPN) — kalau
@@ -5524,11 +5540,11 @@ Terimakasih🙏`;
             <td style="text-align: right; white-space: nowrap;">Rp ${ppnDpp.toLocaleString('id-ID')}</td>
           </tr>
           <tr style="font-size: 10px; color: #94a3b8;">
-            <td>PPN (1,1%):</td>
-            <td style="text-align: right; white-space: nowrap;">+ Rp ${ppnAmount.toLocaleString('id-ID')}</td>
+            <td>${invoicePpnExempt ? 'PPN:' : 'PPN (1,1%):'}</td>
+            <td style="text-align: right; white-space: nowrap;">${invoicePpnExempt ? 'Tidak dikenakan PPN' : `+ Rp ${ppnAmount.toLocaleString('id-ID')}`}</td>
           </tr>
           <tr style="border-top: 1px dashed #cbd5e1;">
-            <td style="font-weight: bold;">Total Tagihan (sudah + PPN):</td>
+            <td style="font-weight: bold;">${invoicePpnExempt ? 'Total Tagihan:' : 'Total Tagihan (sudah + PPN):'}</td>
             <td style="text-align: right; font-weight: bold; white-space: nowrap;">Rp ${totalAmount.toLocaleString('id-ID')}</td>
           </tr>
           <tr style="background-color: #f1f5f9; border-top: 1px solid #e2e8f0;">
@@ -5700,10 +5716,12 @@ Terimakasih🙏`;
     // — kebalikan persis dari splitGroupPPN. Dulu DPP tiap pax dihitung
     // mundur sendiri-sendiri (total / 1,011) sehingga bisa meleset Rp1
     // (harga per pax tampil 23.899.999). DPP & PPN grup = jumlah per pax.
+    const invoicePpnExempt = isBookingPpnExempt(items[0], packagesList.find(p => p.id === items[0]?.packageId));
     const { dppList: groupDppList, ppnList: groupPpnList } = deriveGroupDppList(
       items.map(b => Number(b.totalAmount) || 0),
       items.map(b => (b.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0)
-        - (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0))
+        - (b.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0)),
+      invoicePpnExempt
     );
     const ppnDpp = groupDppList.reduce((acc, d) => acc + d, 0);
     const ppnAmount = groupPpnList.reduce((acc, d) => acc + d, 0);
@@ -5893,11 +5911,11 @@ Terimakasih🙏`;
             <td style="text-align: right; white-space: nowrap;">Rp ${ppnDpp.toLocaleString('id-ID')}</td>
           </tr>
           <tr style="font-size: 10px; color: #94a3b8;">
-            <td>PPN (1,1%):</td>
-            <td style="text-align: right; white-space: nowrap;">+ Rp ${ppnAmount.toLocaleString('id-ID')}</td>
+            <td>${invoicePpnExempt ? 'PPN:' : 'PPN (1,1%):'}</td>
+            <td style="text-align: right; white-space: nowrap;">${invoicePpnExempt ? 'Tidak dikenakan PPN' : `+ Rp ${ppnAmount.toLocaleString('id-ID')}`}</td>
           </tr>
           <tr style="border-top: 1px dashed #cbd5e1;">
-            <td style="font-weight: bold;">Total Tagihan (sudah + PPN):</td>
+            <td style="font-weight: bold;">${invoicePpnExempt ? 'Total Tagihan:' : 'Total Tagihan (sudah + PPN):'}</td>
             <td style="text-align: right; font-weight: bold; white-space: nowrap;">Rp ${totalAmount.toLocaleString('id-ID')}</td>
           </tr>
           <tr style="background-color: #f1f5f9; border-top: 1px solid #e2e8f0;">
@@ -6119,9 +6137,9 @@ Terimakasih🙏`;
       const primaryPax = paxList[0];
       const selectedJamaah = { id: primaryPax.jamaahId, fullName: primaryPax.jamaahName, passportNumber: primaryPax.passportNumber };
 
-      let price = Number(selectedPkg.priceQuad || selectedPkg.priceMain || 0);
-      if (formData.roomType === 'Triple') price = Number(selectedPkg.priceTriple || price);
-      if (formData.roomType === 'Double') price = Number(selectedPkg.priceDouble || price);
+      let price = basePriceForRoom(selectedPkg, formData.roomType);
+      // Umroh Reguler & Haji: tanpa PPN (lib/ppn isPpnExemptType)
+      const formPpnExempt = isPpnExemptType(selectedPkg);
 
       // Biaya Tambahan & Potongan Harga — daftar bebas, nominalnya FLAT per
       // kode booking ini (bukan per pax). Buat booking rombongan, tiap baris
@@ -6191,7 +6209,7 @@ Terimakasih🙏`;
         // Edit selalu 1 booking/pax (paxCount dipaksa 1 di handleOpenEditModal),
         // jadi daftar biaya/diskonnya langsung dipakai apa adanya (nggak
         // perlu dibagi rata splitFlatAmount — itu cuma buat registrasi rombongan baru).
-        const editedTotalAmount = addPPN(price + chargesTotalInput - discountsTotalInput).total; // + PPN 1,1%
+        const editedTotalAmount = addPPN(price + chargesTotalInput - discountsTotalInput, formPpnExempt).total; // + PPN 1,1% (Umroh Reguler/Haji: tanpa PPN)
 
         // Kelebihan bayar -> Saldo Deposit Pemesan (dicek SEBELUM ada yang ditulis).
         const editPayEdcPre = findEdcMethod(formData.paymentMethod);
@@ -6235,6 +6253,7 @@ Terimakasih🙏`;
           extraCharges: formCharges,
           extraDiscounts: formDiscounts,
           totalAmount: editedTotalAmount,
+          ppnExempt: formPpnExempt,
           closingSourceType: formData.closingSourceType || '',
           closingSourceId: formData.closingSourceId || '',
           closingSourceName: formData.closingSourceName || '',
@@ -6409,7 +6428,7 @@ Terimakasih🙏`;
         if (paxCount === 1) {
           // ===== REGISTRASI 1 PAX (alur normal, tidak berubah) =====
           const bookingCode = await generateUniqueBookingCode('BK');
-          const singleTotalAmount = addPPN(price + chargesTotalInput - discountsTotalInput).total; // + PPN 1,1%
+          const singleTotalAmount = addPPN(price + chargesTotalInput - discountsTotalInput, formPpnExempt).total; // + PPN 1,1% (Umroh Reguler/Haji: tanpa PPN)
 
           // Booking + jurnal `booking_created` (+ setoran DP awal + jurnal
           // `income_payment`-nya, kalau ada) SEKARANG diposting ATOMIK lewat
@@ -6439,6 +6458,7 @@ Terimakasih🙏`;
             extraCharges: formCharges,
             extraDiscounts: formDiscounts,
             totalAmount: singleTotalAmount,
+            ppnExempt: formPpnExempt,
             totalPaid: paymentVal,
             paymentStatus: resolvePaymentStatus(paymentVal, singleTotalAmount),
             documents: emptyDocChecklist,
@@ -6582,7 +6602,7 @@ Terimakasih🙏`;
             price
             + formCharges.reduce((acc, c, idx) => acc + (chargeSharesPerItem[idx][i] || 0), 0)
             - formDiscounts.reduce((acc, d, idx) => acc + (discountSharesPerItem[idx][i] || 0), 0));
-          const paxPpnList = splitGroupPPN(paxDppList);
+          const paxPpnList = splitGroupPPN(paxDppList, formPpnExempt);
 
           for (let i = 0; i < paxList.length; i++) {
             const pax = paxList[i];
@@ -6616,6 +6636,7 @@ Terimakasih🙏`;
               extraCharges: paxCharges,
               extraDiscounts: paxDiscounts,
               totalAmount: paxTotalAmount,
+              ppnExempt: formPpnExempt,
               totalPaid: paxShare,
               paymentStatus: resolvePaymentStatus(paxShare, paxTotalAmount),
               documents: emptyDocChecklist,
@@ -6950,14 +6971,13 @@ Terimakasih🙏`;
     if (editingBookingId || !formData.packageId) return null;
     const pkgPreview = packagesList.find(p => p.id === formData.packageId);
     if (!pkgPreview) return null;
-    let unitPrice = Number(pkgPreview.priceQuad || pkgPreview.priceMain || 0);
-    if (formData.roomType === 'Triple') unitPrice = Number(pkgPreview.priceTriple || unitPrice);
-    if (formData.roomType === 'Double') unitPrice = Number(pkgPreview.priceDouble || unitPrice);
+    const unitPrice = basePriceForRoom(pkgPreview, formData.roomType);
+    const previewPpnExempt = isPpnExemptType(pkgPreview);
     const packageTotal = unitPrice * (formData.paxCount || 1);
     const extraNet = (formData.extraCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0)
       - (formData.extraDiscounts || []).reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
-    const { ppn, total } = addPPN(packageTotal + extraNet);
-    return { unitPrice, packageTotal, extraNet, ppn, total };
+    const { ppn, total } = addPPN(packageTotal + extraNet, previewPpnExempt);
+    return { unitPrice, packageTotal, extraNet, ppn, total, ppnExempt: previewPpnExempt };
   })();
 
   const bookingFooter = (
@@ -8048,7 +8068,29 @@ Terimakasih🙏`;
               </div>
 
               {/* Tipe Kamar & Alokasi Bus sengaja dihilangkan dari form booking baru: diatur belakangan di Rooming List.
-                  Default tetap Quad / Bus 1 (lihat formData) supaya harga & data lama aman. */}
+                  Default tetap Quad / Bus 1 (lihat formData) supaya harga & data lama aman.
+                  KECUALI paket Umroh / Haji (28 Des 2026): harganya beda per tipe kamar
+                  (Quint/Quad/Triple/Double), jadi tipe kamar dipilih di sini. */}
+              {(() => {
+                const pkgRoom = packagesList.find(p => p.id === formData.packageId);
+                if (!pkgRoom || !/^(umroh|haji)/i.test(String(pkgRoom.type || ''))) return null;
+                return (
+                  <div className={`${secCard}`}>
+                    <p className={secTitle}>Tipe Kamar (Umroh / Haji)</p>
+                    <p className="text-[0.6875rem] opacity-70 -mt-2">Harga per jamaah mengikuti tipe kamar. {formData.paxCount > 1 ? 'Semua peserta di rombongan ini memakai tipe kamar yang sama; bisa diubah per peserta lewat Edit Grup.' : ''}</p>
+                    <select
+                      className={`w-full ${styles.inputBg} ${inputCx}`}
+                      value={formData.roomType}
+                      onChange={e => setFormData({ ...formData, roomType: e.target.value })}
+                    >
+                      {Object.entries(ROOM_CAPACITY).map(([rt, cap]) => (
+                        <option key={rt} value={rt}>{rt} ({cap} orang) — Rp {basePriceForRoom(pkgRoom, rt).toLocaleString('id-ID')}</option>
+                      ))}
+                    </select>
+                    {isPpnExemptType(pkgRoom) && <p className="text-[0.6875rem] text-emerald-500">Paket ini tidak dikenai PPN.</p>}
+                  </div>
+                );
+              })()}
 
               <div className={`${secCard}`}>
                 <p className={secTitle}>Sumber Closing (Opsional)</p>
@@ -8184,11 +8226,11 @@ Terimakasih🙏`;
                     </div>
                   )}
                   <div className="flex justify-between items-center gap-3 opacity-90">
-                    <span className="text-emerald-500">PPN (1,1%)</span>
-                    <span className="font-semibold text-emerald-500 whitespace-nowrap">+ Rp {bookingPreview.ppn.toLocaleString('id-ID')}</span>
+                    <span className="text-emerald-500">{bookingPreview.ppnExempt ? 'PPN' : 'PPN (1,1%)'}</span>
+                    <span className="font-semibold text-emerald-500 whitespace-nowrap">{bookingPreview.ppnExempt ? 'Tidak dikenakan (Umroh Reguler / Haji)' : `+ Rp ${bookingPreview.ppn.toLocaleString('id-ID')}`}</span>
                   </div>
                   <div className="flex justify-between items-center gap-3 pt-1.5 border-t border-emerald-500/25">
-                    <span className="font-bold text-emerald-500">Total Tagihan (sudah + PPN)</span>
+                    <span className="font-bold text-emerald-500">{bookingPreview.ppnExempt ? 'Total Tagihan' : 'Total Tagihan (sudah + PPN)'}</span>
                     <span className="font-bold text-emerald-500 whitespace-nowrap">Rp {bookingPreview.total.toLocaleString('id-ID')}</span>
                   </div>
                 </div>
@@ -8827,7 +8869,9 @@ Terimakasih🙏`;
                 </button>
               </div>
               <span className={`${styles.textSub} text-[0.6875rem] opacity-70`}>
-                *Sudah termasuk PPN (1,1%): Rp {calculatePPN(Number(selectedBookingForHistory.totalAmount) || 0).ppn.toLocaleString('id-ID')}
+                {isBookingPpnExempt(selectedBookingForHistory, packagesList.find(p => p.id === selectedBookingForHistory.packageId))
+                  ? '*Tidak dikenakan PPN (Umroh Reguler / Haji)'
+                  : `*Sudah termasuk PPN (1,1%): Rp ${calculatePPN(Number(selectedBookingForHistory.totalAmount) || 0).ppn.toLocaleString('id-ID')}`}
               </span>
             </div>
           </div>
@@ -9060,9 +9104,7 @@ Terimakasih🙏`;
                       value={rescheduleForm.roomType}
                       onChange={e => setRescheduleForm({ ...rescheduleForm, roomType: e.target.value })}
                     >
-                      <option value="Quad">Quad (4 Orang)</option>
-                      <option value="Triple">Triple (3 Orang)</option>
-                      <option value="Double">Double (2 Orang)</option>
+                      {Object.entries(ROOM_CAPACITY).map(([rt, cap]) => <option key={rt} value={rt}>{rt} ({cap} Orang)</option>)}
                     </select>
                   </div>
                   <div>
@@ -9690,9 +9732,7 @@ Terimakasih🙏`;
                   value={addPaxForm.roomType}
                   onChange={e => setAddPaxForm({ ...addPaxForm, roomType: e.target.value })}
                 >
-                  <option value="Quad">Quad (4 Orang)</option>
-                  <option value="Triple">Triple (3 Orang)</option>
-                  <option value="Double">Double (2 Orang)</option>
+                  {Object.entries(ROOM_CAPACITY).map(([rt, cap]) => <option key={rt} value={rt}>{rt} ({cap} Orang)</option>)}
                 </select>
               </div>
 
@@ -9812,9 +9852,7 @@ Terimakasih🙏`;
                     value={groupEditForm.roomType}
                     onChange={e => setGroupEditForm({ ...groupEditForm, roomType: e.target.value })}
                   >
-                    <option value="Quad">Quad (4 Orang)</option>
-                    <option value="Triple">Triple (3 Orang)</option>
-                    <option value="Double">Double (2 Orang)</option>
+                    {Object.entries(ROOM_CAPACITY).map(([rt, cap]) => <option key={rt} value={rt}>{rt} ({cap} Orang)</option>)}
                   </select>
                 </div>
                 <div>
@@ -10185,9 +10223,7 @@ Terimakasih🙏`;
                     value={groupRescheduleForm.roomType}
                     onChange={e => setGroupRescheduleForm({ ...groupRescheduleForm, roomType: e.target.value })}
                   >
-                    <option value="Quad">Quad (4 Orang)</option>
-                    <option value="Triple">Triple (3 Orang)</option>
-                    <option value="Double">Double (2 Orang)</option>
+                    {Object.entries(ROOM_CAPACITY).map(([rt, cap]) => <option key={rt} value={rt}>{rt} ({cap} Orang)</option>)}
                   </select>
                 </div>
                 <div>

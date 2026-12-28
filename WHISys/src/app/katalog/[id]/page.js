@@ -135,6 +135,7 @@ export default function DetailPaketPage({ params }) {
 
   const hargaRows = [
     { label: 'Harga Utama', value: pkg.priceMain },
+    { label: 'Quint (5 orang/kamar)', value: pkg.priceQuint },
     { label: 'Triple (3 orang/kamar)', value: pkg.priceTriple },
     { label: 'Double (2 orang/kamar)', value: pkg.priceDouble },
     { label: 'Anak-anak', value: pkg.priceChild },

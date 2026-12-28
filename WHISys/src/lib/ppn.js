@@ -12,6 +12,25 @@
 //   lagi dianggap sudah nempel di harga jual seperti skema lama.
 export const PPN_RATE = 0.011; // 1,1% efektif (11% x 10% Nilai Lain)
 
+// ---------------------------------------------------------------------------
+// PAKET BEBAS PPN (28 Des 2026, keputusan WHI): Umroh Reguler & Haji tidak
+// dikenai PPN — tagihan = harga paket (DPP = total, PPN = 0). Umroh Plus
+// (ada tour tambahan) TETAP kena PPN 1,1% seperti paket wisata.
+// Semua fungsi di bawah menerima argumen `exempt` (default false). Penentu
+// exempt untuk sebuah booking: isBookingPpnExempt(booking, paket).
+// ---------------------------------------------------------------------------
+export const PPN_EXEMPT_TYPES = ['Umroh Regular', 'Haji Khusus / Furoda'];
+export const isPpnExemptType = (typeOrPkg) => {
+  const t = typeof typeOrPkg === 'string' ? typeOrPkg : typeOrPkg?.type;
+  return PPN_EXEMPT_TYPES.includes(String(t || '').trim());
+};
+// Booking menyimpan flag `ppnExempt` saat dibuat/dihitung ulang. Booking lama
+// (tanpa flag) mengikuti jenis paketnya.
+export const isBookingPpnExempt = (booking, pkg) => {
+  if (booking && typeof booking.ppnExempt === 'boolean') return booking.ppnExempt;
+  return isPpnExemptType(pkg);
+};
+
 /**
  * Dipakai saat BIKIN BOOKING BARU / EDIT booking (recalculate) — dari harga
  * dasar (DPP = harga paket + biaya tambahan - diskon), hitung PPN 1,1% dan
@@ -23,9 +42,9 @@ export const PPN_RATE = 0.011; // 1,1% efektif (11% x 10% Nilai Lain)
  *   ppn   = PPN terutang (1,1% x dpp), DITAMBAHKAN ke total
  *   total = dpp + ppn — inilah yang ditagih ke jamaah & disimpan sebagai totalAmount
  */
-export const addPPN = (dpp) => {
+export const addPPN = (dpp, exempt = false) => {
   const base = Number(dpp) || 0;
-  const ppn = Math.round(base * PPN_RATE);
+  const ppn = exempt ? 0 : Math.round(base * PPN_RATE);
   return { dpp: base, ppn, total: base + ppn };
 };
 
@@ -42,9 +61,9 @@ export const addPPN = (dpp) => {
  *   ppn   = PPN yang terkandung di dalam total (total - dpp)
  *   total = sama dengan input, tidak berubah
  */
-export const calculatePPN = (total) => {
+export const calculatePPN = (total, exempt = false) => {
   const finalTotal = Number(total) || 0;
-  const dpp = Math.round(finalTotal / (1 + PPN_RATE));
+  const dpp = exempt ? finalTotal : Math.round(finalTotal / (1 + PPN_RATE));
   const ppn = finalTotal - dpp;
   return { dpp, ppn, total: finalTotal };
 };
@@ -61,9 +80,10 @@ export const calculatePPN = (total) => {
  * @param {number[]} dppList - DPP tiap pax (sebelum PPN).
  * @returns {number[]} PPN tiap pax, urutan sama dengan dppList.
  */
-export const splitGroupPPN = (dppList) => {
+export const splitGroupPPN = (dppList, exempt = false) => {
   const list = (dppList || []).map(v => Number(v) || 0);
   if (list.length === 0) return [];
+  if (exempt) return list.map(() => 0);
   const groupPpn = Math.round(list.reduce((a, b) => a + b, 0) * PPN_RATE);
   const exact = list.map(v => v * PPN_RATE);
   const shares = exact.map(v => Math.floor(v));
@@ -96,10 +116,11 @@ export const splitGroupPPN = (dppList) => {
  * @param {number[]} adjList - (biaya tambahan - potongan) tiap pax
  * @returns {{ dppList: number[], ppnList: number[] }}
  */
-export const deriveGroupDppList = (totals, adjList = []) => {
+export const deriveGroupDppList = (totals, adjList = [], exempt = false) => {
   const T = (totals || []).map(v => Math.round(Number(v) || 0));
   const n = T.length;
   if (n === 0) return { dppList: [], ppnList: [] };
+  if (exempt) return { dppList: [...T], ppnList: T.map(() => 0) };
   const adj = T.map((_, i) => Number(adjList[i]) || 0);
   // A: cara lama — DPP per pax dihitung mundur sendiri-sendiri
   const dppA = T.map(t => calculatePPN(t).dpp);
