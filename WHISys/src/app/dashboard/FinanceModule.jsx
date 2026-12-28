@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { BPIH_VENDOR_CATEGORY, withBpihCategory, bpihCategoryAllowed } from '../../lib/hajiFunds';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc, updateDoc, query, where, increment, writeBatch, runTransaction } from 'firebase/firestore';
 import { Wallet, ArrowDownLeft, ArrowUpRight, X, Trash2, TrendingUp, BarChart3, Eye, Building2, CheckCircle2, RotateCcw, Clock, Download, Pencil, Plus, Settings, FileBarChart, ChevronDown, ChevronRight, FileEdit, History } from 'lucide-react';
@@ -406,7 +407,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
   // disaring keluar dari vendorsList) — biar hak akses tulisnya otomatis
   // sama kayak yang udah berlaku buat kelola data vendor (Finance/Admin),
   // tanpa perlu ubah Firestore Rules lagi.
-  const [vendorCategories, setVendorCategories] = useState(VENDOR_CATEGORIES);
+  const [vendorCategories, setVendorCategories] = useState(withBpihCategory(VENDOR_CATEGORIES));
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState([]);
   const [newCategoryText, setNewCategoryText] = useState('');
@@ -692,7 +693,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       const categoryConfigDoc = vendorDocs.find(v => v.id === VENDOR_CATEGORY_CONFIG_ID);
       setVendorsList(vendorDocs.filter(v => v.id !== VENDOR_CATEGORY_CONFIG_ID));
       if (categoryConfigDoc && Array.isArray(categoryConfigDoc.categories) && categoryConfigDoc.categories.length > 0) {
-        setVendorCategories(categoryConfigDoc.categories);
+        setVendorCategories(withBpihCategory(categoryConfigDoc.categories));
       }
 
       const txSnap = await getDocs(collection(db, 'payments_income'));
@@ -1113,7 +1114,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
         updatedAt: new Date().toISOString()
       });
 
-      setVendorCategories(finalValues);
+      setVendorCategories(withBpihCategory(finalValues));
       setShowCategoryModal(false);
       await fetchData();
     } catch (err) {
@@ -2842,6 +2843,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       // pembayaran/setoran di paket yang sudah diakui.
       if (selectedPkg && selectedPkg.revenueRecognized) {
         alert(`Pembayaran vendor tidak bisa dicatat ke paket "${selectedPkg.name}" karena omzet & HPP-nya sudah "Diakui" dan sudah masuk Laporan P&L.\n\nBatalkan dulu pengakuan pendapatan paket ini lewat tombol "Batalkan Pengakuan" di Laporan Keuangan, catat pembayarannya, lalu akui pendapatannya lagi — tanggal pengakuannya otomatis kembali ke tanggal pengakuan sebelumnya, jadi seluruh biaya vendor tetap masuk HPP bulan itu.`);
+        return;
+      }
+      if (!bpihCategoryAllowed(vendorForm.category, selectedPkg)) {
+        alert(`Kategori "${BPIH_VENDOR_CATEGORY}" khusus untuk paket Haji. Paket "${selectedPkg?.name || '-'}" bukan paket haji — pilih kategori lain.`);
         return;
       }
       const selectedVendor = vendorsList.find(v => v.id === vendorForm.vendorId);

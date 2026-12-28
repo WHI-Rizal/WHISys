@@ -45,6 +45,7 @@ import {
   collection, addDoc, doc, getDoc, setDoc, deleteDoc, query, where, getDocs, orderBy, writeBatch
 } from 'firebase/firestore';
 import { calculatePPN, isPpnExemptType } from './ppn';
+import { bpihOffsetFor, sumBpih } from './hajiFunds';
 
 // ---------------------------------------------------------------------
 // Chart of Accounts (COA) — daftar akun tetap/sistem. Kode dipakai juga
@@ -111,6 +112,7 @@ const glLine = (code, debit = 0, credit = 0, extra = {}) => ({
   ...(extra.accountId ? { accountId: extra.accountId } : {}),
   ...(extra.accountName ? { financialAccountName: extra.accountName } : {}),
   ...(extra.category ? { category: extra.category } : {}),
+  ...(extra.memo ? { memo: extra.memo } : {}),
 });
 
 // Seed Chart of Accounts sekali (idempotent — setDoc by code, aman
@@ -597,19 +599,25 @@ export const postOperationalExpense = async ({ expenseId, category, amount, acco
 //    paket itu. PPN dipecah pakai calculatePPN yang sama dgn breakdown P&L.
 // ppnExempt (28 Des 2026): paket Umroh Reguler / Haji -> seluruh omset jadi
 // Pendapatan, tanpa PPN Keluaran.
-export const postRevenueRecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName, ppnExempt = false }) => {
+// bpihTotal (28 Des 2026): paket haji — setoran BPIH ke Kemenag (kategori
+// vendor "Setoran BPIH (Titipan Haji)") itu titipan, bukan omset/HPP. Bagian
+// itu dipindah langsung dari Pendapatan Diterima Dimuka ke Biaya Dibayar
+// Dimuka (saling hapus), sisanya diakui normal.
+export const postRevenueRecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName, ppnExempt = false, bpihTotal = 0 }) => {
   const lines = [];
   const inc = Number(incomeTotal) || 0;
-  if (inc > 0) {
-    const { dpp, ppn } = calculatePPN(inc, ppnExempt);
-    lines.push(glLine(ACC.PENDAPATAN_DITERIMA_DIMUKA, inc, 0));
-    lines.push(glLine(ACC.PENDAPATAN, 0, dpp));
-    if (ppn > 0) lines.push(glLine(ACC.PPN_KELUARAN, 0, ppn));
-  }
   const vc = Number(vendorTotal) || 0;
-  if (vc > 0) {
-    lines.push(glLine(ACC.HPP, vc, 0));
-    lines.push(glLine(ACC.BIAYA_DIBAYAR_DIMUKA, 0, vc));
+  const bpih = bpihOffsetFor({ incomeTotal: inc, vendorTotal: vc, bpihTotal });
+  if (inc > 0) {
+    lines.push(glLine(ACC.PENDAPATAN_DITERIMA_DIMUKA, inc, 0));
+    const { dpp, ppn } = calculatePPN(inc - bpih, ppnExempt);
+    if (dpp > 0) lines.push(glLine(ACC.PENDAPATAN, 0, dpp));
+    if (ppn > 0) lines.push(glLine(ACC.PPN_KELUARAN, 0, ppn));
+    if (bpih > 0) lines.push(glLine(ACC.BIAYA_DIBAYAR_DIMUKA, 0, bpih, { memo: 'Titipan BPIH diteruskan ke Kemenag' }));
+  }
+  if (vc - bpih > 0) {
+    lines.push(glLine(ACC.HPP, vc - bpih, 0));
+    lines.push(glLine(ACC.BIAYA_DIBAYAR_DIMUKA, 0, vc - bpih));
   }
   if (lines.length === 0) return null;
   return postJournalEntry({
@@ -620,19 +628,21 @@ export const postRevenueRecognition = async ({ packageId, packageName, incomeTot
 };
 
 // 8. Batalkan Pengakuan Pendapatan — kebalikan persis dari #7.
-export const postRevenueUnrecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName, ppnExempt = false }) => {
+export const postRevenueUnrecognition = async ({ packageId, packageName, incomeTotal, vendorTotal, date, createdByUid, createdByName, ppnExempt = false, bpihTotal = 0 }) => {
   const lines = [];
   const inc = Number(incomeTotal) || 0;
+  const vc = Number(vendorTotal) || 0;
+  const bpih = bpihOffsetFor({ incomeTotal: inc, vendorTotal: vc, bpihTotal });
   if (inc > 0) {
-    const { dpp, ppn } = calculatePPN(inc, ppnExempt);
-    lines.push(glLine(ACC.PENDAPATAN, dpp, 0));
+    const { dpp, ppn } = calculatePPN(inc - bpih, ppnExempt);
+    if (dpp > 0) lines.push(glLine(ACC.PENDAPATAN, dpp, 0));
     if (ppn > 0) lines.push(glLine(ACC.PPN_KELUARAN, ppn, 0));
+    if (bpih > 0) lines.push(glLine(ACC.BIAYA_DIBAYAR_DIMUKA, bpih, 0, { memo: 'Titipan BPIH diteruskan ke Kemenag' }));
     lines.push(glLine(ACC.PENDAPATAN_DITERIMA_DIMUKA, 0, inc));
   }
-  const vc = Number(vendorTotal) || 0;
-  if (vc > 0) {
-    lines.push(glLine(ACC.BIAYA_DIBAYAR_DIMUKA, vc, 0));
-    lines.push(glLine(ACC.HPP, 0, vc));
+  if (vc - bpih > 0) {
+    lines.push(glLine(ACC.BIAYA_DIBAYAR_DIMUKA, vc - bpih, 0));
+    lines.push(glLine(ACC.HPP, 0, vc - bpih));
   }
   if (lines.length === 0) return null;
   return postJournalEntry({
@@ -940,13 +950,14 @@ export const runInitialJournalMigration = async ({
     const incomeTotal = (paymentsIncome || [])
       .filter(p => (p.packageId ? p.packageId === pkg.id : p.packageName === pkg.name))
       .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
-    const vendorTotal = (paymentsVendor || [])
-      .filter(v => (v.packageId ? v.packageId === pkg.id : v.packageName === pkg.name))
-      .reduce((acc, v) => acc + (Number(v.amount) || 0), 0);
+    const pkgVendorRows = (paymentsVendor || [])
+      .filter(v => (v.packageId ? v.packageId === pkg.id : v.packageName === pkg.name));
+    const vendorTotal = pkgVendorRows.reduce((acc, v) => acc + (Number(v.amount) || 0), 0);
+    const bpihTotal = sumBpih(pkgVendorRows);
     await safe(() => postRevenueRecognition({
       packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
       date: pkg.recognizedAt || new Date().toISOString(), createdByUid, createdByName,
-      ppnExempt: isPpnExemptType(pkg)
+      ppnExempt: isPpnExemptType(pkg), bpihTotal
     }), `Akui Pendapatan ${pkg.name || pkg.id}`);
   }
 

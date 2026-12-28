@@ -15,6 +15,7 @@ import TaxPpnTab from './TaxPpnTab';
 import TrialBalanceTab from './TrialBalanceTab';
 import { logActivity } from '../../lib/activityLog';
 import { calculatePPN, isPpnExemptType } from '../../lib/ppn';
+import { isBpihVendorPayment, sumBpih, bpihOffsetFor } from '../../lib/hajiFunds';
 import { buildRevenueTransactions, refundBookingIdsHittingRevenue, latestRecognitionEntry } from '../../lib/revenueAdjustments';
 import {
   COA, ACC, seedChartOfAccounts, fetchAllJournalEntries, fetchChartOfAccounts,
@@ -2391,7 +2392,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
     ? operationalExpenses
     : operationalExpenses.filter(op => getPeriodKey(op.expenseDate || op.createdAt) === plPeriod);
 
-  const plOmset = incomeInPeriod.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+  const plOmsetGross = incomeInPeriod.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
   const plPpnBreakdown = incomeInPeriod.reduce((acc, curr) => {
     // Umroh Reguler / Haji: tanpa PPN (lib/ppn)
     const { dpp, ppn } = calculatePPN(curr.amount, isPpnExemptType(findPackageForIncome(curr)));
@@ -2399,9 +2400,26 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
     acc.ppn += ppn;
     return acc;
   }, { dpp: 0, ppn: 0 });
-  const plTotalDpp = plPpnBreakdown.dpp;
+  // Titipan BPIH paket haji (setoran ke Kemenag) — bukan omset & bukan HPP
+  // WHI; dikeluarkan dari dua-duanya (sama seperti jurnal Akui Pendapatan).
+  // Dibatasi per paket ke setoran jamaah paket itu (bpihOffsetFor).
+  const plBpihTitipan = (() => {
+    const byPkg = {};
+    vendorInPeriod.filter(isBpihVendorPayment).forEach(vp => {
+      const k = findPackageForVendor(vp)?.id || vp.packageId || vp.packageName;
+      byPkg[k] = (byPkg[k] || 0) + (Number(vp.amount) || 0);
+    });
+    return Object.entries(byPkg).reduce((acc, [k, bpih]) => {
+      const inc = incomeInPeriod.filter(tx => (findPackageForIncome(tx)?.id || tx.packageId || tx.packageName) === k)
+        .reduce((a, tx) => a + (Number(tx.amount) || 0), 0);
+      return acc + bpihOffsetFor({ incomeTotal: inc, vendorTotal: bpih, bpihTotal: bpih });
+    }, 0);
+  })();
+  const plOmset = plOmsetGross - plBpihTitipan;
+  // Paket haji bebas PPN, jadi omset & DPP sama-sama berkurang sebesar BPIH.
+  const plTotalDpp = plPpnBreakdown.dpp - plBpihTitipan;
   const plTotalPpn = plPpnBreakdown.ppn;
-  const plHpp = vendorInPeriod.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+  const plHpp = vendorInPeriod.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0) - plBpihTitipan;
   // Laba Kotor/Bersih WAJIB dihitung dari plTotalDpp (Omset BERSIH tanpa
   // PPN), BUKAN plOmset (yang masih termasuk PPN 1,1% titipan negara) —
   // PPN itu utang ke kantor pajak, bukan pendapatan perusahaan. Pola ini
@@ -2536,16 +2554,18 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       // dialokasikan ke paket ini (lihat getCommissionTotalForPackage di
       // atas) — biar Margin Realisasi di Analisa Margin ikut merefleksikan
       // biaya komisi reseller yang beneran keluar, bukan cuma biaya vendor.
-      const vendorTotal = vendorPayments
-        .filter(vp => (vp.packageId ? vp.packageId === pkgToRecognize.id : vp.packageName === pkgToRecognize.name))
-        .reduce((acc, vp) => acc + (Number(vp.amount) || 0), 0)
+      const pkgVendorRows = vendorPayments
+        .filter(vp => (vp.packageId ? vp.packageId === pkgToRecognize.id : vp.packageName === pkgToRecognize.name));
+      const vendorTotal = pkgVendorRows.reduce((acc, vp) => acc + (Number(vp.amount) || 0), 0)
         + getCommissionTotalForPackage(pkgToRecognize.id);
+      // Paket haji: setoran BPIH = titipan, dikeluarkan dari omset & HPP.
+      const bpihTotal = sumBpih(pkgVendorRows);
 
       await updateDoc(doc(db, 'packages', pkgToRecognize.id), { revenueRecognized: true, recognizedAt: isoDate });
       await postRevenueRecognition({
         packageId: pkgToRecognize.id, packageName: pkgToRecognize.name, incomeTotal, vendorTotal,
         date: isoDate, createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email,
-        ppnExempt: isPpnExemptType(pkgToRecognize)
+        ppnExempt: isPpnExemptType(pkgToRecognize), bpihTotal
       }).catch(err => console.error('Gagal posting jurnal akui pendapatan:', err));
       await onRefresh();
       setSelectedPackageForDetail(prev => prev && prev.id === pkgToRecognize.id ? { ...prev, revenueRecognized: true, recognizedAt: isoDate } : prev);
@@ -2562,10 +2582,11 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       const incomeTotal = transactions
         .filter(tx => (tx.packageId ? tx.packageId === pkg.id : tx.packageName === pkg.name))
         .reduce((acc, tx) => acc + (Number(tx.amount) || 0), 0);
-      const vendorTotal = vendorPayments
-        .filter(vp => (vp.packageId ? vp.packageId === pkg.id : vp.packageName === pkg.name))
-        .reduce((acc, vp) => acc + (Number(vp.amount) || 0), 0)
+      const pkgVendorRows = vendorPayments
+        .filter(vp => (vp.packageId ? vp.packageId === pkg.id : vp.packageName === pkg.name));
+      const vendorTotal = pkgVendorRows.reduce((acc, vp) => acc + (Number(vp.amount) || 0), 0)
         + getCommissionTotalForPackage(pkg.id);
+      const bpihTotal = sumBpih(pkgVendorRows);
 
       await updateDoc(doc(db, 'packages', pkg.id), { revenueRecognized: false, recognizedAt: null });
       // Perbaikan audit 7 Des 2026 (#1): balik PERSIS jurnal "Akui Pendapatan"
@@ -2595,7 +2616,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
         await postRevenueUnrecognition({
           packageId: pkg.id, packageName: pkg.name, incomeTotal, vendorTotal,
           date: pkg.recognizedAt || new Date().toISOString(), createdByUid: currentUser?.uid, createdByName: currentUser?.fullName || currentUser?.email,
-          ppnExempt: isPpnExemptType(pkg)
+          ppnExempt: isPpnExemptType(pkg), bpihTotal
         }).catch(err => console.error('Gagal posting jurnal batal pengakuan pendapatan:', err));
       }
       await onRefresh();
@@ -2667,6 +2688,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
         head: [['Komponen', 'Nominal (Rp)']],
         body: [
           ['Omset Kotor (Pendapatan Diakui, termasuk PPN)', plOmset.toLocaleString('id-ID')],
+          ...(plBpihTitipan > 0 ? [['  (Titipan BPIH haji diteruskan ke Kemenag — di luar omset & HPP)', plBpihTitipan.toLocaleString('id-ID')]] : []),
           ['PPN Keluaran (titipan negara, BUKAN pendapatan)', `(${plTotalPpn.toLocaleString('id-ID')})`],
           ['Omset Bersih (DPP)', plTotalDpp.toLocaleString('id-ID')],
           ['HPP / Biaya Vendor', `(${plHpp.toLocaleString('id-ID')})`],
@@ -2800,6 +2822,11 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
             <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>Omset Kotor (termasuk PPN)</span>
             <p className="text-sm font-bold text-emerald-500 mt-1">Rp {plOmset.toLocaleString('id-ID')}</p>
+            {plBpihTitipan > 0 && (
+              <p className={`text-[0.6875rem] ${styles.textSub} mt-0.5`} title="Setoran BPIH paket haji ke Kemenag adalah dana titipan jamaah — dikeluarkan dari Omset dan HPP">
+                di luar titipan BPIH Rp {plBpihTitipan.toLocaleString('id-ID')}
+              </p>
+            )}
           </div>
           <div className={`${styles.innerBg} p-3 rounded-lg border text-center`}>
             <span className={`text-[0.6875rem] ${styles.textSub} uppercase`}>HPP Vendor</span>
