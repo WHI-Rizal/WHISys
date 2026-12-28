@@ -17,6 +17,8 @@ import DateFieldID from '@/components/DateFieldID';
 import Drawer from '@/components/Drawer';
 import ManifestImportModal from './ManifestImportModal';
 import CrmOrdersPanel, { openCrmProof } from './CrmOrdersPanel';
+import UmrohDataModal from '@/components/umroh/UmrohDataModal';
+import { isUmrohHajiType, isHajiType, umrohInfoStatus } from '../../lib/umrohInfo';
 
 // Firestore where(..., 'in', [...]) cuma dukung maks 30 nilai sekaligus —
 // buat query yang array-nya bisa aja lebih dari itu (grup rombongan gede),
@@ -1282,6 +1284,21 @@ Terimakasih🙏`;
     await fetchPaymentHistory(item.id);
     await syncBookingTotalPaid(item.id, item.totalAmount);
     setShowHistoryModal(true);
+  };
+
+  // ===== DATA UMROH / HAJI (Tahap 2, Des 2026) =====
+  // Mahram, vaksin meningitis, nomor porsi & BPIH, ukuran seragam — per
+  // booking di field umrohInfo. Cuma muncul buat paket Umroh*/Haji*.
+  const [umrohModalBooking, setUmrohModalBooking] = useState(null);
+  const pkgOfBooking = (b) => packagesList.find(p => p.id === b?.packageId) || null;
+  const genderOfBooking = (b) => {
+    const j = jamaahList.find(x => x.id === b?.jamaahId) || jamaahList.find(x => x.fullName === b?.jamaahName);
+    return j?.gender || '';
+  };
+  const umrohStatusOf = (b) => {
+    const pkg = pkgOfBooking(b);
+    if (!isUmrohHajiType(pkg)) return null;
+    return umrohInfoStatus(b, pkg, genderOfBooking(b));
   };
 
   const handleOpenDocModal = (item) => {
@@ -5149,6 +5166,14 @@ Terimakasih🙏`;
       // 8 Date of Issue, 9 Date of Expiry, 10 Issuing Office, 11 Room, 12 NUMBER, 13 Note, 14 TC
       // (kolom TC ditambah 10 Des 2026 — isinya sama dengan kolom TC di tab Manifest, lihat manifestTcName)
       const header = ['No', 'Name', 'Kode Booking', 'Paspor No.', 'F/M', 'Place of Birth', 'Date of Birth', 'AGE', 'Date of Issue', 'Date of Expiry', 'Issuing Office', 'Room', 'NUMBER', 'Note', 'TC'];
+      // Paket Umroh/Haji (Tahap 2, Des 2026): kolom tambahan di BELAKANG
+      // (indeks 0-14 di atas tetap, dipakai rekap F/M & Room di bawah).
+      const umrohPkg = isUmrohHajiType(pkg);
+      const hajiPkg = isHajiType(pkg);
+      if (umrohPkg) {
+        header.push('Mahram', 'Hubungan Mahram', 'Vaksin Meningitis', 'Meningitis s/d', 'Ukuran Seragam');
+        if (hajiPkg) header.push('No. Porsi', 'BPIH');
+      }
       const COLS = header.length;
       const rows = roomingBookings.map((b, i) => {
         // 15 Des 2026: cari berdasarkan ID jamaah DULU (sama seperti tabel Manifest di layar).
@@ -5171,7 +5196,13 @@ Terimakasih🙏`;
           ROOM_CAPACITY[b.roomType] ? String(b.roomType).toUpperCase() : '',
           b.roomLabel || '',
           (b.isTL ? b.note : b.manifestNote) || '',
-          manifestTcName(b) || ''
+          manifestTcName(b) || '',
+          ...(umrohPkg ? (() => {
+            const u = b.umrohInfo || {};
+            const cols = [u.mahramName || '', u.mahramRelation || '', toDate(u.meningitisDate), toDate(u.meningitisValidUntil), u.uniformSize || ''];
+            if (hajiPkg) cols.push(u.hajiPorsiNumber || '', Number(u.hajiBpih) > 0 ? `${u.hajiBpihCurrency || ''} ${Number(u.hajiBpih).toLocaleString('id-ID')}`.trim() : '');
+            return cols;
+          })() : [])
         ];
       });
       const countBy = (arr) => arr.reduce((m, k) => { if (k) m[k] = (m[k] || 0) + 1; return m; }, {});
@@ -5187,7 +5218,7 @@ Terimakasih🙏`;
       aoa.push(['', '', '', 'Grand Total', rows.length, '', 'Grand Total', Object.values(rCount).reduce((a, b) => a + b, 0)]);
       const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS - 1 } }];
-      ws['!cols'] = [6, 30, 18, 14, 6, 18, 14, 7, 14, 14, 16, 12, 10, 28, 22].map(w => ({ wch: w }));
+      ws['!cols'] = [6, 30, 18, 14, 6, 18, 14, 7, 14, 14, 16, 12, 10, 28, 22, 24, 16, 14, 14, 10, 18, 16].slice(0, COLS).map(w => ({ wch: w }));
       Object.keys(ws).forEach(addr => {
         if (addr[0] === '!') return;
         if (ws[addr].t === 'd') ws[addr].z = 'dd-mmm-yyyy';
@@ -7235,6 +7266,7 @@ Terimakasih🙏`;
                   const collectedCount = REQUIRED_DOCUMENTS.filter(d => docs[d.key]).length;
                   const docPercent = Math.round((collectedCount / REQUIRED_DOCUMENTS.length) * 100);
                   const isDocComplete = collectedCount === REQUIRED_DOCUMENTS.length;
+                  const umrohSt = umrohStatusOf(item);
 
                   return (
                     <tr key={item.id} className={`${isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'} transition-colors`}>
@@ -7277,6 +7309,15 @@ Terimakasih🙏`;
                             />
                           </div>
                         </button>
+                        {umrohSt && (
+                          <button
+                            onClick={() => setUmrohModalBooking(item)}
+                            className={`mt-1 block text-[0.6875rem] font-bold hover:underline ${umrohSt.complete ? 'text-emerald-500' : 'text-amber-500'}`}
+                            title={umrohSt.warnings.length ? umrohSt.warnings.join('\n') : 'Data umroh/haji lengkap'}
+                          >
+                            🕋 Data {isHajiType(pkgOfBooking(item)) ? 'Haji' : 'Umroh'}: {umrohSt.filled}/{umrohSt.total}{umrohSt.warnings.length ? ' ⚠' : ' ✓'} ↗
+                          </button>
+                        )}
                       </td>
 
                       <td className="p-4">
@@ -7430,6 +7471,7 @@ Terimakasih🙏`;
               const collectedCount = REQUIRED_DOCUMENTS.filter(d => docs[d.key]).length;
               const docPercent = Math.round((collectedCount / REQUIRED_DOCUMENTS.length) * 100);
               const isDocComplete = collectedCount === REQUIRED_DOCUMENTS.length;
+              const umrohSt = umrohStatusOf(item);
 
               return (
                 <div key={item.id} className={`${styles.innerBg} border ${styles.borderColor} rounded-xl p-3.5 text-xs`}>
@@ -7458,6 +7500,15 @@ Terimakasih🙏`;
                         </span>
                       </button>
                     </div>
+                    {umrohSt && (
+                      <div>
+                        <button onClick={() => setUmrohModalBooking(item)} className="font-medium underline">
+                          <span className={umrohSt.complete ? 'text-emerald-500' : 'text-amber-500'}>
+                            🕋 Data {isHajiType(pkgOfBooking(item)) ? 'Haji' : 'Umroh'}: {umrohSt.filled}/{umrohSt.total}{umrohSt.warnings.length ? ' ⚠' : ' ✓'} ↗
+                          </span>
+                        </button>
+                      </div>
+                    )}
                     <div><span className="font-medium">Tagihan:</span> Rp {item.totalAmount ? Number(item.totalAmount).toLocaleString('id-ID') : '0'}</div>
                     <div className="text-emerald-500 font-semibold"><span className="font-medium text-inherit">Setor:</span> Rp {item.totalPaid ? Number(item.totalPaid).toLocaleString('id-ID') : '0'}</div>
                     <div className="flex items-center gap-1.5">
@@ -7726,6 +7777,22 @@ Terimakasih🙏`;
       </div>
 
       {/* MODAL CHECKLIST MONITORING DOKUMEN JAMAAH */}
+      {umrohModalBooking && (
+        <UmrohDataModal
+          booking={umrohModalBooking}
+          pkg={pkgOfBooking(umrohModalBooking)}
+          gender={genderOfBooking(umrohModalBooking)}
+          candidates={bookings.filter(b => b.packageId === umrohModalBooking.packageId && (b.status || 'active') === 'active')}
+          theme={theme}
+          currentUser={currentUser}
+          onClose={() => setUmrohModalBooking(null)}
+          onSaved={(info) => {
+            setBookings(prev => prev.map(b => b.id === umrohModalBooking.id ? { ...b, umrohInfo: info } : b));
+            setUmrohModalBooking(null);
+          }}
+        />
+      )}
+
       {showDocModal && selectedBookingForDoc && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className={`${styles.cardBg} border rounded-2xl w-full max-w-lg p-6 relative max-h-[90vh] overflow-y-auto`}>

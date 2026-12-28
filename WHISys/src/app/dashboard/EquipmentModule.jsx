@@ -11,6 +11,8 @@ import {
   PackageCheck, Plus, Edit, Trash2, X, PackagePlus, PackageMinus,
   AlertCircle, CheckCircle, Truck, ClipboardList
 } from 'lucide-react';
+import { isUmrohHajiType } from '../../lib/umrohInfo';
+import { itemAppliesToPackage, itemAppliesToBooking, ITEM_GENDER_LABEL, ITEM_PACKAGE_LABEL, UMROH_STANDARD_ITEMS, countUniformSizes } from '../../lib/equipmentRules';
 
 const formatDateDDMMYYYY = (dateString) => {
   if (!dateString || dateString === '-') return '-';
@@ -52,6 +54,8 @@ export default function EquipmentModule({ theme = 'dark' }) {
 
   const [itemsList, setItemsList] = useState([]);
   const [packagesList, setPackagesList] = useState([]);
+  // jamaahId -> 'L' | 'P' (buat barang khusus pria/wanita, mis. ihram & mukena).
+  const [genderById, setGenderById] = useState({});
 
   const fetchItems = async () => {
     const snap = await getDocs(collection(db, 'equipment_items'));
@@ -69,10 +73,17 @@ export default function EquipmentModule({ theme = 'dark' }) {
     );
   };
 
+  const fetchGenders = async () => {
+    const snap = await getDocs(collection(db, 'jamaah'));
+    const map = {};
+    snap.docs.forEach(d => { const g = d.data()?.gender; if (g) map[d.id] = g; });
+    setGenderById(map);
+  };
+
   const fetchData = async () => {
     setLoading(true);
     try {
-      await Promise.all([fetchItems(), fetchPackages()]);
+      await Promise.all([fetchItems(), fetchPackages(), fetchGenders().catch(err => console.error('Gagal ambil data jamaah:', err))]);
     } catch (err) {
       console.error('Gagal mengambil data perlengkapan:', err);
     }
@@ -85,17 +96,17 @@ export default function EquipmentModule({ theme = 'dark' }) {
 
   const [showItemModal, setShowItemModal] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
-  const [itemForm, setItemForm] = useState({ name: '', unit: 'pcs', stock: '', notes: '' });
+  const [itemForm, setItemForm] = useState({ name: '', unit: 'pcs', stock: '', notes: '', forGender: 'all', forPackage: 'all' });
 
   const handleOpenAddItem = () => {
     setEditingItemId(null);
-    setItemForm({ name: '', unit: 'pcs', stock: '', notes: '' });
+    setItemForm({ name: '', unit: 'pcs', stock: '', notes: '', forGender: 'all', forPackage: 'all' });
     setShowItemModal(true);
   };
 
   const handleOpenEditItem = (item) => {
     setEditingItemId(item.id);
-    setItemForm({ name: item.name || '', unit: item.unit || 'pcs', stock: String(item.stock ?? 0), notes: item.notes || '' });
+    setItemForm({ name: item.name || '', unit: item.unit || 'pcs', stock: String(item.stock ?? 0), notes: item.notes || '', forGender: item.forGender || 'all', forPackage: item.forPackage || 'all' });
     setShowItemModal(true);
   };
 
@@ -113,6 +124,8 @@ export default function EquipmentModule({ theme = 'dark' }) {
           name: itemForm.name.trim(),
           unit: itemForm.unit,
           notes: itemForm.notes || '',
+          forGender: itemForm.forGender || 'all',
+          forPackage: itemForm.forPackage || 'all',
           updatedAt: new Date().toISOString()
         });
       } else {
@@ -121,6 +134,8 @@ export default function EquipmentModule({ theme = 'dark' }) {
           unit: itemForm.unit,
           stock: Number(itemForm.stock) || 0,
           notes: itemForm.notes || '',
+          forGender: itemForm.forGender || 'all',
+          forPackage: itemForm.forPackage || 'all',
           createdAt: new Date().toISOString()
         });
       }
@@ -154,6 +169,26 @@ export default function EquipmentModule({ theme = 'dark' }) {
     } catch (err) {
       alert('Gagal menghapus barang: ' + err.message);
     }
+  };
+
+  // Isi set perlengkapan umroh standar (stok 0) — barang yang namanya sudah
+  // ada di master dilewati, jadi aman diklik berkali-kali.
+  const [seedingUmroh, setSeedingUmroh] = useState(false);
+  const handleSeedUmrohItems = async () => {
+    const existing = new Set(itemsList.map(i => String(i.name || '').trim().toLowerCase()));
+    const missing = UMROH_STANDARD_ITEMS.filter(i => !existing.has(i.name.toLowerCase()));
+    if (missing.length === 0) { alert('Semua barang set umroh standar sudah ada di master.'); return; }
+    if (!confirm(`Tambahkan ${missing.length} barang set umroh standar (stok 0)?\n\n${missing.map(i => '• ' + i.name).join('\n')}`)) return;
+    setSeedingUmroh(true);
+    try {
+      for (const it of missing) {
+        await addDoc(collection(db, 'equipment_items'), { ...it, stock: 0, createdAt: new Date().toISOString() });
+      }
+      await fetchItems();
+    } catch (err) {
+      alert('Gagal menambah barang: ' + err.message);
+    }
+    setSeedingUmroh(false);
   };
 
   const [showStockModal, setShowStockModal] = useState(false);
@@ -273,8 +308,19 @@ export default function EquipmentModule({ theme = 'dark' }) {
     }
   };
 
-  const rekapKebutuhan = itemsList.map(item => {
-    const totalJamaah = bookingsForPackage.length;
+  // Barang yang relevan buat keberangkatan ini (mis. ihram/mukena cuma umroh)
+  // + barang yang sudah terlanjur dibagikan walau aturannya berubah.
+  const isUmrohPackage = isUmrohHajiType(selectedPackage);
+  const genderOf = (booking) => genderById[booking.jamaahId] || '';
+  const visibleItems = itemsList.filter(item =>
+    itemAppliesToPackage(item, selectedPackage) || distributionRows.some(r => r.itemId === item.id && r.given)
+  );
+  const appliesTo = (booking, item) =>
+    itemAppliesToBooking(item, selectedPackage, genderOf(booking)) || getDistRow(booking.id, item.id)?.given === true;
+  const sizeCounts = countUniformSizes(bookingsForPackage);
+
+  const rekapKebutuhan = visibleItems.map(item => {
+    const totalJamaah = bookingsForPackage.filter(b => appliesTo(b, item)).length;
     const totalDiberikan = distributionRows.filter(r => r.itemId === item.id && r.given).length;
     const sisaKebutuhan = Math.max(0, totalJamaah - totalDiberikan);
     const stokCukup = Number(item.stock || 0) >= sisaKebutuhan;
@@ -323,7 +369,15 @@ export default function EquipmentModule({ theme = 'dark' }) {
         {/* ============ TAB DATA MASTER BARANG ============ */}
         {activeTab === 'master' && (
           <div>
-            <div className="flex justify-end mb-3">
+            <div className="flex justify-end gap-2 mb-3">
+              <button
+                onClick={handleSeedUmrohItems}
+                disabled={seedingUmroh}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors border ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100'} disabled:opacity-60`}
+                title="Tambah barang standar umroh (koper, ihram, mukena, dst) yang belum ada di master"
+              >
+                🕋 {seedingUmroh ? 'Menambah...' : 'Isi Set Umroh Standar'}
+              </button>
               <button
                 onClick={handleOpenAddItem}
                 className="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium transition-colors"
@@ -352,7 +406,14 @@ export default function EquipmentModule({ theme = 'dark' }) {
                       <tbody className={`divide-y ${styles.tableRowBorder}`}>
                         {itemsList.map(item => (
                           <tr key={item.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
-                            <td className={`p-4 font-semibold ${styles.textTitle}`}>{item.name}</td>
+                            <td className={`p-4 font-semibold ${styles.textTitle}`}>
+                              {item.name}
+                              {((item.forGender || 'all') !== 'all' || (item.forPackage || 'all') !== 'all') && (
+                                <span className={`block text-[0.6875rem] font-normal ${styles.textSub}`}>
+                                  {[ (item.forPackage || 'all') !== 'all' ? ITEM_PACKAGE_LABEL[item.forPackage] : null, (item.forGender || 'all') !== 'all' ? ITEM_GENDER_LABEL[item.forGender] : null ].filter(Boolean).join(' • ')}
+                                </span>
+                              )}
+                            </td>
                             <td className={`p-4 ${styles.textSub}`}>{item.unit}</td>
                             <td className={`p-4 text-right font-bold ${Number(item.stock || 0) === 0 ? 'text-rose-500' : styles.textTitle}`}>
                               {Number(item.stock || 0).toLocaleString('id-ID')}
@@ -484,6 +545,12 @@ export default function EquipmentModule({ theme = 'dark' }) {
                   <p className={`text-xs font-bold ${styles.textTitle} mb-2 flex items-center gap-1.5`}>
                     <ClipboardList className="w-3.5 h-3.5 text-emerald-500" /> Rekap Kebutuhan — {selectedPackage?.name} ({bookingsForPackage.length} Jamaah Aktif)
                   </p>
+                  {isUmrohPackage && (
+                    <p className={`text-[0.6875rem] ${styles.textSub} mb-2`}>
+                      Ukuran seragam: {Object.entries(sizeCounts.bySize).map(([z, n]) => <span key={z} className="mr-2"><strong className={styles.textTitle}>{z}</strong> {n}</span>)}
+                      {sizeCounts.unknown > 0 && <span className="text-amber-500">• {sizeCounts.unknown} belum diisi (isi di Booking → Data Umroh)</span>}
+                    </p>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {rekapKebutuhan.map(({ item, totalJamaah, totalDiberikan, sisaKebutuhan, stokCukup }) => (
                       <div key={item.id} className={`${styles.innerBg} border rounded-xl p-3`}>
@@ -515,7 +582,8 @@ export default function EquipmentModule({ theme = 'dark' }) {
                           <tr>
                             <th className="p-3">Jamaah</th>
                             <th className="p-3">Kode</th>
-                            {itemsList.map(item => (
+                            {isUmrohPackage && <th className="p-3 text-center">Ukuran</th>}
+                            {visibleItems.map(item => (
                               <th key={item.id} className="p-3 text-center whitespace-nowrap">{item.name}</th>
                             ))}
                           </tr>
@@ -525,8 +593,12 @@ export default function EquipmentModule({ theme = 'dark' }) {
                             <tr key={booking.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
                               <td className={`p-3 font-semibold ${styles.textTitle} whitespace-nowrap`}>{booking.jamaahName}</td>
                               <td className={`p-3 font-mono text-emerald-500 whitespace-nowrap`}>{booking.bookingCode}</td>
-                              {itemsList.map(item => {
+                              {isUmrohPackage && <td className={`p-3 text-center font-semibold ${booking.umrohInfo?.uniformSize ? styles.textTitle : 'text-amber-500'}`}>{booking.umrohInfo?.uniformSize || '?'}</td>}
+                              {visibleItems.map(item => {
                                 const isGiven = getDistRow(booking.id, item.id)?.given === true;
+                                if (!appliesTo(booking, item)) {
+                                  return <td key={item.id} className={`p-3 text-center ${styles.textSub}`} title={`${item.name} tidak berlaku untuk jamaah ini`}>—</td>;
+                                }
                                 return (
                                   <td key={item.id} className="p-3 text-center">
                                     <button
@@ -555,9 +627,9 @@ export default function EquipmentModule({ theme = 'dark' }) {
                     {bookingsForPackage.map(booking => (
                       <div key={booking.id} className={`${styles.innerBg} border rounded-xl p-4`}>
                         <p className={`text-sm font-bold ${styles.textTitle}`}>{booking.jamaahName}</p>
-                        <p className={`text-xs font-mono text-emerald-500 mt-0.5`}>{booking.bookingCode}</p>
+                        <p className={`text-xs font-mono text-emerald-500 mt-0.5`}>{booking.bookingCode}{isUmrohPackage && <span className={styles.textSub}> • Ukuran: {booking.umrohInfo?.uniformSize || '?'}</span>}</p>
                         <div className="mt-3 space-y-2">
-                          {itemsList.map(item => {
+                          {visibleItems.filter(item => appliesTo(booking, item)).map(item => {
                             const isGiven = getDistRow(booking.id, item.id)?.given === true;
                             return (
                               <div key={item.id} className="flex items-center justify-between gap-2">
@@ -639,6 +711,28 @@ export default function EquipmentModule({ theme = 'dark' }) {
                   Stok cuma bisa diubah lewat tombol "Sesuaikan Stok" di tabel, biar ada jejak penambahan/pengurangannya.
                 </p>
               )}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block mb-1 font-medium">Untuk Paket</label>
+                  <select
+                    className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
+                    value={itemForm.forPackage}
+                    onChange={e => setItemForm({ ...itemForm, forPackage: e.target.value })}
+                  >
+                    {Object.entries(ITEM_PACKAGE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block mb-1 font-medium">Untuk Jamaah</label>
+                  <select
+                    className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
+                    value={itemForm.forGender}
+                    onChange={e => setItemForm({ ...itemForm, forGender: e.target.value })}
+                  >
+                    {Object.entries(ITEM_GENDER_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+              </div>
               <div>
                 <label className="block mb-1 font-medium">Catatan (opsional)</label>
                 <input
