@@ -5122,15 +5122,18 @@ Terimakasih🙏`;
 
   // Catatan per orang di Manifest. Jamaah biasa: disimpan di dokumen booking (field manifestNote).
   // Tour Leader: disimpan di packages.tourLeaders[].note.
-  const handleSaveManifestNote = async (row, note) => {
+  // Note 2 (29 Des 2026): kolom catatan kedua — booking.manifestNote2 / tourLeaders[].note2.
+  const handleSaveManifestNote = async (row, note, which = 1) => {
+    const tlKey = which === 2 ? 'note2' : 'note';
+    const bookingKey = which === 2 ? 'manifestNote2' : 'manifestNote';
     try {
       if (row.isTL) {
         const pkg = packagesList.find(p => p.id === roomingPackageId);
         if (!pkg) return;
-        await saveTourLeaders(pkg.id, (pkg.tourLeaders || []).map(t => t.jamaahId === row.jamaahId ? { ...t, note } : t));
+        await saveTourLeaders(pkg.id, (pkg.tourLeaders || []).map(t => t.jamaahId === row.jamaahId ? { ...t, [tlKey]: note } : t));
       } else {
-        await updateDoc(doc(db, 'bookings', row.id), { manifestNote: note });
-        setBookings(prev => prev.map(b => b.id === row.id ? { ...b, manifestNote: note } : b));
+        await updateDoc(doc(db, 'bookings', row.id), { [bookingKey]: note });
+        setBookings(prev => prev.map(b => b.id === row.id ? { ...b, [bookingKey]: note } : b));
       }
     } catch (err) {
       alert('Gagal menyimpan catatan: ' + err.message);
@@ -5165,9 +5168,9 @@ Terimakasih🙏`;
       // Kolom: 0 No, 1 Name, 2 Kode Booking, 3 Paspor, 4 F/M, 5 Place of Birth, 6 DOB, 7 AGE,
       // 8 Date of Issue, 9 Date of Expiry, 10 Issuing Office, 11 Room, 12 NUMBER, 13 Note, 14 TC
       // (kolom TC ditambah 10 Des 2026 — isinya sama dengan kolom TC di tab Manifest, lihat manifestTcName)
-      const header = ['No', 'Name', 'Kode Booking', 'Paspor No.', 'F/M', 'Place of Birth', 'Date of Birth', 'AGE', 'Date of Issue', 'Date of Expiry', 'Issuing Office', 'Room', 'NUMBER', 'Note', 'TC'];
+      const header = ['No', 'Name', 'Kode Booking', 'Paspor No.', 'F/M', 'Place of Birth', 'Date of Birth', 'AGE', 'Date of Issue', 'Date of Expiry', 'Issuing Office', 'Room', 'NUMBER', 'Note', 'Note 2', 'TC'];
       // Paket Umroh/Haji (Tahap 2, Des 2026): kolom tambahan di BELAKANG
-      // (indeks 0-14 di atas tetap, dipakai rekap F/M & Room di bawah).
+      // (indeks 0-13 di atas tetap, dipakai rekap F/M & Room di bawah).
       const umrohPkg = isUmrohHajiType(pkg);
       const hajiPkg = isHajiType(pkg);
       if (umrohPkg) {
@@ -5196,6 +5199,7 @@ Terimakasih🙏`;
           ROOM_CAPACITY[b.roomType] ? String(b.roomType).toUpperCase() : '',
           b.roomLabel || '',
           (b.isTL ? b.note : b.manifestNote) || '',
+          (b.isTL ? b.note2 : b.manifestNote2) || '',
           manifestTcName(b) || '',
           ...(umrohPkg ? (() => {
             const u = b.umrohInfo || {};
@@ -5218,7 +5222,7 @@ Terimakasih🙏`;
       aoa.push(['', '', '', 'Grand Total', rows.length, '', 'Grand Total', Object.values(rCount).reduce((a, b) => a + b, 0)]);
       const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS - 1 } }];
-      ws['!cols'] = [6, 30, 18, 14, 6, 18, 14, 7, 14, 14, 16, 12, 10, 28, 22, 24, 16, 14, 14, 10, 18, 16].slice(0, COLS).map(w => ({ wch: w }));
+      ws['!cols'] = [6, 30, 18, 14, 6, 18, 14, 7, 14, 14, 16, 12, 10, 28, 28, 22, 24, 16, 14, 14, 10, 18, 16].slice(0, COLS).map(w => ({ wch: w }));
       Object.keys(ws).forEach(addr => {
         if (addr[0] === '!') return;
         if (ws[addr].t === 'd') ws[addr].z = 'dd-mmm-yyyy';
@@ -6926,7 +6930,7 @@ Terimakasih🙏`;
   const manifestRows = [
     ...((roomingPackage?.tourLeaders || []).map(t => {
       const jm = jamaahList.find(x => x.id === t.jamaahId);
-      return { id: `tl_${t.jamaahId}`, isTL: true, jamaahId: t.jamaahId, jamaahName: jm?.fullName || t.name, roomType: '', roomLabel: t.roomLabel || '' };
+      return { id: `tl_${t.jamaahId}`, isTL: true, jamaahId: t.jamaahId, jamaahName: jm?.fullName || t.name, roomType: '', roomLabel: t.roomLabel || '', note: t.note || '', note2: t.note2 || '' };
     })),
     ...roomingBookingsForPackage,
   ];
@@ -10646,6 +10650,7 @@ Terimakasih🙏`;
                         <th className="p-2 whitespace-nowrap">Room</th>
                         <th className="p-2 whitespace-nowrap">Number</th>
                         <th className="p-2 whitespace-nowrap">Note</th>
+                            <th className="p-2 whitespace-nowrap">Note 2</th>
                       </tr>
                     </thead>
                     <tbody className={`divide-y ${styles.tableRowBorder}`}>
@@ -10723,6 +10728,16 @@ Terimakasih🙏`;
                                   defaultValue={(b.isTL ? b.note : b.manifestNote) || ''}
                                   placeholder="Catatan..."
                                   onBlur={(e) => { if (e.target.value !== ((b.isTL ? b.note : b.manifestNote) || '')) handleSaveManifestNote(b, e.target.value.trim()); }}
+                                  className={`w-40 ${styles.inputBg} rounded p-1 text-[0.6875rem]`}
+                                />
+                              </td>
+                              <td className="p-2">
+                                <input
+                                  type="text"
+                                  key={`${b.id}-note2-${(b.isTL ? b.note2 : b.manifestNote2) || ''}`}
+                                  defaultValue={(b.isTL ? b.note2 : b.manifestNote2) || ''}
+                                  placeholder="Catatan 2..."
+                                  onBlur={(e) => { if (e.target.value !== ((b.isTL ? b.note2 : b.manifestNote2) || '')) handleSaveManifestNote(b, e.target.value.trim(), 2); }}
                                   className={`w-40 ${styles.inputBg} rounded p-1 text-[0.6875rem]`}
                                 />
                               </td>
