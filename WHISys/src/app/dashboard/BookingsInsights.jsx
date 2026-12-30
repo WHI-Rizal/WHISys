@@ -3,9 +3,10 @@
 // Semua angka dihitung dari data yang SUDAH dimuat BookingsModule (booking, paket, jamaah):
 // fitur ini tidak menambah pembacaan Firestore sama sekali. Grafik = SVG/CSS murni (tanpa pustaka).
 import React, { useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, CreditCard, FileCheck, Info,
-  LayoutGrid, Package, RotateCcw, Sparkles, Table2, TriangleAlert,
+  LayoutGrid, Package, RotateCcw, Search, X, Sparkles, Table2, TriangleAlert,
 } from 'lucide-react';
 
 // Sama dengan REQUIRED_DOCUMENTS di BookingsModule (urutan = urutan proses dokumen).
@@ -311,6 +312,9 @@ function DataTable({ head, rows, styles, c }) {
 }
 
 // ───────────────────────── Filter lanjutan ─────────────────────────
+// Modal pilih paket ada di berkas terpisah dan baru diunduh saat dibuka (atau saat tombol disorot/difokus).
+const loadPackageModal = () => import('./BookingsPackageModal');
+const BookingsPackageModal = dynamic(loadPackageModal, { ssr: false });
 function Seg({ icon: Icon, label, children, isDark }) {
   return (
     <div className={`flex min-w-0 items-stretch overflow-hidden rounded-xl border ${isDark ? 'border-slate-800 bg-slate-950' : 'border-slate-200 bg-white'}`}>
@@ -321,35 +325,27 @@ function Seg({ icon: Icon, label, children, isDark }) {
 }
 
 export function BookingsFilterBar({ isDark, styles, bookings, packagesList, packageFilter, setPackageFilter, docKey, setDocKey, docState, setDocState, statsOpen, setStatsOpen, resultPax, totalPax }) {
-  const options = useMemo(() => {
-    const cnt = new Map();
-    bookings.forEach((b) => { if (b.packageId && isActiveBk(b)) cnt.set(b.packageId, (cnt.get(b.packageId) || 0) + 1); });
-    const today = new Date().toISOString().slice(0, 10);
-    const list = [];
-    cnt.forEach((n, id) => {
-      const p = packagesList.find((x) => x.id === id);
-      const sample = bookings.find((b) => b.packageId === id);
-      list.push({ id, name: (p && p.name) || (sample && sample.packageName) || id, dep: (p && p.departureDate) || (sample && sample.departureDate) || '', n });
-    });
-    const up = list.filter((x) => !x.dep || String(x.dep) >= today).sort((a, b) => String(a.dep || '9').localeCompare(String(b.dep || '9')));
-    const past = list.filter((x) => x.dep && String(x.dep) < today).sort((a, b) => String(b.dep).localeCompare(String(a.dep)));
-    return { up, past };
-  }, [bookings, packagesList]);
+  const [pkgOpen, setPkgOpen] = useState(false);
+  const pkgLabel = useMemo(() => {
+    if (packageFilter === 'all') return null;
+    const p = packagesList.find((x) => x.id === packageFilter); const sample = bookings.find((b) => b.packageId === packageFilter);
+    return { name: (p && p.name) || (sample && sample.packageName) || packageFilter, dep: (p && p.departureDate) || (sample && sample.departureDate) || '' };
+  }, [bookings, packagesList, packageFilter]);
 
   const active = packageFilter !== 'all' || docKey !== 'all';
   const sel = `min-w-0 bg-transparent px-1.5 py-1 text-xs font-semibold focus:outline-none ${isDark ? 'text-slate-100' : 'text-slate-800'}`;
   const pill = (on) => `rounded-lg px-2.5 py-1 text-[0.6875rem] font-semibold transition-colors ${on ? 'bg-orange-600 text-white' : (isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100')}`;
-  const opt = (x) => <option key={x.id} value={x.id}>{`${x.name}${x.dep ? ` · ${fmtDay(x.dep)}` : ''} · ${x.n} pax`}</option>;
 
   return (
     <div className={`${styles.cardBg} rounded-2xl border p-3 sm:p-4`} data-testid="bk-adv-filters">
       <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center">
         <Seg icon={Package} label="Paket" isDark={isDark}>
-          <select aria-label="Filter paket" data-testid="bk-package-filter" value={packageFilter} onChange={(e) => setPackageFilter(e.target.value)} className={`${sel} w-full max-w-[18rem] truncate lg:w-72`}>
-            <option value="all">Semua paket</option>
-            {options.up.length > 0 && <optgroup label="Belum berangkat">{options.up.map(opt)}</optgroup>}
-            {options.past.length > 0 && <optgroup label="Sudah berangkat">{options.past.map(opt)}</optgroup>}
-          </select>
+          <button type="button" data-testid="bk-package-filter" data-value={packageFilter} aria-haspopup="dialog" aria-label="Pilih paket" onClick={() => setPkgOpen(true)} onMouseEnter={loadPackageModal} onFocus={loadPackageModal}
+            className={`flex w-full min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs font-semibold lg:w-72 ${isDark ? 'text-slate-100 hover:bg-slate-800' : 'text-slate-800 hover:bg-slate-50'}`}>
+            <span className="min-w-0 flex-1 truncate">{pkgLabel ? `${pkgLabel.name}${pkgLabel.dep ? ` · ${fmtDay(pkgLabel.dep)}` : ''}` : 'Semua paket'}</span>
+            <Search className="h-3.5 w-3.5 shrink-0 opacity-60" />
+          </button>
+          {pkgLabel && <button type="button" data-testid="bk-package-clear" aria-label="Hapus filter paket" onClick={() => setPackageFilter('all')} className={`rounded-md p-1 ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-3.5 w-3.5" /></button>}
         </Seg>
         <Seg icon={FileCheck} label="Dokumen" isDark={isDark}>
           <select aria-label="Filter dokumen" data-testid="bk-doc-filter" value={docKey} onChange={(e) => setDocKey(e.target.value)} className={`${sel} w-44`}>
@@ -377,6 +373,7 @@ export function BookingsFilterBar({ isDark, styles, bookings, packagesList, pack
           </button>
         </div>
       </div>
+      {pkgOpen && <BookingsPackageModal isDark={isDark} styles={styles} bookings={bookings} packagesList={packagesList} value={packageFilter} onPick={setPackageFilter} onClose={() => setPkgOpen(false)} />}
     </div>
   );
 }
