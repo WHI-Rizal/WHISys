@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BPIH_VENDOR_CATEGORY, withBpihCategory, bpihCategoryAllowed } from '../../lib/hajiFunds';
 import { entityOfBooking } from '../../lib/companyEntity';
-import { accountEntityMismatchMessage, entityOfAccount } from '../../lib/entityLedger';
+import { accountEntityMismatchMessage, entityOfAccount, groupAccountsByEntity } from '../../lib/entityLedger';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc, updateDoc, query, where, increment, writeBatch, runTransaction } from 'firebase/firestore';
 import { Wallet, ArrowDownLeft, ArrowUpRight, X, Trash2, TrendingUp, BarChart3, Eye, Building2, CheckCircle2, RotateCcw, Clock, Download, Pencil, Plus, Settings, FileBarChart, ChevronDown, ChevronRight, FileEdit, History } from 'lucide-react';
@@ -6127,8 +6127,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     onChange={e => setIncomeForm({ ...incomeForm, accountId: e.target.value })}
                   >
                     <option value="">-- Pilih Akun --</option>
-                    {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                    {groupAccountsByEntity(financialAccounts).map(g => (
+                      <optgroup key={g.entity} label={g.label}>
+                        {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </optgroup>
                     ))}
                   </select>
                   {financialAccounts.length === 0 && (
@@ -6239,8 +6241,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   onChange={e => setDepositForm({ ...depositForm, accountId: e.target.value })}
                 >
                   <option value="">-- Pilih Akun --</option>
-                  {financialAccounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                  {groupAccountsByEntity(financialAccounts).map(g => (
+                    <optgroup key={g.entity} label={g.label}>
+                      {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </optgroup>
                   ))}
                 </select>
               </div>

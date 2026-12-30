@@ -19,7 +19,7 @@ import ManifestImportModal from './ManifestImportModal';
 import CrmOrdersPanel, { openCrmProof } from './CrmOrdersPanel';
 import UmrohDataModal from '@/components/umroh/UmrohDataModal';
 import { companyProfileForBooking, legalLineOf, entityOfBooking, entityForNewBooking } from '../../lib/companyEntity';
-import { accountEntityMismatchMessage, entityOfAccount } from '../../lib/entityLedger';
+import { accountEntityMismatchMessage, entityOfAccount, groupAccountsByEntity } from '../../lib/entityLedger';
 import { isUmrohHajiType, isHajiType, umrohInfoStatus } from '../../lib/umrohInfo';
 import { BookingsFilterBar, BookingsInsightsPanel, BookingsPager, PAGE_SIZES, docMatches, groupDocCounts } from './BookingsInsights';
 
@@ -8625,8 +8625,10 @@ Terimakasih🙏`;
                           onChange={e => setFormData({ ...formData, accountId: e.target.value })}
                         >
                           <option value="">-- Pilih Akun --</option>
-                          {financialAccounts.map(a => (
-                            <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                          {groupAccountsByEntity(financialAccounts).map(g => (
+                            <optgroup key={g.entity} label={g.label}>
+                              {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                            </optgroup>
                           ))}
                         </select>
                         {financialAccounts.length === 0 && (
@@ -8803,8 +8805,10 @@ Terimakasih🙏`;
                                   onChange={e => setPaymentEditForm({ ...paymentEditForm, accountId: e.target.value })}
                                 >
                                   <option value="">-- Akun Kas/Bank --</option>
-                                  {financialAccounts.map(a => (
-                                    <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
+                                  {groupAccountsByEntity(financialAccounts).map(g => (
+                                    <optgroup key={g.entity} label={g.label}>
+                                      {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                    </optgroup>
                                   ))}
                                 </select>
                               )}
@@ -8936,8 +8940,10 @@ Terimakasih🙏`;
                             onChange={e => setPaymentEditForm({ ...paymentEditForm, accountId: e.target.value })}
                           >
                             <option value="">-- Akun Kas/Bank --</option>
-                            {financialAccounts.map(a => (
-                              <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
+                            {groupAccountsByEntity(financialAccounts).map(g => (
+                              <optgroup key={g.entity} label={g.label}>
+                                {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                              </optgroup>
                             ))}
                           </select>
                         )}
@@ -9350,8 +9356,10 @@ Terimakasih🙏`;
                     onChange={e => setGroupPaymentForm({ ...groupPaymentForm, accountId: e.target.value })}
                   >
                     <option value="">-- Pilih Akun --</option>
-                    {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                    {groupAccountsByEntity(financialAccounts).map(g => (
+                      <optgroup key={g.entity} label={g.label}>
+                        {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </optgroup>
                     ))}
                   </select>
                   {(() => {
@@ -9534,8 +9542,10 @@ Terimakasih🙏`;
                                     onChange={e => setPaymentEditForm({ ...paymentEditForm, accountId: e.target.value })}
                                   >
                                     <option value="">-- Akun Kas/Bank --</option>
-                                    {financialAccounts.map(a => (
-                                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
+                                    {groupAccountsByEntity(financialAccounts).map(g => (
+                                      <optgroup key={g.entity} label={g.label}>
+                                        {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                      </optgroup>
                                     ))}
                                   </select>
                                 )}
@@ -9679,8 +9689,10 @@ Terimakasih🙏`;
                               onChange={e => setPaymentEditForm({ ...paymentEditForm, accountId: e.target.value })}
                             >
                               <option value="">-- Akun Kas/Bank --</option>
-                              {financialAccounts.map(a => (
-                                <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
+                              {groupAccountsByEntity(financialAccounts).map(g => (
+                                <optgroup key={g.entity} label={g.label}>
+                                  {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                </optgroup>
                               ))}
                             </select>
                           )}
@@ -10243,8 +10255,10 @@ Terimakasih🙏`;
                       onChange={e => setGroupEditForm({ ...groupEditForm, addAccountId: e.target.value })}
                     >
                       <option value="">-- Pilih Akun --</option>
-                      {financialAccounts.map(a => (
-                        <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      {groupAccountsByEntity(financialAccounts).map(g => (
+                        <optgroup key={g.entity} label={g.label}>
+                          {g.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </optgroup>
                       ))}
                     </select>
                     {(() => {

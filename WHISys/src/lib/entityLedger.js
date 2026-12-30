@@ -148,3 +148,12 @@ export const accountEntityMismatchMessage = (bookingEntity, account) => {
     + 'Tetap simpan ke rekening ini?';
 };
 const ENTITY_LABEL_SHORT = { WHINTER: 'WHINTER (PT Wisata Halal Internasional)', WHINDO: 'WHINDO (PT Wisata Halal Indonesia)' };
+
+// Dropdown rekening dipisah per PT (30 Des 2026): WHINDO di atas, WHINTER di bawah.
+export const ACCOUNT_GROUP_LABEL = {
+  WHINDO: 'Rekening WHINDO — PT Wisata Halal Indonesia',
+  WHINTER: 'Rekening WHINTER — PT Wisata Halal Internasional',
+};
+export const groupAccountsByEntity = (accounts) => [ENTITY_WHINDO, ENTITY_WHINTER]
+  .map(entity => ({ entity, label: ACCOUNT_GROUP_LABEL[entity], accounts: (accounts || []).filter(a => entityOfAccount(a) === entity) }))
+  .filter(g => g.accounts.length > 0);
