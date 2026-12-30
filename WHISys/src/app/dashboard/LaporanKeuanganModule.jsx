@@ -30,6 +30,8 @@ import {
 import { parseBankStatementFile } from '../../lib/bankStatementParser';
 import IntercompanyTab from './IntercompanyTab';
 import SalesReportTab from './SalesReportTab';
+import { ENTITY_LABEL, companyProfileFor } from '../../lib/companyEntity';
+import { buildEntityContext, entityOfAccount, entityOfIncome, entityOfVendorPayment, entityOfExpense, entityOfJournalEntry, filterByEntity, ENTITY_MIXED } from '../../lib/entityLedger';
 
 const DEFAULT_COMPANY_PROFILE = {
   name: 'PT. WISATA HALAL INTERNASIONAL',
@@ -230,6 +232,10 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
   const [migrationDone, setMigrationDone] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [companyProfile, setCompanyProfile] = useState(DEFAULT_COMPANY_PROFILE);
+  // Pilihan PT (30 Des 2026): 'ALL' = gabungan seperti sebelumnya,
+  // 'WHINTER' / 'WHINDO' = laporan satu PT (lihat lib/entityLedger.js).
+  const [entityFilter, setEntityFilter] = useState('ALL');
+  const [companySettingsDoc, setCompanySettingsDoc] = useState(null);
 
   // Diagnosa & koreksi dampak reschedule di Migrasi Data Awal — lihat
   // diagnoseRescheduleMigrationImpact/applyRescheduleMigrationCorrection
@@ -321,6 +327,7 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
       if (profileSnap.exists() && profileSnap.data().company) {
         setCompanyProfile({ ...DEFAULT_COMPANY_PROFILE, ...profileSnap.data().company });
       }
+      if (profileSnap.exists()) setCompanySettingsDoc(profileSnap.data());
 
       // Tambal baris jurnal Beban Operasional lama yang belum punya field
       // `category` (dibuat sebelum fitur breakdown-per-kategori ada) —
@@ -477,6 +484,39 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
     () => buildRevenueTransactions(paymentsIncome, bookingsList),
     [paymentsIncome, bookingsList]
   );
+
+  // ===== TAMPILAN PER PT (30 Des 2026) =====
+  // Data mentah di atas tetap utuh untuk aksi (akui pendapatan, migrasi,
+  // perbaikan); yang di bawah ini cuma untuk TAMPILAN tab laporan.
+  const entityCtx = useMemo(() => buildEntityContext({
+    financialAccounts, bookings: bookingsList, paymentsIncome, paymentsVendor,
+    vendorBills, commissionPayments, operationalExpenses, packages: packagesList,
+  }), [financialAccounts, bookingsList, paymentsIncome, paymentsVendor, vendorBills, commissionPayments, operationalExpenses, packagesList]);
+  const entityView = useMemo(() => {
+    const f = entityFilter;
+    const je = filterByEntity(journalEntries, f, e => entityOfJournalEntry(e, entityCtx));
+    const pk = filterByEntity(packagesList, f, p => entityCtx.packageEntity(p.id));
+    const mixedPackages = f === 'ALL'
+      ? packagesList.filter(p => entityCtx.packageEntity(p.id) === ENTITY_MIXED)
+      : pk.mixed;
+    return {
+      journalEntries: je.rows,
+      mixedJournalCount: je.mixed.length,
+      mixedPackages,
+      financialAccounts: filterByEntity(financialAccounts, f, entityOfAccount).rows,
+      bookings: filterByEntity(bookingsList, f, b => entityCtx.bookingEntity.get(b.id)).rows,
+      paymentsIncome: filterByEntity(paymentsIncome, f, tx => entityOfIncome(tx, entityCtx)).rows,
+      revenueTransactions: filterByEntity(revenueTransactions, f, tx => entityOfIncome(tx, entityCtx)).rows,
+      paymentsVendor: filterByEntity(paymentsVendor, f, v => entityOfVendorPayment(v, entityCtx)).rows,
+      vendorBills: filterByEntity(vendorBills, f, v => entityOfVendorPayment(v, entityCtx)).rows,
+      operationalExpenses: filterByEntity(operationalExpenses, f, ex => entityOfExpense(ex, entityCtx)).rows,
+      commissionPayments: filterByEntity(commissionPayments, f, c => entityOfVendorPayment(c, entityCtx)).rows,
+      packages: pk.rows,
+      companyProfile: f === 'WHINDO'
+        ? { ...DEFAULT_COMPANY_PROFILE, ...companyProfileFor('WHINDO', companySettingsDoc) }
+        : companyProfile,
+    };
+  }, [entityFilter, entityCtx, journalEntries, paymentsVendor, packagesList, financialAccounts, bookingsList, paymentsIncome, revenueTransactions, vendorBills, operationalExpenses, commissionPayments, companyProfile, companySettingsDoc]);
 
   const arPaidFromPayments = (bookingId) => (paymentsIncome || [])
     .filter(p => p.bookingId === bookingId)
@@ -1243,6 +1283,35 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
         </div>
       )}
 
+      {/* Pilihan PT (30 Des 2026) */}
+      <div className={`${styles.cardBg} border rounded-xl p-3 space-y-2`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`text-xs font-semibold ${styles.textTitle} mr-1`}>Laporan untuk:</span>
+          {[
+            { key: 'ALL', label: 'Gabungan (semua PT)' },
+            { key: 'WHINTER', label: ENTITY_LABEL.WHINTER },
+            { key: 'WHINDO', label: ENTITY_LABEL.WHINDO },
+          ].map(o => (
+            <button
+              key={o.key}
+              onClick={() => setEntityFilter(o.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${entityFilter === o.key ? styles.tabActive : `border-transparent ${styles.textSub}`}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <p className={`text-[0.6875rem] ${styles.textSub}`}>
+          Booking yang dibuat sebelum 1 Jan 2027 milik WHINTER (termasuk setoran &amp; pelunasannya), sesudahnya milik WHINDO. Rekening ikut PT yang diset di Kas &amp; Bank. Tab "Hutang Piutang Antar PT" selalu menampilkan semua data.
+        </p>
+        {entityView.mixedPackages.length > 0 && (
+          <p className="text-[0.6875rem] text-amber-500">
+            ⚠ {entityView.mixedPackages.length} paket berisi booking dua PT ({entityView.mixedPackages.slice(0, 3).map(p => p.name).join(', ')}{entityView.mixedPackages.length > 3 ? ', …' : ''}).
+            {entityFilter !== 'ALL' && ` Jurnal pendapatan & biaya vendornya (${entityView.mixedJournalCount} entri) sementara ditampilkan utuh di kedua PT sampai fitur pembagian per jumlah jamaah selesai.`}
+          </p>
+        )}
+      </div>
+
       <div className={`${styles.cardBg} border rounded-xl p-1.5 flex flex-wrap gap-1`}>
         {[
           { key: 'journal', label: 'Jurnal Umum', icon: BookOpen },
@@ -1271,43 +1340,45 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
       </div>
 
       {activeTab === 'journal' && (
-        <JournalTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} currentUser={currentUser} onRefresh={fetchData} />
+        <JournalTab styles={styles} isDark={isDark} journalEntries={entityView.journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={entityView.financialAccounts} currentUser={currentUser} onRefresh={fetchData} />
       )}
       {activeTab === 'ledger' && (
-        <LedgerTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} companyProfile={companyProfile} />
+        <LedgerTab styles={styles} isDark={isDark} journalEntries={entityView.journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={entityView.financialAccounts} companyProfile={entityView.companyProfile} />
       )}
       {activeTab === 'trial_balance' && (
-        <TrialBalanceTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} />
+        <TrialBalanceTab styles={styles} isDark={isDark} journalEntries={entityView.journalEntries} chartOfAccounts={chartOfAccounts} />
       )}
       {activeTab === 'sales_report' && (
-        <SalesReportTab styles={styles} isDark={isDark} bookingsList={bookingsList} packagesList={packagesList} paymentsIncome={paymentsIncome} companyProfile={companyProfile} currentUser={currentUser} />
+        <SalesReportTab styles={styles} isDark={isDark} bookingsList={entityView.bookings} packagesList={entityView.packages} paymentsIncome={entityView.paymentsIncome} companyProfile={entityView.companyProfile} currentUser={currentUser} />
       )}
       {activeTab === 'tax_ppn' && (
-        <TaxPpnTab styles={styles} isDark={isDark} currentUser={currentUser} journalEntries={journalEntries} financialAccounts={financialAccounts} onRefresh={fetchData} />
+        <TaxPpnTab styles={styles} isDark={isDark} currentUser={currentUser} journalEntries={entityView.journalEntries} financialAccounts={entityView.financialAccounts} onRefresh={fetchData} />
       )}
       {activeTab === 'balance_sheet' && (
-        <BalanceSheetTab styles={styles} isDark={isDark} journalEntries={journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={financialAccounts} companyProfile={companyProfile} generatingPdf={generatingPdf} setGeneratingPdf={setGeneratingPdf} />
+        <BalanceSheetTab styles={styles} isDark={isDark} journalEntries={entityView.journalEntries} chartOfAccounts={chartOfAccounts} financialAccounts={entityView.financialAccounts} companyProfile={entityView.companyProfile} generatingPdf={generatingPdf} setGeneratingPdf={setGeneratingPdf} />
       )}
       {activeTab === 'cash_flow' && (
-        <CashFlowTab styles={styles} isDark={isDark} journalEntries={journalEntries} financialAccounts={financialAccounts} />
+        <CashFlowTab styles={styles} isDark={isDark} journalEntries={entityView.journalEntries} financialAccounts={entityView.financialAccounts} />
       )}
       {activeTab === 'ar_ap' && (
-        <ArApTab styles={styles} isDark={isDark} bookingsList={bookingsList} vendorBills={vendorBills} vendorsList={vendorsList} />
+        <ArApTab styles={styles} isDark={isDark} bookingsList={entityView.bookings} vendorBills={entityView.vendorBills} vendorsList={vendorsList} />
       )}
       {activeTab === 'profit_loss' && (
         <ProfitLossTab
           styles={styles} isDark={isDark} currentUser={currentUser}
-          transactions={revenueTransactions} vendorPayments={paymentsVendor}
-          journalEntries={journalEntries}
-          operationalExpenses={operationalExpenses} packagesList={packagesList}
-          commissionPayments={commissionPayments}
+          transactions={entityView.revenueTransactions} vendorPayments={entityView.paymentsVendor}
+          journalEntries={entityView.journalEntries}
+          operationalExpenses={entityView.operationalExpenses} packagesList={entityView.packages}
+          commissionPayments={entityView.commissionPayments}
           onRefresh={fetchData}
+          entityLocked={entityFilter !== 'ALL'}
+          companyProfileOverride={entityFilter === 'WHINDO' ? entityView.companyProfile : null}
         />
       )}
       {activeTab === 'margin_analysis' && (
         <MarginAnalysisTab
           styles={styles} isDark={isDark}
-          packagesList={packagesList} journalEntries={journalEntries} companyProfile={companyProfile}
+          packagesList={entityView.packages} journalEntries={entityView.journalEntries} companyProfile={entityView.companyProfile}
         />
       )}
       {activeTab === 'cash_bank' && (
@@ -1327,9 +1398,9 @@ export default function LaporanKeuanganModule({ theme = 'dark', currentUser = nu
             ))}
           </div>
           {cashBankView === 'system' ? (
-            <CashBankTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} journalEntries={journalEntries} migrationDone={migrationDone} onRefresh={fetchData} />
+            <CashBankTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={entityView.financialAccounts} journalEntries={entityView.journalEntries} migrationDone={migrationDone} onRefresh={fetchData} />
           ) : (
-            <BankReconciliationTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={financialAccounts} />
+            <BankReconciliationTab styles={styles} isDark={isDark} currentUser={currentUser} financialAccounts={entityView.financialAccounts} />
           )}
         </div>
       )}
@@ -2272,7 +2343,7 @@ function ArApTab({ styles, isDark, bookingsList, vendorBills, vendorsList }) {
 // =====================================================================
 // TAB 6: LABA RUGI (P&L) — dipindah dari FinanceModule.jsx tab "Laporan"
 // =====================================================================
-function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPayments: allVendorPayments, operationalExpenses, packagesList, commissionPayments = [], journalEntries = [], onRefresh }) {
+function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPayments: allVendorPayments, operationalExpenses, packagesList, commissionPayments = [], journalEntries = [], onRefresh, entityLocked = false, companyProfileOverride = null }) {
   // Komisi mitra/agen yang alokasinya ketaut ke paket tertentu (lihat
   // `allocations` di partner_commission_payments, diisi AgentsModule.jsx
   // pas staf pilih pemesanan mana yang dibayar) — di-flatten sekali di sini
@@ -2330,6 +2401,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
   useEffect(() => {
     (async () => {
       try {
+        if (companyProfileOverride) { setCompanyProfile(companyProfileOverride); return; }
         const profileSnap = await getDoc(doc(db, 'settings', 'company_profile'));
         if (profileSnap.exists() && profileSnap.data().company) {
           setCompanyProfile({ ...DEFAULT_COMPANY_PROFILE, ...profileSnap.data().company });
@@ -2338,7 +2410,11 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
         console.error('Gagal memuat profil perusahaan:', err);
       }
     })();
-  }, []);
+  }, [companyProfileOverride]);
+
+  // Tampilan satu PT (30 Des 2026): data paket campur di sini cuma sebagian,
+  // jadi Akui / Batal Pengakuan dikunci — lakukan dari tampilan Gabungan.
+  const ENTITY_LOCK_MSG = 'Akui / batal pengakuan pendapatan hanya bisa dari tampilan "Gabungan (semua PT)" di atas, supaya nominal paket yang berisi booking dua PT tidak terpotong.';
 
   const findPackageForIncome = (tx) => {
     if (tx.packageId) {
@@ -2532,6 +2608,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
       : parsedDeparture && !isNaN(parsedDeparture.getTime())
       ? parsedDeparture.toISOString().slice(0, 10)
       : todayISODate();
+    if (entityLocked) { alert(ENTITY_LOCK_MSG); return; }
     setPkgToRecognize(pkg);
     setRecognizeDateInput(defaultDate);
     setShowRecognizeModal(true);
@@ -2540,6 +2617,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
   const handleConfirmRecognizeRevenue = async (e) => {
     e.preventDefault();
     if (!pkgToRecognize) return;
+    if (entityLocked) { alert(ENTITY_LOCK_MSG); return; }
     try {
       const isoDate = new Date(recognizeDateInput).toISOString();
       // Koreksi refund/reschedule yang jurnal batalnya UDAH langsung ngurangin
@@ -2577,6 +2655,7 @@ function ProfitLossTab({ styles, isDark, currentUser, transactions, vendorPaymen
   };
 
   const handleUnrecognizeRevenue = async (pkg) => {
+    if (entityLocked) { alert(ENTITY_LOCK_MSG); return; }
     if (!confirm(`Batalkan pengakuan pendapatan untuk paket "${pkg.name}"? Omset & HPP paket ini akan kembali berstatus Diterima/Dibayar Dimuka dan keluar dari Laporan P&L.`)) return;
     try {
       const incomeTotal = transactions
@@ -4533,7 +4612,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [editingAccountId, setEditingAccountId] = useState(null);
   const [accountForm, setAccountForm] = useState({
-    name: '', type: 'Kas', bankName: BANK_LIST[0], customBankName: '', accountNumber: '', openingBalance: ''
+    name: '', type: 'Kas', bankName: BANK_LIST[0], customBankName: '', accountNumber: '', openingBalance: '', entity: 'WHINDO'
   });
 
   const [showMutationsModal, setShowMutationsModal] = useState(false);
@@ -4717,6 +4796,8 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
       const payload = {
         name: accountForm.name.trim(),
         type: accountForm.type,
+        // PT pemilik rekening (30 Des 2026); rekening lama tanpa field ini = WHINTER.
+        entity: accountForm.entity === 'WHINTER' ? 'WHINTER' : 'WHINDO',
         ...(accountForm.type === 'Bank' ? {
           bankName: resolveBankName(accountForm.bankName, accountForm.customBankName),
           accountNumber: accountForm.accountNumber || ''
@@ -4749,7 +4830,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
       }
       setShowAccountModal(false);
       setEditingAccountId(null);
-      setAccountForm({ name: '', type: 'Kas', bankName: BANK_LIST[0], customBankName: '', accountNumber: '', openingBalance: '' });
+      setAccountForm({ name: '', type: 'Kas', bankName: BANK_LIST[0], customBankName: '', accountNumber: '', openingBalance: '', entity: 'WHINDO' });
       onRefresh();
     } catch (err) {
       alert('Gagal menyimpan akun: ' + err.message);
@@ -4764,7 +4845,8 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
       bankName: BANK_LIST.includes(acc.bankName) ? acc.bankName : (acc.bankName ? 'Bank Lainnya' : BANK_LIST[0]),
       customBankName: BANK_LIST.includes(acc.bankName) ? '' : (acc.bankName || ''),
       accountNumber: acc.accountNumber || '',
-      openingBalance: acc.openingBalance ?? ''
+      openingBalance: acc.openingBalance ?? '',
+      entity: entityOfAccount(acc)
     });
     setShowAccountModal(true);
   };
@@ -4901,7 +4983,7 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
         <button
           onClick={() => {
             setEditingAccountId(null);
-            setAccountForm({ name: '', type: 'Kas', bankName: BANK_LIST[0], customBankName: '', accountNumber: '', openingBalance: '' });
+            setAccountForm({ name: '', type: 'Kas', bankName: BANK_LIST[0], customBankName: '', accountNumber: '', openingBalance: '', entity: 'WHINDO' });
             setShowAccountModal(true);
           }}
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all"
@@ -4941,7 +5023,10 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
               ) : (
                 financialAccounts.map(acc => (
                   <tr key={acc.id} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50'}>
-                    <td className={`p-4 font-semibold ${styles.textTitle}`}>{acc.name}</td>
+                    <td className={`p-4 font-semibold ${styles.textTitle}`}>
+                      {acc.name}
+                      <span className={`ml-2 text-[0.625rem] font-bold px-1.5 py-0.5 rounded ${entityOfAccount(acc) === 'WHINDO' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-500/15 text-slate-400'}`}>{entityOfAccount(acc)}</span>
+                    </td>
                     <td className="p-4">
                       <span className={`${acc.type === 'Bank' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' : 'bg-slate-500/10 text-slate-400 border-slate-500/20'} border px-2.5 py-1 rounded-full font-medium`}>
                         {acc.type}
@@ -4986,7 +5071,10 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
           ) : (
             financialAccounts.map(acc => (
               <div key={acc.id} className={`${styles.innerBg} border rounded-lg p-3 text-xs space-y-2`}>
-                <div className={`font-semibold ${styles.textTitle}`}>{acc.name}</div>
+                <div className={`font-semibold ${styles.textTitle}`}>
+                  {acc.name}
+                  <span className={`ml-2 text-[0.625rem] font-bold px-1.5 py-0.5 rounded ${entityOfAccount(acc) === 'WHINDO' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-500/15 text-slate-400'}`}>{entityOfAccount(acc)}</span>
+                </div>
                 <div>
                   <span className="text-[0.6875rem] opacity-60 uppercase">Jenis</span>
                   <div>
@@ -5051,6 +5139,18 @@ function CashBankTab({ styles, isDark, currentUser, financialAccounts, journalEn
                   value={accountForm.name}
                   onChange={e => setAccountForm({ ...accountForm, name: e.target.value })}
                 />
+              </div>
+
+              <div>
+                <label className="block mb-1 font-medium">Milik PT</label>
+                <select
+                  className={`w-full ${styles.inputBg} rounded-lg p-2.5`}
+                  value={accountForm.entity}
+                  onChange={e => setAccountForm({ ...accountForm, entity: e.target.value })}
+                >
+                  <option value="WHINDO">{ENTITY_LABEL.WHINDO}</option>
+                  <option value="WHINTER">{ENTITY_LABEL.WHINTER}</option>
+                </select>
               </div>
 
               <div>
