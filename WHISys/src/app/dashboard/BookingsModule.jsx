@@ -19,7 +19,7 @@ import ManifestImportModal from './ManifestImportModal';
 import CrmOrdersPanel, { openCrmProof } from './CrmOrdersPanel';
 import UmrohDataModal from '@/components/umroh/UmrohDataModal';
 import { isUmrohHajiType, isHajiType, umrohInfoStatus } from '../../lib/umrohInfo';
-import { BookingsFilterBar, BookingsInsightsPanel, docMatches, groupDocCounts } from './BookingsInsights';
+import { BookingsFilterBar, BookingsInsightsPanel, BookingsPager, PAGE_SIZES, docMatches, groupDocCounts } from './BookingsInsights';
 
 // Firestore where(..., 'in', [...]) cuma dukung maks 30 nilai sekaligus —
 // buat query yang array-nya bisa aja lebih dari itu (grup rombongan gede),
@@ -621,6 +621,13 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
   const [statsOpen, setStatsOpenRaw] = useState(true);
   useEffect(() => { try { if (localStorage.getItem('whisys_bk_stats_open') === '0') setStatsOpenRaw(false); } catch (_) { /* abaikan */ } }, []);
   const setStatsOpen = (v) => { setStatsOpenRaw(v); try { localStorage.setItem('whisys_bk_stats_open', v ? '1' : '0'); } catch (_) { /* abaikan */ } };
+  // Paginasi daftar booking (daftar ratusan baris membuat halaman berat)
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSizeRaw] = useState(PAGE_SIZES[0]);
+  useEffect(() => { try { const v = Number(localStorage.getItem('whisys_bk_page_size')); if (PAGE_SIZES.includes(v)) setPageSizeRaw(v); } catch (_) { /* abaikan */ } }, []);
+  const setPageSize = (v) => { setPageSizeRaw(v); try { localStorage.setItem('whisys_bk_page_size', String(v)); } catch (_) { /* abaikan */ } };
+  useEffect(() => { setPage(1); }, [searchTerm, viewFilter, dueDateFilter, packageFilter, docFilterKey, docFilterState, pageSize]);
+  const goPage = (n) => { setPage(n); if (typeof window !== 'undefined') requestAnimationFrame(() => { const el = document.getElementById('bk-list-top'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); };
   const DUE_SOON_DAYS = 7;
 
   // State baris mana yang lagi diperluas aksinya (kolom Aksi diminimalkan by default)
@@ -6882,6 +6889,11 @@ Terimakasih🙏`;
     }).sort((a, b) => new Date(b.earliestCreatedAt || 0) - new Date(a.earliestCreatedAt || 0));
   })();
 
+  // Paginasi: hanya potongan halaman aktif yang dirender (tabel desktop + kartu HP)
+  const pageCount = Math.max(1, Math.ceil(groupedBookingSummary.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedGroups = groupedBookingSummary.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   // Daftar booking per-pax (tampilan detail lama) untuk grup yang lagi dibuka
   const activeGroupBookings = activeGroupCode
     ? filteredBookings.filter(b => (b.groupBookingCode || b.bookingCode) === activeGroupCode)
@@ -7177,7 +7189,7 @@ Terimakasih🙏`;
         />
       )}
 
-      <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
+      <div id="bk-list-top" data-testid="bk-list" className={`${styles.cardBg} border rounded-xl overflow-hidden scroll-mt-4`}>
         {activeGroupCode ? (
         <>
         <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border-b ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
@@ -7654,7 +7666,7 @@ Terimakasih🙏`;
               ) : groupedBookingSummary.length === 0 ? (
                 <tr><td colSpan="11" className={`p-8 text-center ${styles.textSub}`}>Belum ada data booking.</td></tr>
               ) : (
-                groupedBookingSummary.map((group) => (
+                pagedGroups.map((group) => (
                   <tr
                     key={group.code}
                     onClick={() => setActiveGroupCode(group.code)}
@@ -7739,7 +7751,7 @@ Terimakasih🙏`;
           ) : groupedBookingSummary.length === 0 ? (
             <div className={`p-8 text-center text-xs ${styles.textSub}`}>Belum ada data booking.</div>
           ) : (
-            groupedBookingSummary.map((group) => {
+            pagedGroups.map((group) => {
               const kekurangan = Number(group.totalAmount || 0) - Number(group.totalPaid || 0);
               return (
                 <div
@@ -7810,6 +7822,10 @@ Terimakasih🙏`;
             })
           )}
         </div>
+        {!loading && (
+          <BookingsPager isDark={isDark} styles={styles} page={safePage} pageCount={pageCount} pageSize={pageSize} setPageSize={setPageSize}
+            total={groupedBookingSummary.length} onPage={goPage} />
+        )}
         </>
         )}
       </div>
