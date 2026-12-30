@@ -19,6 +19,7 @@ import ManifestImportModal from './ManifestImportModal';
 import CrmOrdersPanel, { openCrmProof } from './CrmOrdersPanel';
 import UmrohDataModal from '@/components/umroh/UmrohDataModal';
 import { isUmrohHajiType, isHajiType, umrohInfoStatus } from '../../lib/umrohInfo';
+import { BookingsFilterBar, BookingsInsightsPanel, docMatches, groupDocCounts } from './BookingsInsights';
 
 // Firestore where(..., 'in', [...]) cuma dukung maks 30 nilai sekaligus —
 // buat query yang array-nya bisa aja lebih dari itu (grup rombongan gede),
@@ -613,6 +614,13 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
   // Filter berdasarkan Jatuh Tempo (DP 2 / Pelunasan) — dipakai buat nyari
   // booking yang perlu ditagih. 'all' = nggak difilter.
   const [dueDateFilter, setDueDateFilter] = useState('all');
+  // Filter lanjutan (paket + dokumen) dan panel statistik — lihat BookingsInsights.jsx
+  const [packageFilter, setPackageFilter] = useState('all');
+  const [docFilterKey, setDocFilterKey] = useState('all');
+  const [docFilterState, setDocFilterState] = useState('missing');
+  const [statsOpen, setStatsOpenRaw] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem('whisys_bk_stats_open') === '0') setStatsOpenRaw(false); } catch (_) { /* abaikan */ } }, []);
+  const setStatsOpen = (v) => { setStatsOpenRaw(v); try { localStorage.setItem('whisys_bk_stats_open', v ? '1' : '0'); } catch (_) { /* abaikan */ } };
   const DUE_SOON_DAYS = 7;
 
   // State baris mana yang lagi diperluas aksinya (kolom Aksi diminimalkan by default)
@@ -6820,7 +6828,9 @@ Terimakasih🙏`;
       if (dueDateFilter === 'upcoming_dp2') return dueDP2 && !isOverdue(dueDP2) && dueDP2 <= soonThreshold;
       if (dueDateFilter === 'upcoming_pelunasan') return duePelunasan && !isOverdue(duePelunasan) && duePelunasan <= soonThreshold;
       return true;
-    });
+    })
+    .filter(b => (packageFilter === 'all' || b.packageId === packageFilter) && docMatches(b, docFilterKey, docFilterState));
+  const totalInView = bookings.filter(b => viewFilter === 'all' || (b.status || 'active') === viewFilter).length;
 
   // Ringkasan angka di atas daftar (hanya booking aktif). Logika "lewat jatuh tempo" sama persis dengan filter di atas.
   const bookingStats = (() => {
@@ -7152,6 +7162,20 @@ Terimakasih🙏`;
           </select>
         </div>
       </div>
+
+      <BookingsFilterBar
+        isDark={isDark} styles={styles} bookings={bookings} packagesList={packagesList}
+        packageFilter={packageFilter} setPackageFilter={setPackageFilter}
+        docKey={docFilterKey} setDocKey={setDocFilterKey} docState={docFilterState} setDocState={setDocFilterState}
+        statsOpen={statsOpen} setStatsOpen={setStatsOpen} resultPax={filteredBookings.length} totalPax={totalInView}
+      />
+      {!activeGroupCode && statsOpen && !loading && (
+        <BookingsInsightsPanel
+          isDark={isDark} styles={styles} bookings={filteredBookings} packagesList={packagesList} jamaahList={jamaahList}
+          onPickPackage={(id) => setPackageFilter(id)}
+          onPickDoc={(k, st) => { setDocFilterKey(k); setDocFilterState(st); }}
+        />
+      )}
 
       <div className={`${styles.cardBg} border rounded-xl overflow-hidden`}>
         {activeGroupCode ? (
@@ -7641,7 +7665,16 @@ Terimakasih🙏`;
                     <td className={`px-3 py-3.5 ${styles.textTitle}`}>{group.primary.ordererName || '-'}</td>
                     <td className={`px-3 py-3.5 ${styles.textSub}`}>{group.primary.closingSourceName || '-'}</td>
                     <td className={`px-3 py-3.5 ${styles.textSub}`}>{formatDateDDMMYYYY(group.primary.departureDate)}</td>
-                    <td className={`px-3 py-3.5 ${styles.textTitle}`}>{group.paxCount} Pax</td>
+                    <td className={`px-3 py-3.5 ${styles.textTitle}`}>
+                      {group.paxCount} Pax
+                      {(() => { const c = groupDocCounts(group.items); return c.n > 0 ? (
+                        <div className="mt-0.5 whitespace-nowrap text-[0.6875rem] font-normal" data-testid="bk-group-docs">
+                          <span className={c.passport === c.n ? 'text-emerald-500' : styles.textSub}>Paspor {c.passport}/{c.n}</span>
+                          <span className={styles.textSub}> · </span>
+                          <span className={c.ktp === c.n ? 'text-emerald-500' : styles.textSub}>KTP {c.ktp}/{c.n}</span>
+                        </div>
+                      ) : null; })()}
+                    </td>
                     <td className={`px-3 py-3.5 ${styles.textSub}`}>{(() => { const [d, h] = String(formatDateTimeID(group.earliestCreatedAt) || '').split(', '); return (<><div className="whitespace-nowrap">{d || '-'}</div>{h && <div className="text-[0.6875rem] opacity-70">{h}</div>}</>); })()}</td>
                     <td className="px-3 py-3.5">
                       {renderStatusBadge(group.primary)}
@@ -7725,6 +7758,7 @@ Terimakasih🙏`;
                     <div><span className="font-medium">Sumber Lead:</span> {group.primary.leadSource || '-'}</div>
                     <div><span className="font-medium">Keberangkatan:</span> {formatDateDDMMYYYY(group.primary.departureDate)}</div>
                     <div><span className="font-medium">Jumlah Pax:</span> {group.paxCount} Pax</div>
+                    {(() => { const c = groupDocCounts(group.items); return c.n > 0 ? <div data-testid="bk-group-docs-m"><span className="font-medium">Dokumen:</span> Paspor {c.passport}/{c.n} · KTP {c.ktp}/{c.n}</div> : null; })()}
                     <div><span className="font-medium">Waktu Transaksi:</span> {formatDateTimeID(group.earliestCreatedAt)}</div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-medium">Status:</span> {renderStatusBadge(group.primary)}
