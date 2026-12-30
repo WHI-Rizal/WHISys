@@ -9,6 +9,7 @@
 // jadi kalau tampilan invoice di dashboard diubah, tes itu gagal sebagai pengingat untuk menyamakan.
 // =====================================================================
 import { calculatePPN, deriveGroupDppList, isBookingPpnExempt } from './ppn';
+import { companyProfileForBooking, legalLineOf } from './companyEntity';
 import { CrmError } from './crmConst';
 import { normalizePhone, findJamaahIdsByPhone } from './crmData';
 
@@ -18,7 +19,8 @@ const TODAY_FMT = new Intl.DateTimeFormat('id-ID', { timeZone: TZ });
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Semua pembangun HTML ada di dalam pabrik ini supaya `companyInfo` dan "hari ini" bisa disuntikkan.
-export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = {}) => {
+// companySettings (30 Des 2026) = seluruh settings/company_profile ({company, companyWhindo}); kop & rekening ikut PT pemilik booking.
+export const createInvoiceBuilder = ({ companyInfo = null, companySettings = null, now = new Date() } = {}) => {
   const NOW_ISO = now.toISOString();
   const TODAY = TODAY_FMT.format(now);
   const formatDateDDMMYYYY = (dateString) => {
@@ -131,36 +133,20 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
     return order.map(id => map[id]);
   };
 
-  const getCompanyInvoiceVars = () => {
-    // Daftar Rekening Pembayaran — sekarang bisa lebih dari satu (mis. BSI
-    // & Mandiri sekaligus), diambil dari array `bankAccounts` yang diatur
-    // di menu Pengaturan > Identitas PT. Kalau array itu belum ada (data
-    // lama / belum sempat disimpan ulang), fallback ke field tunggal
-    // `bankName`/`bankAccount` yang lama, biar invoice tetap tampil normal.
-    const bankAccountsList = (Array.isArray(companyInfo?.bankAccounts) && companyInfo.bankAccounts.length > 0)
-      ? companyInfo.bankAccounts
-      : [{
-          bankName: companyInfo?.bankName || 'Bank Syariah Indonesia (BSI)',
-          bankAccount: companyInfo?.bankAccount || '788-9900-112 a.n. PT. Wisata Halal Internasional'
-        }];
-
-    // HTML siap-pakai buat ditaruh langsung di kotak "Informasi Pembayaran"
-    // invoice — dibikin RINGKAS, 1 baris per rekening (Nama Bank — No.
-    // Rekening & A.N), biar nggak makan tempat walau rekeningnya lebih dari
-    // satu.
+  const getCompanyInvoiceVars = (booking) => {
+    const profile = companyProfileForBooking(booking, companySettings || { company: companyInfo });
+    const bankAccountsList = profile.bankAccounts;
     const bankAccountsHtml = bankAccountsList.map(acc => `
               <div class="bank-row"><strong>${esc(acc.bankName)}</strong><br>No. Rek: <strong>${esc(acc.bankAccount)}</strong></div>`
     ).join('');
-
+    const legal = legalLineOf(profile);
     return {
-      compName: esc(companyInfo?.name || 'PT. WISATA HALAL INTERNASIONAL'),
-      compAddress: esc(companyInfo?.address || 'Ruko Graha Cirendeu No.1C Jl. Cirendeu Raya, Tangerang Selatan, Banten, Indonesia, 15445'),
-      // compPpiu sengaja DIHAPUS dari cetakan invoice — sistem ini baru
-      // dipakai buat paket Wisata Halal (leisure), belum buat Umrah/Haji,
-      // jadi nomor izin PPIU (yang emang khusus penyelenggara Umrah/Haji)
-      // nggak relevan ditampilkan di invoice.
-      compPhone: esc(companyInfo?.phone || '+62 812-0000-0000'),
-      compEmail: esc(companyInfo?.email || 'admin@wisatahalalindonesia.id'),
+      compName: esc(profile.name),
+      compAddress: esc(profile.address),
+      compPhone: esc(profile.phone),
+      compEmail: esc(profile.email),
+      compTagline: esc(profile.tagline),
+      compLegalHtml: legal ? `<br>${esc(legal)}` : '',
       bankAccountsList,
       bankAccountsHtml
     };
@@ -334,7 +320,7 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
             <td>${esc(d.name || 'Diskon')}${d.notes ? ` <span style="font-weight: 400; font-style: italic; color: #64748b;">(${esc(d.notes)})</span>` : ''}:</td>
             <td style="text-align: right; color: #d97706; white-space: nowrap;">- Rp ${Number(d.amount || 0).toLocaleString('id-ID')}</td>
           </tr>`).join('');
-    const { compName, compAddress, compPhone, compEmail, bankAccountsHtml } = getCompanyInvoiceVars();
+    const { compName, compAddress, compPhone, compEmail, compTagline, compLegalHtml, bankAccountsHtml } = getCompanyInvoiceVars(items[0]);
 
     const pesertaRowsHtml = items.map((b, idx) => `
       <tr>
@@ -371,10 +357,10 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
         <div class="kop-header">
           <div>
             <h1 class="company-logo-title">${compName}</h1>
-            <p class="company-sub">Penyelenggara Perjalanan Wisata Halal</p>
+            <p class="company-sub">${compTagline}</p>
             <p class="company-address">
               ${compAddress}<br>
-              Telp/WA: ${compPhone} | Email: ${compEmail}
+              Telp/WA: ${compPhone} | Email: ${compEmail}${compLegalHtml}
             </p>
           </div>
           <div>
@@ -512,10 +498,10 @@ export const createInvoiceBuilder = ({ companyInfo = null, now = new Date() } = 
 const isActive = (b) => (b.status || 'active') === 'active';
 
 // Sama dengan handlePrintGroupInvoices: hanya peserta AKTIF (kalau semua batal, pakai semuanya).
-export const buildCrmInvoice = ({ items, payments, companyInfo, now }) => {
+export const buildCrmInvoice = ({ items, payments, companyInfo, companySettings = null, now }) => {
   const activeOnly = items.filter(isActive);
   const used = activeOnly.length > 0 ? activeOnly : items;
-  const { buildGroupInvoiceBoxHtml, wrapInvoiceDocument } = createInvoiceBuilder({ companyInfo, now });
+  const { buildGroupInvoiceBoxHtml, wrapInvoiceDocument } = createInvoiceBuilder({ companyInfo, companySettings, now });
   const first = used[0];
   const title = `Invoice - ${first.groupBookingCode || first.bookingCode}`;
   const html = wrapInvoiceDocument(title, buildGroupInvoiceBoxHtml(used, payments));
@@ -548,6 +534,7 @@ export const loadCrmInvoice = async (db, { bookingId, phone, now = new Date() })
     return s.docs.map(d => d.data());
   }));
   let companyInfo = null;
-  try { const cs = await db.collection('settings').doc('company_profile').get(); if (cs.exists) companyInfo = cs.data().company || null; } catch { /* pakai bawaan seperti dashboard */ }
-  return buildCrmInvoice({ items, payments: perBooking.flat(), companyInfo, now });
+  let companySettings = null;
+  try { const cs = await db.collection('settings').doc('company_profile').get(); if (cs.exists) { companySettings = cs.data(); companyInfo = companySettings.company || null; } } catch { /* pakai bawaan seperti dashboard */ }
+  return buildCrmInvoice({ items, payments: perBooking.flat(), companyInfo, companySettings, now });
 };

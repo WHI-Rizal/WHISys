@@ -7,6 +7,7 @@ import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc, addDoc, updateDoc, collection, getDocs, deleteDoc, deleteField } from 'firebase/firestore';
 import { logActivity } from '../../lib/activityLog';
 import WaitingScreenSettings from './WaitingScreenSettings';
+import { DEFAULT_WHINDO_PROFILE, ENTITY_LABEL, CUTOVER_DATE } from '../../lib/companyEntity';
 import {
   Building2,
   Key,
@@ -79,6 +80,13 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
       { bankName: 'Bank Syariah Indonesia (BSI)', bankAccount: '7123456789 a.n. PT Wisata Halal Internasional' }
     ]
   });
+
+  // Identitas PT WHINDO (PT Wisata Halal Indonesia) — dipakai invoice booking
+  // yang dibuat mulai 1 Jan 2027. `companyData` di atas tetap = WHINTER.
+  const [companyWhindo, setCompanyWhindo] = useState({ ...DEFAULT_WHINDO_PROFILE });
+  const [profileEntity, setProfileEntity] = useState('WHINDO');
+  const editCompany = profileEntity === 'WHINDO' ? companyWhindo : companyData;
+  const setEditCompany = profileEntity === 'WHINDO' ? setCompanyWhindo : setCompanyData;
 
   const [apiData, setApiData] = useState({
     // Gemini API Key TIDAK dibaca/ditampilkan di sini lagi.
@@ -184,6 +192,13 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
               }
             }
             setCompanyData(prev => ({ ...prev, ...migratedCompany }));
+          }
+          if (data.companyWhindo) {
+            setCompanyWhindo(prev => {
+              const next = { ...prev, ...data.companyWhindo };
+              if (!Array.isArray(next.bankAccounts) || next.bankAccounts.length === 0) next.bankAccounts = prev.bankAccounts;
+              return next;
+            });
           }
           if (data.api) setApiData({ waGatewayUrl: data.api.waGatewayUrl || 'https://api.fonnte.com/send' });
           if (data.preferences) setSystemPref(data.preferences);
@@ -303,14 +318,14 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
 
   // 2b. Kelola Daftar Rekening Pembayaran (bisa lebih dari 1)
   const handleAddBankAccount = () => {
-    setCompanyData(prev => ({
+    setEditCompany(prev => ({
       ...prev,
       bankAccounts: [...(prev.bankAccounts || []), { bankName: '', bankAccount: '' }]
     }));
   };
 
   const handleUpdateBankAccountField = (index, field, value) => {
-    setCompanyData(prev => {
+    setEditCompany(prev => {
       const updated = [...(prev.bankAccounts || [])];
       updated[index] = { ...updated[index], [field]: value };
       return { ...prev, bankAccounts: updated };
@@ -318,7 +333,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
   };
 
   const handleRemoveBankAccount = (index) => {
-    setCompanyData(prev => {
+    setEditCompany(prev => {
       const current = prev.bankAccounts || [];
       // Minimal harus ada 1 rekening — kalau tinggal 1, tombol hapusnya
       // disembunyikan dari UI, tapi dijaga juga di sini sebagai pengaman.
@@ -334,6 +349,7 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
     try {
       await setDoc(doc(db, 'settings', 'company_profile'), {
         company: companyData,
+        companyWhindo,
         // waToken lama (kalau masih ada di dokumen) ikut dihapus permanen.
         api: { waGatewayUrl: apiData.waGatewayUrl, waToken: deleteField() },
         preferences: systemPref,
@@ -534,23 +550,44 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
               <p className={`text-xs ${styles.textSub}`}>Informasi ini akan tercetak otomatis di Invoice, Kwitansi Pembayaran, dan Kop Surat Jamaah.</p>
             </div>
 
+            {/* Dua PT (30 Des 2026): booking sebelum 1 Jan 2027 = WHINTER, sesudahnya = WHINDO. */}
+            <div>
+              <div className="flex flex-wrap gap-2">
+                {['WHINDO', 'WHINTER'].map(ent => (
+                  <button
+                    key={ent}
+                    type="button"
+                    onClick={() => setProfileEntity(ent)}
+                    className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${profileEntity === ent ? 'bg-emerald-600 text-white border-emerald-600' : `${styles.innerBg} ${styles.textSub}`}`}
+                  >
+                    {ENTITY_LABEL[ent]}
+                  </button>
+                ))}
+              </div>
+              <p className={`text-[0.6875rem] ${styles.textSub} mt-2`}>
+                {profileEntity === 'WHINDO'
+                  ? `Dipakai invoice & kuitansi booking yang dibuat mulai ${CUTOVER_DATE.split('-').reverse().join('/')}.`
+                  : `Dipakai invoice & kuitansi booking yang dibuat sebelum ${CUTOVER_DATE.split('-').reverse().join('/')} (diselesaikan atas nama WHINTER).`}
+              </p>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Nama Perusahaan / Travel</label>
                 <input
                   type="text"
-                  value={companyData.name}
-                  onChange={(e) => setCompanyData({...companyData, name: e.target.value})}
+                  value={editCompany.name}
+                  onChange={(e) => setEditCompany({...editCompany, name: e.target.value})}
                   className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
 
               <div>
-                <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Izin PPIU / PIHK (Kemenag)</label>
+                <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>{profileEntity === 'WHINDO' ? 'Izin PPIU (Umroh)' : 'Izin PPIU / PIHK (Kemenag)'}</label>
                 <input
                   type="text"
-                  value={companyData.ppiuNumber}
-                  onChange={(e) => setCompanyData({...companyData, ppiuNumber: e.target.value})}
+                  value={editCompany.ppiuNumber || ''}
+                  onChange={(e) => setEditCompany({...editCompany, ppiuNumber: e.target.value})}
                   className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
@@ -559,8 +596,8 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Nomor Whatsapp / Telepon Kantor</label>
                 <input
                   type="text"
-                  value={companyData.phone}
-                  onChange={(e) => setCompanyData({...companyData, phone: e.target.value})}
+                  value={editCompany.phone}
+                  onChange={(e) => setEditCompany({...editCompany, phone: e.target.value})}
                   className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
@@ -569,18 +606,50 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
                 <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Email Resmi Travel</label>
                 <input
                   type="email"
-                  value={companyData.email}
-                  onChange={(e) => setCompanyData({...companyData, email: e.target.value})}
+                  value={editCompany.email}
+                  onChange={(e) => setEditCompany({...editCompany, email: e.target.value})}
                   className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
+
+              {profileEntity === 'WHINDO' && (
+                <>
+                  <div>
+                    <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>NPWP</label>
+                    <input
+                      type="text"
+                      value={editCompany.npwp || ''}
+                      onChange={(e) => setEditCompany({...editCompany, npwp: e.target.value})}
+                      className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Izin PIHK (Haji Khusus)</label>
+                    <input
+                      type="text"
+                      value={editCompany.pihkNumber || ''}
+                      onChange={(e) => setEditCompany({...editCompany, pihkNumber: e.target.value})}
+                      className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Keterangan di bawah nama PT (kop invoice)</label>
+                    <input
+                      type="text"
+                      value={editCompany.tagline || ''}
+                      onChange={(e) => setEditCompany({...editCompany, tagline: e.target.value})}
+                      className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="md:col-span-2">
                 <label className={`block text-xs font-medium ${styles.textSub} mb-1.5`}>Alamat Kantor Pusat</label>
                 <textarea
                   rows={2}
-                  value={companyData.address}
-                  onChange={(e) => setCompanyData({...companyData, address: e.target.value})}
+                  value={editCompany.address}
+                  onChange={(e) => setEditCompany({...editCompany, address: e.target.value})}
                   className={`w-full ${styles.inputBg} p-3 rounded-xl text-xs focus:outline-none focus:border-brand-500`}
                 />
               </div>
@@ -602,11 +671,11 @@ export default function SettingsModule({ theme = 'dark', currentUser = null }) {
               <p className={`text-xs ${styles.textSub} mb-3`}>Semua rekening di daftar ini bakal otomatis muncul di Invoice, bisa lebih dari satu (mis. BSI & Mandiri sekaligus).</p>
 
               <div className="space-y-3">
-                {(companyData.bankAccounts || []).map((acc, idx) => (
+                {(editCompany.bankAccounts || []).map((acc, idx) => (
                   <div key={idx} className={`${styles.innerBg} border rounded-xl p-3`}>
                     <div className="flex items-center justify-between mb-2">
                       <span className={`text-[0.6875rem] font-semibold ${styles.textSub}`}>Rekening {idx + 1}</span>
-                      {(companyData.bankAccounts || []).length > 1 && (
+                      {(editCompany.bankAccounts || []).length > 1 && (
                         <button
                           type="button"
                           onClick={() => handleRemoveBankAccount(idx)}

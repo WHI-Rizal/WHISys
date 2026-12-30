@@ -18,6 +18,7 @@ import Drawer from '@/components/Drawer';
 import ManifestImportModal from './ManifestImportModal';
 import CrmOrdersPanel, { openCrmProof } from './CrmOrdersPanel';
 import UmrohDataModal from '@/components/umroh/UmrohDataModal';
+import { companyProfileForBooking, legalLineOf } from '../../lib/companyEntity';
 import { isUmrohHajiType, isHajiType, umrohInfoStatus } from '../../lib/umrohInfo';
 import { BookingsFilterBar, BookingsInsightsPanel, BookingsPager, PAGE_SIZES, docMatches, groupDocCounts } from './BookingsInsights';
 
@@ -407,6 +408,8 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
   
   // State Profil Perusahaan dari Settings
   const [companyInfo, setCompanyInfo] = useState(null);
+  // Seluruh dokumen settings/company_profile: `company` (WHINTER) + `companyWhindo` (WHINDO, mulai 1 Jan 2027).
+  const [companySettings, setCompanySettings] = useState(null);
 
   const [showModal, setShowModal] = useState(false);
   const [confirmDiscardBk, setConfirmDiscardBk] = useState(false);
@@ -845,6 +848,7 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
         const docSnap = await getDoc(doc(db, 'settings', 'company_profile'));
         if (docSnap.exists()) {
           setCompanyInfo(docSnap.data().company);
+          setCompanySettings(docSnap.data());
         }
       } catch (err) {
         console.error("Gagal mengambil data profil perusahaan untuk invoice:", err);
@@ -1006,7 +1010,7 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
     const totalPaid = Number(booking.totalPaid || 0).toLocaleString('id-ID');
     const sisa = (Number(booking.totalAmount || 0) - Number(booking.totalPaid || 0)).toLocaleString('id-ID');
 
-    const companyName = companyInfo?.name || 'PT. WISATA HALAL INTERNASIONAL';
+    const companyName = companyProfileForBooking(booking, companySettings || { company: companyInfo }).name;
 
     const message = `*KONFIRMASI BOOKING PROGRAM TRAVEL*
 *${companyName.toUpperCase()}*
@@ -1108,9 +1112,8 @@ Masukan dari Bapak/Ibu sangat berarti buat kami terus meningkatkan kualitas laya
 
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
     const portalUrl = `${baseUrl}/portal`;
-    const companyName = companyInfo?.name || 'PT. WISATA HALAL INTERNASIONAL';
-
     const activeItems = (group.items || []).filter(i => (i.status || 'active') === 'active');
+    const companyName = companyProfileForBooking(activeItems[0] || (group.items || [])[0], companySettings || { company: companyInfo }).name;
     const paxCount = activeItems.length || group.paxCount || 1;
     const isGroup = paxCount > 1;
 
@@ -5406,36 +5409,23 @@ Terimakasih🙏`;
   // digabung jadi beberapa halaman dlm 1 dokumen print).
   // Variabel Dinamis Profil Perusahaan & Bank — dipakai bareng-bareng oleh
   // invoice per-pax maupun invoice gabungan 1 grup, biar konsisten.
-  const getCompanyInvoiceVars = () => {
-    // Daftar Rekening Pembayaran — sekarang bisa lebih dari satu (mis. BSI
-    // & Mandiri sekaligus), diambil dari array `bankAccounts` yang diatur
-    // di menu Pengaturan > Identitas PT. Kalau array itu belum ada (data
-    // lama / belum sempat disimpan ulang), fallback ke field tunggal
-    // `bankName`/`bankAccount` yang lama, biar invoice tetap tampil normal.
-    const bankAccountsList = (Array.isArray(companyInfo?.bankAccounts) && companyInfo.bankAccounts.length > 0)
-      ? companyInfo.bankAccounts
-      : [{
-          bankName: companyInfo?.bankName || 'Bank Syariah Indonesia (BSI)',
-          bankAccount: companyInfo?.bankAccount || '788-9900-112 a.n. PT. Wisata Halal Internasional'
-        }];
-
-    // HTML siap-pakai buat ditaruh langsung di kotak "Informasi Pembayaran"
-    // invoice — dibikin RINGKAS, 1 baris per rekening (Nama Bank — No.
-    // Rekening & A.N), biar nggak makan tempat walau rekeningnya lebih dari
-    // satu.
+  // PT di kop invoice mengikuti PT pemilik booking (30 Des 2026): booking
+  // sebelum 1 Jan 2027 = WHINTER, sesudahnya = WHINDO (lib/companyEntity.js).
+  const getCompanyInvoiceVars = (booking) => {
+    const profile = companyProfileForBooking(booking, companySettings || { company: companyInfo });
+    const bankAccountsList = profile.bankAccounts;
+    // Ringkas, 1 baris per rekening (Nama Bank — No. Rekening & A.N).
     const bankAccountsHtml = bankAccountsList.map(acc => `
               <div class="bank-row"><strong>${acc.bankName}</strong><br>No. Rek: <strong>${acc.bankAccount}</strong></div>`
     ).join('');
-
+    const legal = legalLineOf(profile);
     return {
-      compName: companyInfo?.name || 'PT. WISATA HALAL INTERNASIONAL',
-      compAddress: companyInfo?.address || 'Ruko Graha Cirendeu No.1C Jl. Cirendeu Raya, Tangerang Selatan, Banten, Indonesia, 15445',
-      // compPpiu sengaja DIHAPUS dari cetakan invoice — sistem ini baru
-      // dipakai buat paket Wisata Halal (leisure), belum buat Umrah/Haji,
-      // jadi nomor izin PPIU (yang emang khusus penyelenggara Umrah/Haji)
-      // nggak relevan ditampilkan di invoice.
-      compPhone: companyInfo?.phone || '+62 812-0000-0000',
-      compEmail: companyInfo?.email || 'admin@wisatahalalindonesia.id',
+      compName: profile.name,
+      compAddress: profile.address,
+      compPhone: profile.phone,
+      compEmail: profile.email,
+      compTagline: profile.tagline,
+      compLegalHtml: legal ? `<br>${legal}` : '',
       bankAccountsList,
       bankAccountsHtml
     };
@@ -5492,7 +5482,7 @@ Terimakasih🙏`;
             <td>${d.name || 'Diskon'}${d.notes ? ` <span style="font-weight: 400; font-style: italic; color: #64748b;">(${d.notes})</span>` : ''}:</td>
             <td style="text-align: right; color: #d97706; white-space: nowrap;">- Rp ${Number(d.amount || 0).toLocaleString('id-ID')}</td>
           </tr>`).join('');
-    const { compName, compAddress, compPhone, compEmail, bankAccountsHtml } = getCompanyInvoiceVars();
+    const { compName, compAddress, compPhone, compEmail, compTagline, compLegalHtml, bankAccountsHtml } = getCompanyInvoiceVars(booking);
 
     const totalPaid = payments.length > 0
       ? payments.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0)
@@ -5522,10 +5512,10 @@ Terimakasih🙏`;
         <div class="kop-header">
           <div>
             <h1 class="company-logo-title">${compName}</h1>
-            <p class="company-sub">Penyelenggara Perjalanan Wisata Halal</p>
+            <p class="company-sub">${compTagline}</p>
             <p class="company-address">
               ${compAddress}<br>
-              Telp/WA: ${compPhone} | Email: ${compEmail}
+              Telp/WA: ${compPhone} | Email: ${compEmail}${compLegalHtml}
             </p>
           </div>
           <div>
@@ -5840,7 +5830,7 @@ Terimakasih🙏`;
             <td>${d.name || 'Diskon'}${d.notes ? ` <span style="font-weight: 400; font-style: italic; color: #64748b;">(${d.notes})</span>` : ''}:</td>
             <td style="text-align: right; color: #d97706; white-space: nowrap;">- Rp ${Number(d.amount || 0).toLocaleString('id-ID')}</td>
           </tr>`).join('');
-    const { compName, compAddress, compPhone, compEmail, bankAccountsHtml } = getCompanyInvoiceVars();
+    const { compName, compAddress, compPhone, compEmail, compTagline, compLegalHtml, bankAccountsHtml } = getCompanyInvoiceVars(items[0]);
 
     const pesertaRowsHtml = items.map((b, idx) => `
       <tr>
@@ -5877,10 +5867,10 @@ Terimakasih🙏`;
         <div class="kop-header">
           <div>
             <h1 class="company-logo-title">${compName}</h1>
-            <p class="company-sub">Penyelenggara Perjalanan Wisata Halal</p>
+            <p class="company-sub">${compTagline}</p>
             <p class="company-address">
               ${compAddress}<br>
-              Telp/WA: ${compPhone} | Email: ${compEmail}
+              Telp/WA: ${compPhone} | Email: ${compEmail}${compLegalHtml}
             </p>
           </div>
           <div>
