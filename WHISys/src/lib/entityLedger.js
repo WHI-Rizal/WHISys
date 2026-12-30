@@ -135,3 +135,16 @@ export const filterByEntity = (rows, filter, entityFn) => {
   });
   return { rows: out, mixed };
 };
+
+// Peringatan saat mencatat setoran (30 Des 2026): booking WHINDO seharusnya
+// masuk rekening WHINDO, booking WHINTER ke rekening WHINTER. Hasil null =
+// cocok / tidak bisa dicek; selain itu teks konfirmasi.
+export const accountEntityMismatchMessage = (bookingEntity, account) => {
+  if (!account || !isEntity(bookingEntity)) return null;
+  const ae = entityOfAccount(account);
+  if (ae === bookingEntity) return null;
+  return `Perhatian: booking ini milik ${ENTITY_LABEL_SHORT[bookingEntity]}, tapi rekening "${account.name || '-'}" milik ${ENTITY_LABEL_SHORT[ae]}.\n\n`
+    + `Setoran booking ${bookingEntity} seharusnya masuk rekening ${bookingEntity}. Kalau tetap disimpan, uangnya tercatat di rekening ${ae} dan selisihnya perlu dibereskan lewat Hutang Piutang Antar PT.\n\n`
+    + 'Tetap simpan ke rekening ini?';
+};
+const ENTITY_LABEL_SHORT = { WHINTER: 'WHINTER (PT Wisata Halal Internasional)', WHINDO: 'WHINDO (PT Wisata Halal Indonesia)' };

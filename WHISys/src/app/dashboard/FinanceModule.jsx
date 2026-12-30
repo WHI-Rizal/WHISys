@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { BPIH_VENDOR_CATEGORY, withBpihCategory, bpihCategoryAllowed } from '../../lib/hajiFunds';
+import { entityOfBooking } from '../../lib/companyEntity';
+import { accountEntityMismatchMessage, entityOfAccount } from '../../lib/entityLedger';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, getDoc, setDoc, deleteDoc, doc, updateDoc, query, where, increment, writeBatch, runTransaction } from 'firebase/firestore';
 import { Wallet, ArrowDownLeft, ArrowUpRight, X, Trash2, TrendingUp, BarChart3, Eye, Building2, CheckCircle2, RotateCcw, Clock, Download, Pencil, Plus, Settings, FileBarChart, ChevronDown, ChevronRight, FileEdit, History } from 'lucide-react';
@@ -2281,6 +2283,10 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
       } else if (!incomeForm.accountId) {
         alert("Pilih akun Kas/Bank yang nerima setoran ini dulu.");
         return;
+      } else {
+        // Rekening beda PT dengan booking-nya → minta konfirmasi (30 Des 2026).
+        const entityMsg = accountEntityMismatchMessage(entityOfBooking(groupItems[0]), financialAccounts.find(a => a.id === incomeForm.accountId));
+        if (entityMsg && !window.confirm(entityMsg)) return;
       }
       const incomeAccount = financialAccounts.find(a => a.id === incomeForm.accountId);
 
@@ -5716,7 +5722,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   >
                     <option value="">-- Pilih Akun --</option>
                     {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
                 </div>
@@ -5818,7 +5824,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   >
                     <option value="">-- Pilih Akun --</option>
                     {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
                 </div>
@@ -6122,7 +6128,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   >
                     <option value="">-- Pilih Akun --</option>
                     {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
                   {financialAccounts.length === 0 && (
@@ -6234,7 +6240,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 >
                   <option value="">-- Pilih Akun --</option>
                   {financialAccounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                    <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                   ))}
                 </select>
               </div>
@@ -6348,7 +6354,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                 >
                   <option value="">-- Pilih Akun --</option>
                   {financialAccounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                    <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                   ))}
                 </select>
               </div>
@@ -6550,7 +6556,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                     >
                       <option value="">-- Pilih Akun --</option>
                       {financialAccounts.map(a => (
-                        <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                        <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                       ))}
                     </select>
                   </div>
@@ -6780,7 +6786,7 @@ export default function FinanceModule({ onSelectBooking, theme = 'dark', current
                   >
                     <option value="">-- Pilih Akun --</option>
                     {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
                 </div>

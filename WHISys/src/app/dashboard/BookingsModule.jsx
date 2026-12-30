@@ -18,7 +18,8 @@ import Drawer from '@/components/Drawer';
 import ManifestImportModal from './ManifestImportModal';
 import CrmOrdersPanel, { openCrmProof } from './CrmOrdersPanel';
 import UmrohDataModal from '@/components/umroh/UmrohDataModal';
-import { companyProfileForBooking, legalLineOf } from '../../lib/companyEntity';
+import { companyProfileForBooking, legalLineOf, entityOfBooking, entityForNewBooking } from '../../lib/companyEntity';
+import { accountEntityMismatchMessage, entityOfAccount } from '../../lib/entityLedger';
 import { isUmrohHajiType, isHajiType, umrohInfoStatus } from '../../lib/umrohInfo';
 import { BookingsFilterBar, BookingsInsightsPanel, BookingsPager, PAGE_SIZES, docMatches, groupDocCounts } from './BookingsInsights';
 
@@ -396,6 +397,11 @@ export default function BookingsModule({ targetBookingId, theme = 'dark', userRo
   const [packagesList, setPackagesList] = useState([]);
   const [jamaahList, setJamaahList] = useState([]);
   const [financialAccounts, setFinancialAccounts] = useState([]);
+  // Rekening beda PT dengan booking-nya → minta konfirmasi (30 Des 2026).
+  const confirmAccountEntity = (bookingEntity, accountId) => {
+    const msg = accountEntityMismatchMessage(bookingEntity, financialAccounts.find(a => a.id === accountId));
+    return !msg || window.confirm(msg);
+  };
   // Daftar metode EDC/QRIS terdaftar (dikelola dari Pengaturan) — dipakai buat
   // dropdown metode pembayaran & potongan MDR otomatis, lihat findEdcMethod.
   const [edcMethods, setEdcMethods] = useState([]);
@@ -1485,6 +1491,8 @@ Terimakasih🙏`;
       alert("Akun Kas/Bank wajib dipilih untuk metode pembayaran ini.");
       return;
     }
+    if (paymentEditForm.paymentMethod !== 'Saldo Deposit' && paymentEditForm.accountId !== oldPay?.accountId
+      && !confirmAccountEntity(entityOfBooking(selectedBookingForHistory), paymentEditForm.accountId)) return;
     if (savingPaymentEdit) return; // cegah double-klik nerapin delta saldo akun dua kali
     if (oldPay?.accountId && await isAccountMutationReconciled(oldPay.accountId, [payId, oldPay.groupTransactionId])) {
       alert(RECON_BLOCK_MSG);
@@ -3500,6 +3508,8 @@ Terimakasih🙏`;
     } else if (!groupPaymentForm.accountId) {
       alert("Pilih akun Kas/Bank yang nerima setoran ini dulu.");
       return;
+    } else if (!confirmAccountEntity(entityOfBooking(groupPaymentTarget.primary), groupPaymentForm.accountId)) {
+      return;
     }
 
     const gOverRemaining = groupPaymentTarget.items.reduce((a, b) => a + (Number(b.totalAmount) || 0) - (Number(b.totalPaid) || 0), 0);
@@ -3808,6 +3818,8 @@ Terimakasih🙏`;
       alert("Akun Kas/Bank wajib dipilih untuk metode pembayaran ini.");
       return;
     }
+    if (paymentEditForm.paymentMethod !== 'Saldo Deposit' && paymentEditForm.accountId !== pay?.accountId
+      && !confirmAccountEntity(entityOfBooking(groupHistoryItems.find(b => b.id === pay.bookingId)), paymentEditForm.accountId)) return;
     if (savingPaymentEdit) return;
     // Sama kayak handleSavePaymentEdit: blok kalau mutasinya udah direkonsiliasi.
     if (pay?.accountId && await isAccountMutationReconciled(pay.accountId, [pay.id, pay.groupTransactionId])) {
@@ -4447,6 +4459,8 @@ Terimakasih🙏`;
           }
         } else if (!groupEditForm.addAccountId) {
           alert("Pilih akun Kas/Bank yang nerima setoran ini dulu.");
+          return;
+        } else if (!confirmAccountEntity(entityOfBooking((groupEditTarget?.items || [])[0]), groupEditForm.addAccountId)) {
           return;
         }
         const groupEditAccount = financialAccounts.find(a => a.id === groupEditForm.addAccountId);
@@ -6211,6 +6225,11 @@ Terimakasih🙏`;
         }
       } else if (paymentVal > 0 && !formData.accountId) {
         alert("Pilih akun Kas/Bank yang nerima setoran ini dulu.");
+        return;
+      } else if (paymentVal > 0 && !confirmAccountEntity(
+        editingBookingId ? entityOfBooking(bookings.find(b => b.id === editingBookingId)) : entityForNewBooking(),
+        formData.accountId
+      )) {
         return;
       }
       const payAccount = financialAccounts.find(a => a.id === formData.accountId);
@@ -8607,7 +8626,7 @@ Terimakasih🙏`;
                         >
                           <option value="">-- Pilih Akun --</option>
                           {financialAccounts.map(a => (
-                            <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                            <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                           ))}
                         </select>
                         {financialAccounts.length === 0 && (
@@ -8785,7 +8804,7 @@ Terimakasih🙏`;
                                 >
                                   <option value="">-- Akun Kas/Bank --</option>
                                   {financialAccounts.map(a => (
-                                    <option key={a.id} value={a.id}>{a.name}</option>
+                                    <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
                                   ))}
                                 </select>
                               )}
@@ -8918,7 +8937,7 @@ Terimakasih🙏`;
                           >
                             <option value="">-- Akun Kas/Bank --</option>
                             {financialAccounts.map(a => (
-                              <option key={a.id} value={a.id}>{a.name}</option>
+                              <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
                             ))}
                           </select>
                         )}
@@ -9160,7 +9179,7 @@ Terimakasih🙏`;
                     >
                       <option value="">-- Pilih Akun --</option>
                       {financialAccounts.map(a => (
-                        <option key={a.id} value={a.id}>{a.name} (Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                        <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                       ))}
                     </select>
                     <p className="text-[0.6875rem] mt-1 opacity-70">Saldo akun ini akan berkurang & tercatat di Riwayat Mutasi, biar bisa direkonsiliasi.</p>
@@ -9332,7 +9351,7 @@ Terimakasih🙏`;
                   >
                     <option value="">-- Pilih Akun --</option>
                     {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
                   {(() => {
@@ -9516,7 +9535,7 @@ Terimakasih🙏`;
                                   >
                                     <option value="">-- Akun Kas/Bank --</option>
                                     {financialAccounts.map(a => (
-                                      <option key={a.id} value={a.id}>{a.name}</option>
+                                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
                                     ))}
                                   </select>
                                 )}
@@ -9661,7 +9680,7 @@ Terimakasih🙏`;
                             >
                               <option value="">-- Akun Kas/Bank --</option>
                               {financialAccounts.map(a => (
-                                <option key={a.id} value={a.id}>{a.name}</option>
+                                <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)}</option>
                               ))}
                             </select>
                           )}
@@ -10225,7 +10244,7 @@ Terimakasih🙏`;
                     >
                       <option value="">-- Pilih Akun --</option>
                       {financialAccounts.map(a => (
-                        <option key={a.id} value={a.id}>{a.name} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                        <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Saldo: Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                       ))}
                     </select>
                     {(() => {
@@ -10449,7 +10468,7 @@ Terimakasih🙏`;
                   >
                     <option value="">-- Pilih Akun --</option>
                     {financialAccounts.map(a => (
-                      <option key={a.id} value={a.id}>{a.name} (Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
+                      <option key={a.id} value={a.id}>{a.name} · {entityOfAccount(a)} (Rp {Number(a.balance || 0).toLocaleString('id-ID')})</option>
                     ))}
                   </select>
                   <p className="text-[0.6875rem] mt-1 opacity-70">Saldo akun ini akan berkurang & tercatat di Riwayat Mutasi, biar bisa direkonsiliasi.</p>
