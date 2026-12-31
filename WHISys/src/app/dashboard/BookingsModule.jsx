@@ -5172,6 +5172,29 @@ Terimakasih🙏`;
     }
   };
 
+  // Centang "sudah dicek" per orang di Manifest (31 Des 2026). Jamaah biasa:
+  // booking.manifestChecked (+ siapa & kapan); Tour Leader: tourLeaders[].checked.
+  const handleToggleManifestCheck = async (row, checked) => {
+    const meta = {
+      manifestCheckedBy: checked ? (currentUser?.fullName || currentUser?.email || '') : '',
+      manifestCheckedAt: checked ? new Date().toISOString() : '',
+    };
+    try {
+      if (row.isTL) {
+        const pkg = packagesList.find(p => p.id === roomingPackageId);
+        if (!pkg) return;
+        await saveTourLeaders(pkg.id, (pkg.tourLeaders || []).map(t => t.jamaahId === row.jamaahId
+          ? { ...t, checked, checkedBy: meta.manifestCheckedBy, checkedAt: meta.manifestCheckedAt } : t));
+      } else {
+        setBookings(prev => prev.map(b => b.id === row.id ? { ...b, manifestChecked: checked, ...meta } : b));
+        await updateDoc(doc(db, 'bookings', row.id), { manifestChecked: checked, ...meta });
+      }
+    } catch (err) {
+      setBookings(prev => prev.map(b => b.id === row.id ? { ...b, manifestChecked: !checked } : b));
+      alert('Gagal menyimpan centang: ' + err.message);
+    }
+  };
+
   // ===== MANIFEST =====
   const calcAge = (birthDate) => {
     if (!birthDate) return '';
@@ -6961,7 +6984,7 @@ Terimakasih🙏`;
   const manifestRows = [
     ...((roomingPackage?.tourLeaders || []).map(t => {
       const jm = jamaahList.find(x => x.id === t.jamaahId);
-      return { id: `tl_${t.jamaahId}`, isTL: true, jamaahId: t.jamaahId, jamaahName: jm?.fullName || t.name, roomType: '', roomLabel: t.roomLabel || '', note: t.note || '', note2: t.note2 || '' };
+      return { id: `tl_${t.jamaahId}`, isTL: true, jamaahId: t.jamaahId, jamaahName: jm?.fullName || t.name, roomType: '', roomLabel: t.roomLabel || '', note: t.note || '', note2: t.note2 || '', manifestChecked: t.checked === true, manifestCheckedBy: t.checkedBy || '', manifestCheckedAt: t.checkedAt || '' };
     })),
     ...roomingBookingsForPackage,
   ];
@@ -10711,6 +10734,9 @@ Terimakasih🙏`;
                         <th className="p-2 whitespace-nowrap">No</th>
                         <th className="p-2 whitespace-nowrap">Kode</th>
                         <th className="p-2 whitespace-nowrap">TC</th>
+                        <th className="p-2 whitespace-nowrap text-center" title="Centang kalau data orang ini sudah dicek">
+                          Cek ({manifestRows.filter(r => r.manifestChecked).length}/{manifestRows.length})
+                        </th>
                         <th className="p-2 whitespace-nowrap">Name</th>
                         <th className="p-2 whitespace-nowrap">Paspor No.</th>
                         <th className="p-2 whitespace-nowrap">F/M</th>
@@ -10763,6 +10789,17 @@ Terimakasih🙏`;
                                 ) : (b.groupBookingCode || b.bookingCode || '-')}
                               </td>
                               <td className="p-2 whitespace-nowrap">{manifestTcName(b) || '-'}</td>
+                              <td className="p-2 text-center">
+                                <input
+                                  type="checkbox"
+                                  className="w-4 h-4 accent-emerald-500 cursor-pointer align-middle"
+                                  checked={b.manifestChecked === true}
+                                  onChange={(e) => handleToggleManifestCheck(b, e.target.checked)}
+                                  title={b.manifestChecked
+                                    ? `Dicek${b.manifestCheckedBy ? ' oleh ' + b.manifestCheckedBy : ''}${b.manifestCheckedAt ? ' · ' + new Date(b.manifestCheckedAt).toLocaleString('id-ID') : ''}`
+                                    : 'Tandai sudah dicek'}
+                                />
+                              </td>
                               <td className={`p-2 font-medium whitespace-nowrap ${styles.textTitle}`}>
                                 {j.id ? (
                                   <a
